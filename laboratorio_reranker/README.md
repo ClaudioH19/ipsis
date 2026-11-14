@@ -1,16 +1,19 @@
 # Laboratorio del reranker
 
-Estado: **etapa 3 lista (OBS-0012) y herramienta de afinado verificada (OBS-0013); falta entrenar en la GPU.** 1 716 grupos (SQAC, MIRACL y sintético
-propio); prueba sintética congelada. Se afinarán las capas 12–24 y la cabeza de una **copia** del modelo
-(variante: afinado completo). La cuantización int8 no es la causa (OBS-0005,
-OBS-0007). En CPU de portátil el presupuesto corta el reranking (OBS-0008). De los 15 errores del reranker en el
-banco real, 10 son de formulación o del modelo (D + E) y 5 de la tubería o la medición (OBS-0009). Vive dentro del repo para reutilizar los volcados de candidatos y
-el modelo ONNX del motor, pero **no modifica `ipsis/`**: solo importa. No entra al paquete (`pyproject.toml`
-empaqueta `ipsis*`) ni al sdist.
+Estado: **diagnóstico cerrado; experimento 3 listo para su primera sesión en Kaggle.** La cuantización int8 no es
+la causa (OBS-0005, OBS-0007). En CPU de portátil el presupuesto corta el reranking (OBS-0008). De los 15 errores
+del reranker en el banco real, 9 son de formulación o del modelo (D + E) y 6 de la tubería o la medición (OBS-0009,
+corregido en OBS-0010). Vive dentro del repo para reutilizar los volcados de candidatos y el modelo ONNX del motor,
+pero **no modifica `ipsis/`**: solo importa. No entra al paquete (`pyproject.toml` empaqueta `ipsis*`) ni al sdist.
 
-> **Rama `lab061126` (2026-11-06):** el conjunto v2 ([`conjunto_v2.md`](conjunto_v2.md)) reemplaza al de la
-> etapa 3 y lo comparten dos experimentos contrastables: afinado con LoRA ([`experimento1_afinado.md`](experimento1_afinado.md))
-> y edición directa de pesos por GPT-6 Astra ([`experimento2_edicion.md`](experimento2_edicion.md)).
+> **Estado al 2026-11-11.** El diagnóstico está cerrado (OBS-0001 a OBS-0015). El conjunto v2
+> ([`conjunto_v2.md`](conjunto_v2.md)) está congelado (OBS-0016). El experimento 1, afinado sin maestro
+> ([`experimento1_afinado.md`](experimento1_afinado.md)), no movió hit@1 en desarrollo (OBS-0017). El experimento 2,
+> edición de pesos ([`experimento2_edicion.md`](experimento2_edicion.md)), queda en pausa. **Lo vigente es el
+> experimento 3:** medir primero el techo con un reranker mayor y después entrenar con ese maestro. Su plan está en
+> [`docs/plan/experimento-reranker.md`](../docs/plan/experimento-reranker.md) y se corre con una orden
+> ([`kaggle.md`](kaggle.md)). Las secciones siguientes describen el diseño original del laboratorio (etapas 0 a 4
+> y el conjunto v1) y se conservan como contexto.
 
 ## 1. Pregunta
 
@@ -74,7 +77,10 @@ la presentación.
 | `conjunto.py` | v2 | Conjunto v2 por etapas (recolectar → congelar) y evaluador común antes y después |
 | `conjunto_v2.md`, `experimento1_afinado.md`, `experimento2_edicion.md` | v2 | Metodología del conjunto y protocolos de los dos experimentos |
 | `guia_parafrasis.md` | v2 | Guía de los redactores de paráfrasis informales (etapa 6) |
-| `afinar.py` | 4 | Entrena una **copia** del modelo (el original de la caché no se toca y su hash se verifica), la exporta a ONNX int8 y comprueba la paridad (pendiente) |
+| `afinar.py` | 4 | Entrena una **copia** del modelo (el original de la caché no se toca y su hash se verifica), la exporta a ONNX int8 y comprueba la paridad. Con `--maestro` filtra etiquetas dudosas y, con `--destilacion`, imita al maestro |
+| `maestro.py` | exp. 3 | Puntúa desarrollo y entrenamiento con un reranker mayor (Qwen3-Reranker, bge-reranker-v2-gemma) y lo compara con bge |
+| `kaggle_run.py` | exp. 3 | Una orden en Kaggle: techo, maestro, brazos, evaluación, exportación y zip de métricas |
+| `kaggle.md` | exp. 3 | Guía paso a paso de la sesión en Kaggle y del contenido del zip |
 
 Las salidas, los datos descargados y el entorno van a `.cache/laboratorio-reranker/`, que git ignora. En esta
 carpeta no se crean subcarpetas.

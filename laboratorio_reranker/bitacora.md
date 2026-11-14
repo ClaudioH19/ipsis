@@ -409,3 +409,24 @@ Plantilla:
   con más MIRACL (`--repetir-fuente miracl=3`), lr menor en LoRA y evaluación cada 40 pasos, con una semilla, antes
   de las semillas 17 y 23.
 - Estado: aislada (1 semilla).
+
+### OBS-0018: fusionar con el orden híbrido empeora; el margen entre el primero y el segundo separa aciertos de errores
+- Etapa / control: presentación (paso 1 del experimento 3), no es un control del modelo
+- Casos y run_id: banco real, 61 preguntas ya puntuadas fuera del motor (`20261017-165613-c1-cuantizacion-131f26`,
+  int8 con lote 2). Solo se reordenaron los logits guardados; no se volvió a correr ningún modelo (2026-11-11).
+- Cambio realizado: (a) fusión RRF del puesto del volcado con el puesto del reranker; (b) el reranker solo destrona
+  al primero del volcado si lo supera por un margen; (c) margen entre el primer y el segundo logit como señal.
+- Resultado observable:
+  - referencia: solo el orden del volcado 41/61 en hit@1; solo el reranker 48/61 (hit@3 58/61);
+  - (a) RRF con k = 60, 10, 3 y 1: 45, 45, 45 y 46/61. Peor que el reranker solo;
+  - (b) con margen 0,5, 1, 2 y 3 logits: 48, 47, 46 y 44/61. Nunca mejor;
+  - (c) margen mediano de 1,97 logits cuando el primero es correcto y de 0,54 cuando no lo es. Con margen ≥ 0,5:
+    47/61 cubiertas y 85 % correctas; ≥ 1: 37/61 y 92 %; ≥ 2: 25/61 y 96 %.
+- ¿Esperable?: (a) y (b) en parte: OBS-0014 sugería que el orden híbrido protegía algunos casos; (c) sí.
+- Explicaciones posibles: el orden híbrido aporta menos información que el reranker en estos 10 candidatos; un
+  margen chico indica dos pasajes que el modelo no distingue, que es donde se concentran los errores D y E.
+- Límite: el orden del volcado coincide con el `rango_hibrido` del motor en 46 de 61 casos, así que (a) y (b) son
+  una aproximación del orden híbrido. Muestra chica y preguntas escritas por Claude.
+- Siguiente control: medir (c) dentro del motor y decidir la presentación como empate (ADR 0010); repetir con el
+  banco del dominio cuando exista.
+- Estado: aislada. **La fusión con el híbrido se descarta; el margen queda como candidato para la presentación.**

@@ -1,6 +1,10 @@
 # Experimento 2: edición directa de pesos de bge-reranker-v2-m3 por GPT-6 Astra
 
-Estado: **protocolo (2026-11-06), sin ejecutar.** Depende del conjunto v2 congelado ([`conjunto_v2.md`](conjunto_v2.md)).
+Estado: **en pausa (2026-11-11), sin ejecutar.** Antes de construir el arnés de Astra se hace solo la línea base
+manual de este documento (quitar una dirección por capa). Si no mueve hit@1 en desarrollo, el experimento se cierra
+como no realizado: ver [`docs/plan/experimento-reranker.md`](../docs/plan/experimento-reranker.md).
+
+Depende del conjunto v2 congelado ([`conjunto_v2.md`](conjunto_v2.md)).
 Se contrasta con el experimento 1 ([`experimento1_afinado.md`](experimento1_afinado.md)).
 
 ## Pregunta

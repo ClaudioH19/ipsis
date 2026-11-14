@@ -1,37 +1,130 @@
 # Planes de trabajo
 
-Un plan se borra al cerrarse: lo que vale queda en `CHANGELOG.md`, los
-[ADR](../decisions/) y [docs/methodology/](../methodology/). Este documento reúne el
-estado de todos, y el detalle de lo que sigue abierto. Estado al 2026-10-23.
+Tablero de estado de todo lo planificado. Un plan se borra al cerrarse: lo que vale queda en `CHANGELOG.md`, los
+[ADR](../decisions/) y [docs/methodology/](../methodology/). Estado al 2026-11-11.
 
-## Estado
+| Estado | Significa |
+|---|---|
+| `resuelto` | Cerrado. Incluye lo medido y descartado: la decisión está tomada y documentada |
+| `pendiente` | Empezado, o listo y esperando una ejecución, un dato o una decisión |
+| `por hacer` | Definido y sin empezar |
 
-| Plan | Estado | Dónde quedó lo que vale |
+## Planes
+
+| Plan | Estado | Dónde está |
 |---|---|---|
-| Coherencia entre código y documentación | cerrado (C1–C8); versión 1.1.0 etiquetada | `tests/test_documentacion.py`, `CONTRIBUTING.md` |
-| Presentación por forma de resultados | cerrado; queda P5 (opcional, solo a pedido) | [ADR 0010](../decisions/0010-presentation-by-result-shape.md) |
-| Multimedia | cerrado; no se hace M4 (servir archivos) ni M4.2 (panel, no pedido) | [ADR 0011](../decisions/0011-media-records-in-a-separate-lane.md) |
-| Precisión desde la ingesta | casi cerrado; quedan F3.3 (condicional) y F4.3 (espera al usuario) | [precision-ingesta.md](../methodology/precision-ingesta.md), [ADR 0009](../decisions/0009-structural-preparation-by-default.md) |
-| Plan V4 (bancos, memoria, sinónimos, intención) | cerrado el 2026-10-16 | [v4-results.md](../methodology/v4-results.md), [ADR 0007](../decisions/0007-versioned-lexical-sources.md) |
-| Expansión de pasajes (doc2query) | descartado el 2026-10-20: el generador local empeora `medium` | [doc2query.md](../methodology/doc2query.md) |
-| Retiro del motor v1 | cerrado el 2026-10-23 | [ADR 0012](../decisions/0012-retire-the-v1-engine.md) |
-| **Motor v2** | v2 es el único motor; falta la evaluación reservada con modelos y la presentación completa | abajo |
-| **Conversación en v2** | abierto el 2026-10-19, sin iniciar | abajo |
-| **Fuentes tabulares** | propuesta sin implementar | abajo |
+| Coherencia entre código y documentación (C1–C8), versión 1.1.0 | resuelto | `tests/test_documentacion.py`, `CONTRIBUTING.md` |
+| Presentación por forma de resultados | resuelto | [ADR 0010](../decisions/0010-presentation-by-result-shape.md) |
+| Multimedia | resuelto | [ADR 0011](../decisions/0011-media-records-in-a-separate-lane.md) |
+| Precisión desde la ingesta | pendiente | [precision-ingesta.md](../methodology/precision-ingesta.md), [ADR 0009](../decisions/0009-structural-preparation-by-default.md) |
+| Plan V4 (bancos, memoria, sinónimos, intención) | resuelto | [v4-results.md](../methodology/v4-results.md), [ADR 0007](../decisions/0007-versioned-lexical-sources.md) |
+| Expansión de pasajes (doc2query) | resuelto (descartado) | [doc2query.md](../methodology/doc2query.md) |
+| Retiro del motor v1 | resuelto | [ADR 0012](../decisions/0012-retire-the-v1-engine.md) |
+| Línea clave en las fuentes | pendiente | [ADR 0013](../decisions/0013-key-line-in-ranked-sources.md): implementada y apagada |
+| Varias preguntas en un mensaje | resuelto | [ADR 0014](../decisions/0014-several-questions-in-one-message.md) |
+| Laboratorio del reranker: diagnóstico (C1–C6, oclusión, sondas) | resuelto | `laboratorio_reranker/bitacora.md`, OBS-0001 a OBS-0015 |
+| Laboratorio: experimento 1 (afinado sin maestro) | resuelto (sin mejora) | bitácora, OBS-0017 |
+| Laboratorio: experimento 2 (edición de pesos) | por hacer (en pausa) | [experimento-reranker.md](experimento-reranker.md#experimento-2-edición-de-pesos-en-pausa) |
+| **Laboratorio: experimento 3 (techo y maestro)** | pendiente | [experimento-reranker.md](experimento-reranker.md) |
+| **Motor v2: evaluación reservada y presentación completa** | pendiente | [abajo](#motor-v2-lo-que-falta) |
+| **Conversación en v2** | por hacer | [abajo](#conversación-en-v2) |
+| **Fuentes tabulares** | por hacer | [abajo](#fuentes-tabulares) |
+| **Usabilidad** | por hacer | [usabilidad.md](usabilidad.md) |
+| **Negocio y promoción** | por hacer | documento local de Claudio, sin publicar en el repositorio |
 
-Al retirar el motor v1 se borraron o adaptaron sus pruebas; las lentas se convirtieron a v2 y se corrieron con los
-modelos reales (suite completa verde). Pendiente aparte: los campos del paquete de idioma que solo leían
-los módulos de v1 (ADR 0012).
+## Tareas abiertas
+
+Lo que queda dentro de cada plan no resuelto. El detalle de cada una está en el documento del plan.
+
+| Plan | Tarea | Estado |
+|---|---|---|
+| Precisión desde la ingesta | F3.3 (condicional) | por hacer |
+| | F4.3 | pendiente (espera a Claudio) |
+| Presentación | P5 (opcional, solo a pedido) | por hacer |
+| Línea clave | Vectores de línea calculados al indexar; combinar denso con lector | por hacer |
+| | Encenderla por defecto | pendiente (decisión de Claudio, después de medir) |
+| Motor v2 | 1. Evaluación reservada | por hacer |
+| | 2. Puerta de promoción | por hacer |
+| | 3. Presentación completa (párrafos, listas, tablas con referencia por celda) | por hacer |
+| | 5. Comparar el parser propio con Docling | por hacer |
+| | Campos del paquete de idioma que solo leía v1 ([ADR 0012](../decisions/0012-retire-the-v1-engine.md)) | por hacer |
+| Conversación en v2 | M0.1 a M3, A1, A2, S1, S2 | por hacer |
+| Fuentes tabulares | (2) identidad y tonos, (3) contrato tabular, (4) consulta exacta, (5) conector | por hacer |
+| Experimento 3 | Paso 0: arreglar la medición (etiquetas, vista del hijo, línea de rasgos) | por hacer |
+| | Paso 1: empate por margen | por hacer |
+| | Paso 2: techo con maestros | pendiente (listo para correr en Kaggle) |
+| | Paso 3: datos del dominio | por hacer |
+| | Paso 4: entrenar con maestro | pendiente (listo sobre el conjunto v2) |
+| | Paso 5: confirmar con tres semillas y la prueba | por hacer |
+| | Registrar en la bitácora la sesión de diagnóstico del experimento 1, si se corrió | pendiente |
+| Usabilidad | U1 a U5 | por hacer |
+| Versión | Publicar lo que está en *Unreleased* del `CHANGELOG.md` | por hacer |
+
+## Documentos
+
+Qué describe el producto de hoy y qué se conserva como evidencia de lo medido.
+
+### Decisiones (ADR)
+
+| ADR | Estado |
+|---|---|
+| [0001](../decisions/0001-non-generative-answers.md) respuestas no generativas | resuelto, vigente |
+| [0002](../decisions/0002-registry-and-versioned-configuration.md) registro y configuración versionada | resuelto, vigente |
+| [0003](../decisions/0003-onnx-and-profiles.md) ONNX en CPU y perfiles | resuelto, vigente |
+| [0004](../decisions/0004-lexical-cascade-and-removal-of-regex-guards.md) cascada léxica | resuelto, histórico (motor v1) |
+| [0005](../decisions/0005-deterministic-query-understanding.md) comprensión determinista de la consulta | resuelto, vigente en parte (ortografía y sinónimos; el resto era de v1) |
+| [0006](../decisions/0006-conversation-memory.md) memoria de conversación | pendiente: sus cifras son de v1; v2 no la usa (plan de conversación) |
+| [0007](../decisions/0007-versioned-lexical-sources.md) fuentes léxicas versionadas | resuelto, vigente |
+| [0008](../decisions/0008-proactive-posture-and-metadata-similarity.md) postura proactiva | resuelto, histórico (motor v1) |
+| [0009](../decisions/0009-structural-preparation-by-default.md) preparación estructural | resuelto, vigente |
+| [0010](../decisions/0010-presentation-by-result-shape.md) presentación por forma | resuelto, vigente |
+| [0011](../decisions/0011-media-records-in-a-separate-lane.md) audio y vídeo | resuelto, vigente |
+| [0012](../decisions/0012-retire-the-v1-engine.md) retiro de v1 | resuelto, vigente |
+| [0013](../decisions/0013-key-line-in-ranked-sources.md) línea clave | pendiente: implementada y apagada |
+| [0014](../decisions/0014-several-questions-in-one-message.md) varias preguntas | resuelto, vigente |
+
+### Notas de metodología
+
+| Nota | Estado |
+|---|---|
+| [motor-v2](../methodology/motor-v2.md), [fuentes-v2](../methodology/fuentes-v2.md), [preparacion-estructural](../methodology/preparacion-estructural.md), [retrieval](../methodology/retrieval.md), [multilingual](../methodology/multilingual.md), [evaluation](../methodology/evaluation.md) | resuelto, vigente |
+| [reranker](../methodology/reranker.md) | pendiente: la tabla de `medium` es anterior al reranker por idioma |
+| [precision-ingesta](../methodology/precision-ingesta.md) | pendiente: sigue al plan del mismo nombre |
+| [motor-v2-diagnostico](../methodology/motor-v2-diagnostico.md), [motor-v2-mejoras-lectura](../methodology/motor-v2-mejoras-lectura.md), [consejo-v2](../methodology/consejo-v2.md), [doc2query](../methodology/doc2query.md) | resuelto, histórico (mediciones cerradas) |
+| [calibration](../methodology/calibration.md), [policy](../methodology/policy.md), [lexical](../methodology/lexical.md), [reader](../methodology/reader.md), [informal-paraphrases](../methodology/informal-paraphrases.md), [v4-results](../methodology/v4-results.md) | resuelto, histórico (motor v1) |
+| `auditoria-2026-10-08/`, `evaluacion-v2/`, `mediciones/`, `modelos-heavy-2026-10-08/` | resuelto, histórico (evidencia) |
+
+### Guías
+
+Las diez guías de [docs/guide/](../guide/) y sus pares de [docs/es/guia/](../es/guia/) están vigentes;
+`tests/test_documentacion.py` comprueba que coincidan con el código.
+
+### Laboratorio del reranker
+
+| Documento | Estado |
+|---|---|
+| `laboratorio_reranker/README.md` | resuelto: diseño y diagnóstico |
+| `laboratorio_reranker/bitacora.md` | pendiente: sigue abierta |
+| `laboratorio_reranker/conjunto_v2.md` | resuelto: conjunto congelado el 2026-11-08 |
+| `laboratorio_reranker/experimento1_afinado.md` | resuelto: una semilla, sin mejora |
+| `laboratorio_reranker/experimento2_edicion.md` | por hacer: en pausa |
+| `laboratorio_reranker/kaggle.md` | pendiente: guía del experimento 3 |
+
+## Ramas
+
+Estado: `por hacer`. Todas las ramas locales y remotas, menos `lab061126`, ya están fusionadas en `main` y se pueden
+borrar sin perder nada. `lab061126` está directamente encima de `main`: unificar es un avance rápido de `main` y,
+después, cambiar en `laboratorio_reranker/kaggle.md` y en los dos notebooks el `-b lab061126` del clon.
 
 ## Motor v2: lo que falta
 
 Contexto: [mapa de capas](../methodology/motor-v2.md), [fuentes ordenadas](../methodology/fuentes-v2.md),
 [diagnóstico](../methodology/motor-v2-diagnostico.md) y [mejoras de lectura](../methodology/motor-v2-mejoras-lectura.md).
 Hecho: frontera común de motor, recorrido mínimo, comparador pareado (`herramientas/evaluacion/comparar_motores.py`),
-preparación estructural, navegación de fuentes y presupuesto de consulta (2 500 ms). El «consejo» de rerankers
-se retiró.
+preparación estructural, navegación de fuentes, presupuesto de consulta (2 500 ms), retiro de v1 y varias preguntas
+por mensaje. El «consejo» de rerankers se retiró.
 
-Pendiente, y todavía sin criterios cumplidos:
+Por hacer, y todavía sin criterios cumplidos:
 
 1. **Evaluación reservada.** Separar familias de documentos entre desarrollo y reserva, congelar criterios antes de
    abrirla, y revisar a mano casos reales (sujeto, valores, unidades, completitud, citas). Un LLM no es juez.
@@ -40,13 +133,13 @@ Pendiente, y todavía sin criterios cumplidos:
    migración, reindexación y rollback probados en una copia de proyecto.
 3. **Presentación completa.** Bloques de párrafos, listas y tablas con referencia por celda en API y widget;
    conversación e idiomas anunciados acreditados.
-4. ~~**Retiro de v1**~~ hecho el 2026-10-23 (ADR 0012): selector, cascada y reglas antiguas fuera; una configuración
+4. ~~**Retiro de v1**~~ resuelto el 2026-10-23 (ADR 0012): selector, cascada y reglas antiguas fuera; una configuración
    con `pipeline: v1` se carga como v2.
 5. **Preparación documental:** comparar el parser propio con Docling por fidelidad y costo en CPU.
 
 ## Conversación en v2
 
-**Problema.** Con v2 como predeterminado tres cosas no funcionan:
+**Problema.** Con v2 como único motor tres cosas no funcionan:
 
 1. **No hay memoria de conversación.** `MemoriaConversacion` (`ipsis/consulta/seguimiento.py`) se conserva, pero
    ya no la crea `construir_motor` (solo la creaba la rama v1, retirada). «¿Y para extranjeros?» se busca sola. Las
@@ -75,7 +168,8 @@ apagado hasta M3 (`conversation.enabled_v2: false` deja v2 exactamente como hoy)
 idiomas es condición de cualquier cambio; medir en `dev`, informar en `test`; documentos reales fuera del repo;
 nunca inventar cifras.
 
-**Fases** (una tarea por sesión; las marcadas con ⚠ cambian la conducta por defecto y piden aprobación):
+**Fases** (una tarea por sesión; las marcadas con ⚠ cambian la conducta por defecto y piden aprobación). Todas están
+`por hacer`:
 
 | Fase | Contenido | Pendiente de decidir |
 |---|---|---|
@@ -87,11 +181,14 @@ nunca inventar cifras.
 | M1.3 | Experimento: vocabulario del pasaje (sí/no) y reranker con la interpretada o la propia. Se descarta toda variante con `herencia_indebida > 0` o delta encadenado negativo | ⚠ elección de variante a la vista de la tabla |
 | M2.1 | `context_source` validado y señal desde el widget | |
 | M2.2 | Lo heredado visible y reversible | |
-| M3 | Activación por defecto, ADR 0012, nota en ADR 0006, CHANGELOG, README | ⚠ aprobación |
+| M3 | Activación por defecto, ADR nuevo, nota en ADR 0006, CHANGELOG, README | ⚠ aprobación |
 | A1 | `variants` exige que la pregunta no nombre el alcance ni los rasgos de las fuentes 1 y 2; en `medium`, además `margen < ambiguity_margin` | ⚠ banco real y valor de `ambiguity_margin` (recomendado: activar la regla y el margen solo si separa en `test`) |
 | A2 | El caso elegido en «Elige tu caso» queda en el tema (requiere M2.1 y A1) | |
 | S1 | Abstención fuera de dominio: ningún término de contenido con `df > 0` tras ortografía, sinónimos y alias. 0 abstenciones falsas en los bancos respondibles | ⚠ aprobación con la tabla |
 | S2 | «No encontré exactamente eso; esto es lo más parecido» cuando los términos distintivos (códigos, cifras, medidas) no están en ninguna fuente | ⚠ forma del mensaje (recomendado: repetir solo términos con dígitos o códigos) |
+
+A1 usa el mismo margen del reranker que el paso 1 del [experimento del reranker](experimento-reranker.md): conviene
+medirlos juntos.
 
 **Límites.** La memoria vive en el proceso: con varias réplicas una conversación solo sigue si cae siempre en el mismo
 proceso (hoy Docker corre uno). Recargar la página empieza otra conversación. Los bancos son pequeños y los escribió el
@@ -121,7 +218,7 @@ Principios de la propuesta:
   manifiesto. Si falla, se conserva la generación anterior con su fecha y se rechazan valores exactos al vencer el límite. Una
   revocación de permisos bloquea de inmediato. Un escaneo periódico no es «tiempo real».
 
-Orden: (1) ayuda neutral del motor, hecho; (2) migrar identidad y tonos de v1 preservando nombres elegidos; (3) contrato
+Orden: (1) ayuda neutral del motor, resuelto; (2) migrar identidad y tonos de v1 preservando nombres elegidos; (3) contrato
 tabular con pruebas de alias, claves compuestas, nulos y cambio de esquema; (4) consulta exacta con aislamiento por audiencia;
 (5) conector y sincronización sobre un motor de base de datos concreto. Por definir al implementar: el primer motor, la
 audiencia del inventario y la antigüedad máxima admisible.

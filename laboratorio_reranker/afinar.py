@@ -149,6 +149,49 @@ def leer_grupos(ruta: Path, negativos: int) -> list[dict]:
     return grupos
 
 
+def aplicar_maestro(grupos: list[dict], ruta: Path, filtrar: bool, rango_positivo_max: int, margen: float) -> tuple[list[dict], dict]:
+    """Une a cada grupo los puntajes del maestro (``maestro.py puntuar`` sobre el mismo ``entrenamiento.jsonl``: el
+    positivo primero y después las negativas en el orden del archivo) y, con ``filtrar``, limpia lo dudoso:
+
+    - **grupo descartado** si el maestro deja el positivo por debajo del puesto ``rango_positivo_max``: o la etiqueta
+      es dudosa o el maestro tampoco sabe, y en los dos casos el grupo enseñaría ruido;
+    - **negativa descartada** si el maestro la puntúa igual o más que el positivo menos ``margen``: probable negativa
+      falsa (un pasaje que también responde).
+
+    Las dos reglas usan solo el orden dentro del grupo, así que no dependen de la escala del maestro. Los grupos sin
+    puntaje se dejan fuera y se cuentan."""
+    archivo = ruta / "entrenamiento.jsonl" if ruta.is_dir() else ruta
+    puntajes = {f["id"]: f["puntajes"] for f in (json.loads(l) for l in archivo.read_text(encoding="utf-8").splitlines() if l.strip())}
+    cuenta = {"archivo": str(archivo), "sha": huella(archivo), "grupos_leidos": len(grupos), "sin_puntaje": 0,
+              "grupos_descartados": 0, "negativas_descartadas": 0, "filtrado": filtrar,
+              "rango_positivo_max": rango_positivo_max, "margen_negativa": margen}
+    salida = []
+    for g in grupos:
+        m = puntajes.get(g["id"])
+        if m is None:
+            cuenta["sin_puntaje"] += 1
+            continue
+        m = m[:1 + len(g["neg"])]  # ``leer_grupos`` ya recortó las negativas a ``--negativos``
+        if len(m) != 1 + len(g["neg"]):
+            raise SystemExit(f"{g['id']}: {len(m)} puntajes del maestro para {1 + len(g['neg'])} pasajes")
+        g = dict(g)
+        if filtrar:
+            if 1 + sum(s >= m[0] for s in m[1:]) > rango_positivo_max:
+                cuenta["grupos_descartados"] += 1
+                continue
+            quedan = [j for j, s in enumerate(m[1:]) if s < m[0] - margen]
+            cuenta["negativas_descartadas"] += len(g["neg"]) - len(quedan)
+            if not quedan:
+                cuenta["grupos_descartados"] += 1
+                continue
+            g["neg"] = [g["neg"][j] for j in quedan]
+            m = [m[0]] + [m[1 + j] for j in quedan]
+        g["maestro"] = m
+        salida.append(g)
+    cuenta["grupos_usados"] = len(salida)
+    return salida, cuenta
+
+
 def evaluar(tokenizador, modelo, grupos: list[dict], dispositivo: str, max_tokens: int) -> dict:
     import torch
 
@@ -243,6 +286,17 @@ def entrenar(args) -> None:
     hash_antes = sha256(original)
 
     grupos = leer_grupos(Path(args.grupos), args.negativos)
+    cuenta_maestro = None
+    if args.maestro:
+        grupos, cuenta_maestro = aplicar_maestro(grupos, Path(args.maestro), args.filtro_maestro,
+                                                 args.rango_positivo_max, args.margen_negativa)
+        print(f"maestro: {json.dumps(cuenta_maestro, ensure_ascii=False)}", flush=True)
+        if not grupos:
+            raise SystemExit("--maestro: ningún grupo quedó con puntajes; ¿es el archivo de este entrenamiento.jsonl?")
+    elif args.destilacion:
+        raise SystemExit("--destilacion necesita --maestro")
+    if args.max_grupos:
+        grupos = grupos[:args.max_grupos]
     # ``--repetir-fuente miracl=3``: cambia la mezcla sin tocar el archivo congelado (cada grupo de esa fuente se
     # repite N veces por época). Se registra en ``run.json`` con el resto de la configuración.
     for regla in args.repetir_fuente or []:
@@ -261,8 +315,10 @@ def entrenar(args) -> None:
         desarrollo += filas[:args.n_desarrollo] if args.n_desarrollo else filas
     config = {k: v for k, v in vars(args).items() if k != "func"} | {
         "dispositivo": dispositivo, "base": f"{TORCH_ID}@{TORCH_REV}", "grupos_sha": huella(args.grupos),
-        "desarrollo_sha": {Path(r).stem: huella(r) for r in args.desarrollo}, "original_sha256": hash_antes}
-    ejecucion = Ejecucion("e4-afinado" if not args.pasos_prueba else "e4-prueba-velocidad", config, args.hilos)
+        "desarrollo_sha": {Path(r).stem: huella(r) for r in args.desarrollo}, "original_sha256": hash_antes,
+        "maestro_cuenta": cuenta_maestro}
+    etiqueta = "e4-afinado" if not args.pasos_prueba else "e4-prueba-velocidad"
+    ejecucion = Ejecucion(f"{etiqueta}-{args.nombre}" if args.nombre else etiqueta, config, args.hilos)
     if args.hilos:
         torch.set_num_threads(args.hilos)
 
@@ -303,7 +359,7 @@ def entrenar(args) -> None:
     historia = {"inicial": evaluar(tokenizador, modelo, desarrollo, dispositivo, args.max_tokens)}
     print(f"  desarrollo inicial: {historia['inicial']}", flush=True)
     reportar_extras("inicial")
-    mejor, paso, inicio, perdidas = None, 0, time.time(), []
+    mejor, paso, inicio, perdidas, curva = None, 0, time.time(), [], []
     modelo.train()
     orden = [g for _ in range(math.ceil(args.epocas)) for g in random.sample(grupos, len(grupos))]
     orden = orden[:int(len(grupos) * args.epocas)]
@@ -329,6 +385,13 @@ def entrenar(args) -> None:
                               padding=True, return_tensors="pt").to(dispositivo)
             logits = modelo(**cod).logits[:, 0].float()
         por_grupo = [torch.nn.functional.cross_entropy(s[None], cero) for s in torch.split(logits, tamanos)]
+        if args.destilacion:
+            # Destilación: además de acertar el positivo, el alumno imita cómo reparte el maestro el grupo entero
+            # (KL entre las dos distribuciones sobre los pasajes del grupo). Lo ancla y le quita peso al ruido.
+            for j, (g, s) in enumerate(zip(lote, torch.split(logits, tamanos), strict=True)):
+                objetivo = torch.softmax(torch.tensor(g["maestro"], device=dispositivo) / args.temperatura, dim=0)
+                kl = torch.nn.functional.kl_div(torch.log_softmax(s, dim=0), objetivo, reduction="sum")
+                por_grupo[j] = (1 - args.destilacion) * por_grupo[j] + args.destilacion * kl
         escalador.scale(torch.stack(por_grupo).sum() / args.acumulacion).backward()
         perdidas.extend(x.detach().item() for x in por_grupo)
         k += len(lote)
@@ -342,6 +405,7 @@ def entrenar(args) -> None:
         optimizador.zero_grad(set_to_none=True)
         paso += 1
         if paso % 10 == 0 or paso == pasos_totales:
+            curva.append([paso, round(sum(perdidas[-160:]) / len(perdidas[-160:]), 4)])
             s_por_grupo = (time.time() - inicio) / k
             memoria = (f", GPU pico {torch.cuda.max_memory_allocated() / 1024 ** 3:.2f} GB"
                        if dispositivo == "cuda" else "")
@@ -360,7 +424,8 @@ def entrenar(args) -> None:
                 guardar_copia(modelo, tokenizador, ejecucion.carpeta / "copia", args.desde_capa)
 
     resumen = {"pasos": paso, "s_por_grupo": round((time.time() - inicio) / max(len(perdidas), 1), 3),
-               "parametros_entrenables": n_entrenables, "historia_desarrollo": historia}
+               "parametros_entrenables": n_entrenables, "grupos_entrenados": len(grupos),
+               "curva_perdida": curva, "historia_desarrollo": historia}
     if dispositivo == "cuda":
         resumen["gpu"] = torch.cuda.get_device_name(0)
         resumen["gpu_memoria_pico_gb"] = round(torch.cuda.max_memory_allocated() / 1024 ** 3, 2)
@@ -377,7 +442,8 @@ def entrenar(args) -> None:
     hash_despues = sha256(original)
     resumen["original_intacto"] = hash_despues == hash_antes
     ruta = ejecucion.cerrar(resumen)
-    print(json.dumps({k: v for k, v in resumen.items() if k != "historia_desarrollo"}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in resumen.items() if k not in ("historia_desarrollo", "curva_perdida")},
+                     ensure_ascii=False, indent=1))
     print(f"-> {ruta}")
     if hash_despues != hash_antes:
         raise SystemExit("¡El archivo del modelo original cambió! Revisar antes de seguir.")
@@ -532,6 +598,8 @@ def evaluar_dev(args) -> None:
     dispositivo = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizador = AutoTokenizer.from_pretrained(TORCH_ID, revision=TORCH_REV)
     archivos = {Path(r).stem: leer_grupos(Path(r), 7) for r in args.desarrollo}
+    if args.max_preguntas:
+        archivos = {nombre: filas[:args.max_preguntas] for nombre, filas in archivos.items()}
 
     def aciertos(modelo) -> dict:
         salida = {}
@@ -576,9 +644,12 @@ def evaluar_dev(args) -> None:
         print(nombre, json.dumps(informe[nombre], ensure_ascii=False), flush=True)
     destino = Path(args.salida)
     destino.parent.mkdir(parents=True, exist_ok=True)
+    # ``rangos``: el puesto del mejor correcto por pregunta y por modelo, para analizar caso a caso sin volver a correr.
     destino.write_text(json.dumps({"dispositivo": dispositivo, "precision": "fp16" if dispositivo == "cuda" else "fp32",
                                    "archivos": {Path(r).stem: huella(r) for r in args.desarrollo},
-                                   "resultados": informe}, ensure_ascii=False, indent=2), encoding="utf-8")
+                                   "resultados": informe,
+                                   "ids": {nombre: [f["id"] for f in filas] for nombre, filas in archivos.items()},
+                                   "rangos": rangos}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"-> {destino}")
 
 
@@ -618,6 +689,19 @@ def main() -> None:
                    help="grupos procesados juntos en una pasada (4 en una T4); no cambia la pérdida")
     p.add_argument("--amp", action=argparse.BooleanOptionalAction, default=None,
                    help="precisión mixta fp16 con pesos en fp32 (por defecto en CUDA)")
+    p.add_argument("--nombre", default="", help="etiqueta del brazo; va en el nombre de la carpeta de la ejecución")
+    p.add_argument("--max-grupos", type=int, default=0, help="usa solo los primeros N grupos (pruebas de humo)")
+    p.add_argument("--maestro", default=None,
+                   help="puntajes de un maestro sobre este entrenamiento.jsonl (salida de maestro.py: carpeta o archivo)")
+    p.add_argument("--filtro-maestro", action=argparse.BooleanOptionalAction, default=True,
+                   help="con --maestro: descarta grupos con positivo dudoso y negativas probablemente falsas")
+    p.add_argument("--rango-positivo-max", type=int, default=4,
+                   help="se descarta el grupo si el maestro deja el positivo por debajo de este puesto")
+    p.add_argument("--margen-negativa", type=float, default=0.0,
+                   help="se descarta la negativa que el maestro puntúa por sobre (positivo - margen)")
+    p.add_argument("--destilacion", type=float, default=0.0,
+                   help="peso (0 a 1) de la KL contra la distribución del maestro; el resto es entropía cruzada")
+    p.add_argument("--temperatura", type=float, default=1.0, help="divide los puntajes del maestro antes del softmax")
     p.set_defaults(func=entrenar)
     p = sub.add_parser("exportar")
     p.add_argument("copia", help="carpeta de la ejecución de entrenamiento (o su subcarpeta copia/)")
@@ -629,6 +713,7 @@ def main() -> None:
     p.add_argument("--desarrollo", nargs="+", required=True, help="archivos de desarrollo congelados del v2")
     p.add_argument("--max-tokens", type=int, default=MAX_TOKENS_MOTOR)
     p.add_argument("--salida", default=str(SALIDA / "evaluar-dev.json"))
+    p.add_argument("--max-preguntas", type=int, default=0, help="primeras N preguntas por archivo (pruebas de humo)")
     p.set_defaults(func=evaluar_dev)
     p = sub.add_parser("volcar-capas", help="experimento 2: salidas por capa del modelo base (muestra de Astra)")
     p.add_argument("--grupos", required=True, help="entrenamiento.jsonl congelado del conjunto v2")

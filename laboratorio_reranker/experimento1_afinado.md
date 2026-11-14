@@ -1,6 +1,11 @@
 # Experimento 1: afinado eficiente (LoRA) de bge-reranker-v2-m3
 
-Estado: **protocolo (2026-11-06), sin ejecutar.** Depende del conjunto v2 congelado ([`conjunto_v2.md`](conjunto_v2.md)).
+Estado: **resuelto sin mejora (2026-11-11).** Se corrió una semilla de B1 y de B2: la pérdida bajó, pero hit@1 en
+desarrollo quedó dentro del ruido y hit@3 bajó (OBS-0017). No se corrieron las semillas 17 y 23 ni se midió la
+prueba. Lo reemplaza el experimento 3 ([`docs/plan/experimento-reranker.md`](../docs/plan/experimento-reranker.md)),
+que explica por qué no funcionó y agrega un maestro. El protocolo original sigue abajo.
+
+Depende del conjunto v2 congelado ([`conjunto_v2.md`](conjunto_v2.md)).
 Se contrasta con el experimento 2 ([`experimento2_edicion.md`](experimento2_edicion.md)) con los mismos datos, la
 misma exportación y el mismo evaluador.
 
