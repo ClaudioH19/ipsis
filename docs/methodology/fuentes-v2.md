@@ -124,6 +124,29 @@ texto fuente. El título y **Leer contexto completo** abren la ventana literal.
 No se crean enlaces a archivos que la API no sirve ni se promete mostrar
 el documento entero cuando se dispone de una ventana de contexto.
 
+### Dónde empieza el extracto
+
+La búsqueda recupera unidades pequeñas (`child_words`, 80 palabras) y publica la sección que las contiene
+(`max_unit_words`, 400). El widget muestra 400 caracteres, así que un extracto tomado del comienzo puede dejar fuera lo que
+coincidió. `excerpt_start` (opcional, en offsets del documento) dice dónde empieza el primer trozo recuperado, llevado al
+inicio de su frase si está a menos de 250 caracteres. El widget parte ahí, con «…» delante, solo si la coincidencia no cabe
+entera. No usa modelos ni cambia fuentes, orden o texto, y no afirma que ese trozo responda. Falta cuando el trozo está al
+comienzo, en índices `legacy` y en clientes anteriores: entonces se muestra el comienzo, como antes. Las tablas no cambian.
+
+Medido el 2026-12-23 en los bancos del repositorio (es, en, pt; 1.359 preguntas con respuesta), suponiendo publicada la
+sección correcta: ¿se ve entera la respuesta literal en 400 caracteres? Resultado en las 384 cuya sección no cabe:
+
+| El extracto empieza en | Todas | Paráfrasis (90) |
+|---|---|---|
+| Comienzo de la sección (antes) | 1 % | 3 % |
+| Trozo que coincidió | 89 % | 59 % |
+| Mejor oración de la sección, por palabras | 87 % | 64 % |
+| Ventana con más palabras de la pregunta | 75 % | 53 % |
+
+Límites: el trozo se eligió con BM25, no con la recuperación híbrida, y 348 de las 384 preguntas vienen de `banco_pasajes`,
+sintético y con muchas respuestas lejos del comienzo a propósito. Compara estrategias; no dice cuánto fallaba en documentos
+reales. Falta medirlo con los modelos y con documentos reales.
+
 ### Lectura de párrafos y tablas
 
 El texto documental respeta `presentation.text_align` del tema; el valor por

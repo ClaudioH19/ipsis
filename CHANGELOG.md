@@ -8,6 +8,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **The excerpt starts where the search matched.** The search finds small pieces and publishes the section that holds them;
+  the card used to show the first 400 characters of the section, even when the match was further down. `/ask` adds an optional
+  `excerpt_start` to each fragment (the start of the sentence of the first retrieved piece) and the widget starts there when
+  the passage does not fit. No model, no extra step, and the sources, their order and their text do not change
+  ([method and limits](docs/methodology/fuentes-v2.md)). Existing indexes do not need rebuilding.
 - **Several questions in one message, searched separately and shown by question** ([ADR 0014](docs/decisions/0014-several-questions-in-one-message.md)).
   "How much is the P1? And how long is the warranty?" is split (on question marks, and inside a question only before an
   interrogative word that follows "and" or a comma), each question gets its own retrieval, reranking and continuation,

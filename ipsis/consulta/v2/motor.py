@@ -13,7 +13,7 @@ from ipsis.nucleo.esquemas import AssistantState, EvidenceSpan, QueryAnalysis, Q
 from ipsis.nucleo.lectura import ContextoLectura, CopiaFuente
 from ipsis.nucleo.documentos import ReferenciaFuente
 from ipsis.nucleo.traza import ejecutar_modelo_con_traza, recuperar_con_traza, traza_actual
-from ipsis.consulta.v2.resultados import preparar_resultados
+from ipsis.consulta.v2.resultados import inicio_extracto, preparar_resultados
 from ipsis.consulta.v2.reranking import preparar_vistas, puntuar_progresivo
 from ipsis.consulta.v2.paginacion import RankingsTemporales
 
@@ -623,6 +623,10 @@ class MotorV2:
             "bloques_fuente": por_chunk[e.chunk_id].metadata.get("bloques_presentacion", []),
             "tipo_puntaje": "logit_reranker" if por_candidato[e.chunk_id].signals.reranker_score is not None
                             else "recuperacion"} for e in ctx.evidencias]
+        for fragmento in fragmentos:
+            extracto = inicio_extracto(por_chunk[fragmento["chunk_id"]])
+            if extracto is not None:
+                fragmento["offset_extracto_inicio"] = extracto
         diagnostico = QueryDiagnostic(backend=self.backend, pipeline=self.pipeline,
                                      perfil=perfil.perfil if perfil else None, **ctx.diagnostico).model_dump(mode="python")
         return construir_resultado(estado=estado, motivo=ctx.diagnostico["regla"], mensaje=mensaje,

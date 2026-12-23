@@ -1270,7 +1270,7 @@
   function fragmentoInterno(f) {
     return { chunk_id: f.chunk_id, doc_id: f.doc_id, doc_titulo: f.doc_title, seccion: f.section, texto: f.text,
              offset_inicio: f.offset_start, offset_fin: f.offset_end, version: f.version,
-             rango: f.rank, coincidencia_inicio: f.match_start, coincidencia_fin: f.match_end,
+             rango: f.rank, coincidencia_inicio: f.match_start, coincidencia_fin: f.match_end, extracto: f.excerpt_start,
              truncado: f.truncated, archivo: f.source_name, alcance: f.scope, rasgos: f.distinctive_terms, bloques_fuente: f.source_blocks,
              linea_clave: f.key_line ? [f.key_line.offset_start, f.key_line.offset_end] : null };
   }
@@ -1849,8 +1849,13 @@
       if (tablaCoincidente && Array.from(tablaCoincidente.text).length <= 1600) {
         documentoVisual(vista, tablaCoincidente.text, [tablaCoincidente], tablaCoincidente.offset_start, null, pregunta, lineaClave);
       } else if (tablaCoincidente) vista.textContent = texto("source_table_hint");
-      else documentoVisual(vista, caracteresVista.length > 400 ? caracteresVista.slice(0, 400).join("") + "\u2026"
-        : coincidencia, [], frag.offset_inicio + inicioFuente, null, pregunta);
+      else {
+        // Si no cabe entera, empieza en el trozo que hizo coincidir la búsqueda.
+        var total = caracteresVista.length, salto = total > 400 && frag.extracto - frag.offset_inicio - inicioFuente || 0;
+        if (salto < 0 || salto >= total) salto = 0;
+        documentoVisual(vista, (salto ? "\u2026 " : "") + caracteresVista.slice(salto, salto + 400).join("") +
+          (salto + 400 < total ? "\u2026" : ""), [], 0, null, pregunta);
+      }
       cuerpo.appendChild(vista);
       // Procedencia en una línea; lo que no cabe se lee completo al abrir el contexto.
       if (!PRESENTACION.mostrarRuta) secciones = [];

@@ -209,7 +209,8 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
 - **One open source, the rest as rows:** the first source comes open and marked "Closest" (never as the answer); the others
   are one-line rows with their number, scope or section, and document. Each row is a button: opening one closes the others in
   its list. The open source shows the literal passage first and its origin in one line below it (document, version and
-  section path); the file name, distinctive terms and character positions are inside "Read full context". With
+  section path); the file name, distinctive terms and character positions are inside "Read full context". When the passage does not fit, the excerpt starts at the
+  piece that made the search match (`excerpt_start` in the API), with "…" before it. With
   `presentation.expand_context: true` every source comes open and opening one does not close the others.
 - **Scope label:** a row starts with what tells the unit apart from its siblings (for example "Práctica Profesional II").
   The API returns it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.

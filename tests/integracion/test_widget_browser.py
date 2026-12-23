@@ -1292,3 +1292,25 @@ def test_una_sola_fuente_no_se_marca_como_la_mas_cercana(navegador, servidor_wid
     expect(page.locator(".rw-resultado-vista")).to_be_visible()
     assert page.locator(".rw-resultado-cercana").count() == 0
     page.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("largo, inicio, esperado", [
+    (True, 1000 + 602, "… 😊 La defensa dura 45 minutos."),       # no cabe entera: empieza donde coincidió
+    (True, None, "Relleno. Relleno."),                                # sin el dato, como siempre
+    (True, 99999, "Relleno. Relleno."),                               # un valor imposible no deja la tarjeta vacía
+    (False, 1000 + 9, "Relleno. 😊 La defensa")])                      # cabe entera: se muestra entera
+def test_el_extracto_empieza_en_el_trozo_que_coincidio(navegador, servidor_widget, largo, inicio, esperado):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    fuente = ("Relleno. " * 66 + "Fin.\n\n\n\n" if largo else "Relleno. ") + "😊 La defensa dura 45 minutos."
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"][0].update(text=fuente, offset_start=1000, offset_end=1000 + len(fuente), match_start=1000,
+                                   match_end=1000 + len(fuente), excerpt_start=inicio)
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "defensa")
+    vista = page.locator(".rw-resultado-vista").first
+    expect(vista).to_be_visible()
+    assert vista.inner_text().startswith(esperado)
+    page.locator(".rw-resultado summary").first.click()
+    expect(page.locator(".rw-resultado-contexto").first).to_have_text(fuente)       # el contexto sigue completo
+    page.close()

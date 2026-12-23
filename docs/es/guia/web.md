@@ -225,6 +225,7 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
   las otras son filas de una línea con su número, su alcance o sección y su documento. Cada fila es un botón: abrir una cierra
   las demás de su lista. La fuente abierta muestra primero el pasaje literal y debajo su procedencia en una línea (documento,
   versión y ruta de secciones); el archivo, los términos distintivos y la posición están dentro de «Leer contexto completo».
+  Si el pasaje no cabe, el extracto empieza en el trozo que hizo coincidir la búsqueda (`excerpt_start` en la API), con «…» delante.
   Con `presentation.expand_context: true` todas llegan abiertas y abrir una no cierra las otras.
 - **Etiqueta de alcance:** la fila empieza por lo que distingue a la unidad de sus hermanas (por ejemplo «Práctica
   Profesional II»). La API la devuelve como `scope` y los términos que distinguen unidades parecidas como `distinctive_terms`.

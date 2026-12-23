@@ -118,6 +118,8 @@ class Fragmento(BaseModel):
     rank: Optional[int] = None
     match_start: Optional[int] = None
     match_end: Optional[int] = None
+    # Dónde empieza el trozo que hizo coincidir la búsqueda, si no es el comienzo de la coincidencia: útil para un extracto.
+    excerpt_start: Optional[int] = None
     truncated: Optional[bool] = None
     source_blocks: list[BloqueFuente] = Field(default_factory=list)
     key_line: Optional[LineaClave] = None
@@ -270,6 +272,7 @@ def respuesta_publica(contrato: dict) -> dict:
                 ("alcance", "scope"),
                 ("rasgos", "distinctive_terms"),
                 ("offset_coincidencia_inicio", "match_start"), ("offset_coincidencia_fin", "match_end"),
+                ("offset_extracto_inicio", "excerpt_start"),
                 ("truncado", "truncated"), ("bloques_fuente", "source_blocks"),
                 ("indice_pregunta", "question_index")):
             if interno in f:
