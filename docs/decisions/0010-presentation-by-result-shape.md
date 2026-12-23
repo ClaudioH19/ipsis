@@ -29,6 +29,18 @@ answer).
   shape that hints "this is it". It stays off: `clear_margin` is unset and the widget has no `clear`
   layout.
 
+## Update (2026-12-23): one open source and a case selector
+
+The widget redesign keeps the shape contract above and changes the layout:
+
+- Every page shows **one open source and the rest as one-line rows**. The first one comes open and marked "Closest", which is
+  what the ranking says, not that it answers.
+- In `variants`, the shortcuts become a selector ("This depends on your case. Which one is yours?") that **opens the passage**
+  of the chosen case instead of scrolling to it. The assistant message then only gives the count, not to say it twice.
+- "This isn't it" opens the first new source; the earlier ones stay as rows instead of "compacted" cards.
+
+Sources, order and texts do not change.
+
 ## Evidence
 
 Measured on three real institutional documents (56 questions). The margin between the first two scores separates correct first sources only in `medium`

@@ -636,7 +636,8 @@ interfaz:
   key_line_label: 'O mais próximo da sua pergunta'
   search_results_count_one: '1 resultado para «{query}»'
   search_more: 'Mostrar mais resultados'
-  search_variants_label: 'Escolha o seu caso'
+  search_variants_label: 'Muda conforme o seu caso. Qual é o seu?'
+  result_closest: 'A mais próxima'
   search_not_this: "Não é isso"
   media_also_video: 'Também há um vídeo sobre isso'
   media_also_audio: 'Também há um áudio sobre isso'

@@ -195,7 +195,8 @@
     multi_unsearched: "I only searched the first {n} questions. Send the rest separately:",
     multi_added: "Added {n} results to question {question}.",
     voice_count_questions: "{n} questions",
-    search_variants_label: "Choose your case",
+    search_variants_label: "This depends on your case. Which one is yours?",
+    result_closest: "Closest",
     search_not_this: "This isn't it",
     media_also_video: "There is also a video about this",
     media_also_audio: "There is also an audio about this",
@@ -302,12 +303,10 @@
   var FAMILIAS = [
     "@E .rw-cabecera{border-bottom:3px double var(--rw-borde);}",
     "@E .rw-busqueda .rw-resultado{background:transparent;border:0;border-top:1px solid var(--rw-borde-resultado);",
-    "  border-radius:0;box-shadow:none;padding:18px 2px 20px;margin:0;}",
+    "  border-radius:0;box-shadow:none;padding:4px 2px;margin:0;}",
     "@E .rw-busqueda .rw-resultado:first-child{border-top:2px solid var(--rw-texto);}",
     "@E .rw-busqueda .rw-resultado-numero{min-width:0;height:auto;padding:0;background:none;color:var(--rw-acento);",
     "  font:italic 400 24px/1 var(--rw-fuente-titulo);}",
-    "@E .rw-resultado-alcance{padding:0 0 0 9px;border:0;border-left:1px solid var(--rw-borde-resultado);border-radius:0;",
-    "  background:transparent;color:var(--rw-texto-suave);font-weight:500;}",
     "@E .rw-busqueda .rw-resultado-titulo{line-height:1.22;}",
     "@E .rw-resultado-vista,@E .rw-documento{font-family:var(--rw-fuente-titulo);}",
     "@E .rw-busqueda details > summary{min-height:0;padding:0 0 2px;border:0;border-bottom:1px solid currentColor;",
@@ -317,7 +316,7 @@
     "@E .rw-voz-burbuja{padding:2px 0 2px 14px;background:transparent;border:0 solid var(--rw-acento);border-left-width:2px;font:italic 1em var(--rw-fuente-titulo);}",
     "@F .rw-busqueda .rw-resultado,@F .rw-busqueda .rw-resultado:first-child{background:var(--rw-superficie);",
     "  border:1px solid var(--rw-borde-resultado);border-inline-start:4px solid var(--rw-acento);",
-    "  border-radius:0 var(--rw-radio-control) var(--rw-radio-control) 0;padding:14px 16px 16px;margin:0 0 14px;}",
+    "  border-radius:0 var(--rw-radio-control) var(--rw-radio-control) 0;padding:2px 16px;margin:0 0 8px;}",
     "@I[data-preset=ocean]{--rw-cab-fondo:var(--rw-acento);--rw-cab-texto:var(--rw-acento-texto);--rw-cab-linea:transparent;}",
     "@I[data-preset=midnight]{--rw-cab-fondo:var(--rw-superficie);--rw-cab-texto:var(--rw-texto);--rw-cab-linea:var(--rw-acento);}",
     "@media (prefers-color-scheme:dark){@I[data-preset=ocean]{--rw-cab-fondo:var(--rw-superficie);",
@@ -330,7 +329,6 @@
     "@I .rw-busqueda .rw-resultado{border-top:3px solid var(--rw-acento);box-shadow:none;}",
     "@I .rw-busqueda .rw-resultado:hover{border-color:var(--rw-borde-resultado);border-top-color:var(--rw-acento);}",
     "@I .rw-busqueda .rw-resultado-numero{min-width:24px;height:24px;border-radius:2px;font-size:12px;}",
-    "@I .rw-resultado-alcance{border-radius:2px;text-transform:uppercase;letter-spacing:.05em;font-size:10px;}",
     "@I .rw-busqueda details > summary{border-radius:2px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;",
     "  background:transparent;border-color:var(--rw-acento);}",
     "@I .rw-busqueda details > summary:hover{background:var(--rw-acento);color:var(--rw-acento-texto);}",
@@ -338,8 +336,6 @@
     "  text-transform:uppercase;letter-spacing:.09em;}",
     "@I .rw-voz-burbuja{border-left:3px solid var(--rw-acento);}",
     "@A .rw-subtitulo{text-transform:uppercase;letter-spacing:.09em;font-size:10px;}",
-    "@A .rw-resultado-doc{text-transform:uppercase;letter-spacing:.08em;}",
-    "@E .rw-resultado-doc{color:var(--rw-acento);}@I .rw-resultado-doc{color:var(--rw-seccion);}",
     "@A .rw-voz-burbuja{border-radius:var(--rw-radio-control);box-shadow:none;}",
     "@A .rw-voz[data-avatar='si'] .rw-voz-burbuja::after{display:none;}",
     "@A .rw-seguir,@A .rw-sugerencias button{border-radius:var(--rw-radio-control);box-shadow:none;}",
@@ -576,10 +572,9 @@
     ".rw-panel[data-animaciones='false'] .rw-busqueda{transition:none;}",
     "@media(prefers-reduced-motion:reduce){.rw-busqueda .rw-resultado,.rw-carga::after{animation:none;}",
     "  .rw-mensajes.rw-buscando .rw-busqueda{transition:none;}}",
-    ".rw-busqueda .rw-resultado-origen{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere;}",
     ".rw-resultado-numero{display:inline-block;border:1px solid var(--rw-borde-resultado);border-radius:4px;",
     "  padding:1px 6px;margin-inline-end:8px;color:var(--rw-seccion);font-weight:650;font-size:var(--rw-tamano-seccion);}",
-    ".rw-busqueda .rw-resultado-titulo{display:block;font-family:var(--rw-fuente-titulo);font-size:var(--rw-tamano-titulo);",
+    ".rw-busqueda .rw-resultado-titulo{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;font-family:var(--rw-fuente-titulo);font-size:var(--rw-tamano-titulo);",
     "  font-weight:var(--rw-peso-titulo);line-height:1.4;text-align:start;background:none;border:0;padding:0;color:var(--rw-titulo);cursor:pointer;}",
     ".rw-busqueda .rw-resultado-titulo:hover{text-decoration:underline;}",
     ".rw-panel[data-diseno='lines'] .rw-busqueda .rw-resultado{border:0;border-bottom:1px solid var(--rw-borde-resultado);",
@@ -594,7 +589,6 @@
     ".rw-panel[data-preset='contrast'] .rw-busqueda :focus-visible,",
     ".rw-panel[data-preset='contrast'] .rw-form input:focus{outline:2px solid var(--rw-texto);outline-offset:3px;}",
     ".rw-panel[data-modo='busqueda'] .rw-enviando svg{animation:none;}",
-    ".rw-resultado-ruta{margin:6px 0;color:var(--rw-seccion);font-size:var(--rw-tamano-seccion);overflow-wrap:anywhere;}",
     ".rw-busqueda .rw-resultado-vista{white-space:normal;margin:6px 0;font-size:var(--rw-tamano-mensaje);}",
     ".rw-busqueda .rw-resultado-vista strong{font-weight:700;}",
     ".rw-busqueda .rw-resultado-contexto{font-size:var(--rw-tamano-mensaje);margin:10px 0;}",
@@ -819,13 +813,8 @@
     "  transition:box-shadow var(--rw-dur-control) ease,border-color var(--rw-dur-control) ease;}",
     ".rw-panel:not([data-diseno='lines']):not([data-diseno='editorial']) .rw-busqueda .rw-resultado:hover{",
     "  border-color:color-mix(in srgb,var(--rw-acento) 38%,var(--rw-borde-resultado));}",
-    ".rw-busqueda .rw-resultado-origen{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:3px;margin:0 0 10px;}",
     ".rw-busqueda .rw-resultado-numero{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;",
     "  margin:0;border:0;border-radius:99px;background:var(--rw-acento);color:var(--rw-acento-texto);font-size:11px;font-weight:700;}",
-    ".rw-resultado-doc{min-width:0;font-weight:650;color:var(--rw-texto);overflow-wrap:anywhere;}",
-    ".rw-resultado-alcance{display:inline-flex;align-items:center;max-width:100%;padding:1px 9px;border-radius:99px;font-size:calc(var(--rw-tamano-cita) - .5px);font-weight:650;",
-    "  color:var(--rw-acento);background:color-mix(in srgb,var(--rw-acento) 10%,var(--rw-superficie));",
-    "  border:1px solid color-mix(in srgb,var(--rw-acento) 30%,var(--rw-borde));overflow-wrap:anywhere;}",
     ".rw-media{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--rw-borde-resultado);}",
     ".rw-media-titulo{margin:0 0 10px;font-size:calc(var(--rw-tamano-cita) + .5px);font-weight:650;color:var(--rw-texto);}",
     ".rw-media-tarjeta{padding:13px 14px;margin:0 0 10px;border:1px solid var(--rw-borde-resultado);border-radius:12px;background:var(--rw-superficie);}",
@@ -841,9 +830,8 @@
     ".rw-media-abrir:hover{background:color-mix(in srgb,var(--rw-acento) 18%,var(--rw-superficie));}",
     ".rw-media-abrir:focus-visible{outline:2px solid var(--rw-acento);outline-offset:2px;}",
     ".rw-no-es{font-weight:500;color:var(--rw-texto-suave);}",
-    ".rw-resultados[data-corregir='si'] > .rw-resultado[data-compacta='si']:not(:has(details[open])) .rw-resultado-vista{display:none;}",
     ".rw-atajos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;}",
-    ".rw-atajos-etiqueta{font-size:calc(var(--rw-tamano-cita) - .5px);color:var(--rw-texto-suave);}",
+    ".rw-atajos-etiqueta{flex-basis:100%;font-weight:650;}",
     ".rw-atajo{padding:3px 11px;border-radius:99px;font:inherit;font-size:calc(var(--rw-tamano-cita) - .5px);font-weight:650;cursor:pointer;",
     "  color:var(--rw-acento);background:color-mix(in srgb,var(--rw-acento) 10%,var(--rw-superficie));",
     "  border:1px solid color-mix(in srgb,var(--rw-acento) 30%,var(--rw-borde));overflow-wrap:anywhere;}",
@@ -851,9 +839,6 @@
     ".rw-atajo:focus-visible{outline:2px solid var(--rw-acento);outline-offset:2px;}",
     ".rw-resultados[data-forma='documents'] > .rw-resultado[data-grupo='nuevo']{margin-top:18px;border-top:3px solid color-mix(in srgb,var(--rw-acento) 55%,var(--rw-borde));}",
     ".rw-resultados[data-forma='documents'] > .rw-resultado[data-grupo='nuevo']:first-child{margin-top:0;}",
-    ".rw-resultado-padre{color:var(--rw-seccion);background:var(--rw-fondo);border-color:var(--rw-borde-resultado);font-weight:600;}",
-    ".rw-resultado-rasgos{flex-basis:100%;min-width:0;font-size:calc(var(--rw-tamano-cita) - 1px);color:var(--rw-texto-suave);overflow-wrap:anywhere;}",
-    ".rw-resultado-archivo{flex-basis:100%;min-width:0;font-size:calc(var(--rw-tamano-cita) - 1px);color:var(--rw-texto-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;}",
     ".rw-indice{position:sticky;top:calc(var(--rw-relleno) * -1);z-index:3;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 calc(var(--rw-relleno) * -1) 16px;",
     "  padding:9px var(--rw-relleno);background:var(--rw-fondo);border-bottom:1px solid var(--rw-borde-resultado);scrollbar-width:thin;}",
     ".rw-panel[data-densidad='compacta'] .rw-indice{top:-10px;margin-inline:-10px;padding-inline:10px;}",
@@ -861,7 +846,7 @@
     ".rw-atajo-n,.rw-grupo-n{display:inline-grid;place-items:center;flex:none;min-width:1.6em;height:1.6em;border-radius:99px;padding:0 .35em;",
     "  background:var(--rw-acento);color:var(--rw-acento-texto);font-size:.85em;font-weight:700;line-height:1;}",
     ".rw-atajo-texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-    ".rw-indice .rw-atajo[aria-current='true']{background:color-mix(in srgb,var(--rw-acento) 24%,var(--rw-superficie));border-color:var(--rw-acento);}",
+    ".rw-atajo[aria-pressed='true'],.rw-indice .rw-atajo[aria-current='true']{background:color-mix(in srgb,var(--rw-acento) 24%,var(--rw-superficie));border-color:var(--rw-acento);}",
     ".rw-indice .rw-atajo[data-vacio]{opacity:.65;}",
     ".rw-indice .rw-atajo[data-vacio] .rw-atajo-n{background:var(--rw-texto-suave);}",
     ".rw-grupo{scroll-margin-top:60px;margin:0 0 30px;min-width:0;}",
@@ -876,7 +861,18 @@
     ".rw-sin-buscar{margin:6px 0 0;padding:12px;border:1px dashed var(--rw-borde-resultado);border-radius:var(--rw-radio-resultado);}",
     ".rw-sin-buscar ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;}",
     ".rw-sin-buscar .rw-atajo{display:block;max-width:100%;text-align:start;white-space:normal;}",
-    ".rw-busqueda .rw-resultado-vista{margin:8px 0 4px;}",
+    // Una fuente abierta y las demás en filas de una línea; la abierta muestra su título entero.
+    ".rw-panel .rw-busqueda .rw-resultados .rw-resultado{padding-block:2px;margin-bottom:8px;}",
+    ".rw-resultado-cuerpo{padding-bottom:12px;}",
+    ".rw-resultado-nombre{flex:1;min-width:0;}",
+    ".rw-resultado-nombre,.rw-resultado-origen{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    "[aria-expanded='true'] > .rw-resultado-nombre{white-space:normal;}",
+    ".rw-resultado-nombre span + span::before{content:' \\00b7  ';}",
+    ".rw-resultado-nombre span + span{font-size:var(--rw-tamano-cita);",
+    "  font-weight:400;color:var(--rw-texto-suave);}",
+    "[aria-expanded='true'] span + .rw-resultado-doc{display:none;}",
+    ".rw-resultado-datos{margin:10px 0;white-space:pre-line;overflow-wrap:anywhere;color:var(--rw-texto-suave);}",
+    ".rw-busqueda .rw-resultado-vista{margin:0 0 6px;}",
     ".rw-busqueda details{margin-top:10px;}",
     ".rw-busqueda details > summary{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;list-style:none;cursor:pointer;",
     "  border:1px solid color-mix(in srgb,var(--rw-acento) 35%,var(--rw-borde));border-radius:99px;",
@@ -1729,15 +1725,31 @@
     return validos.some(function (b) { return b.kind === "table"; });
   }
 
-  // Corrección 1: al abrir el contexto de una fuente que no es la primera, el asistente dice de dónde es, sin afirmar que
-  // sea la correcta (plantilla ``opened_source``). Una vez por tarjeta, sin enviar nada al servidor, y solo si la API
-  // informó la forma de la página (``v2.presentation.enabled``).
-  function anunciarFuenteAbierta(lista, item, doc, contexto) {
+  // Abre (o cierra) una fuente y cierra las demás de su lista; el selector de casos marca el de la abierta. Con
+  // ``expandirContexto`` el sitio pidió verlas todas: abrir una no cierra las otras.
+  function abrirFuente(item, abierta) {
+    var lista = item.parentNode;
+    Array.prototype.forEach.call(lista.children, function (otra) {
+      if (otra !== item && PRESENTACION.expandirContexto) return;
+      var si = otra === item && abierta;
+      otra.querySelector(".rw-resultado-titulo").setAttribute("aria-expanded", String(si));
+      otra.querySelector(".rw-resultado-cuerpo").hidden = !si;
+    });
+    lista.parentNode.querySelectorAll(".rw-caso").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(abierta && b.textContent === item.dataset.caso));
+    });
+    if (abierta) anunciarFuenteAbierta(lista, item);
+  }
+
+  // Corrección 1: al abrir una fuente que no es la primera, el asistente dice de dónde es, sin afirmar que
+  // sea la respuesta. Una vez por fuente.
+  function anunciarFuenteAbierta(lista, item) {
     if (lista.dataset.corregir !== "si" || item.dataset.anunciada === "si") return;
     if (Array.prototype.indexOf.call(lista.children, item) < 1) return;
     if (!BANCO_VOZ.opened_source || !BANCO_VOZ.opened_source.length) return;
     item.dataset.anunciada = "si";
-    hablar(voz("opened_source").replace(/\{doc\}/g, doc).replace(/\{scope_suffix\}/g, contexto ? ", " + contexto : ""),
+    hablar(voz("opened_source").replace(/\{doc\}/g, item.dataset.nombre)
+           .replace(/\{scope_suffix\}/g, item.dataset.caso ? ", " + item.dataset.caso : ""),
            "opened_source");
   }
 
@@ -1762,47 +1774,6 @@
       item.style.setProperty("--rw-i", String(Math.min(nuevos++, 6)));
       item.value = frag.rango || indice + 1;
       item.dataset.doc = frag.doc_id || frag.doc_titulo || frag.archivo || "";
-      var origen = document.createElement("p");
-      origen.className = "rw-resultado-origen";
-      var nombreDoc = frag.doc_titulo || frag.archivo || "";
-      var docTitulo = document.createElement("span");
-      docTitulo.className = "rw-resultado-doc";
-      docTitulo.textContent = nombreDoc + (frag.version ? " \u00b7 v" + frag.version : "");
-      origen.appendChild(docTitulo);
-      // Contexto de un vistazo: el alcance de la unidad («Práctica Profesional II») y, si el documento no declara
-      // uno, el título de la sección que la contiene. Sin ninguno de los dos (documento sin estructura) no hay etiqueta.
-      var rutaSecciones = (frag.seccion || "").split(/\s*>\s*/).filter(Boolean);
-      var tituloPadre = rutaSecciones.length > 1 ? rutaSecciones[rutaSecciones.length - 2] : "";
-      var contexto = frag.alcance || tituloPadre;
-      var etiquetaFuente = contexto;  // ``contexto`` se reutiliza más abajo para el cuerpo de la tarjeta
-      if (contexto) {
-        var alcance = document.createElement("span");
-        alcance.className = "rw-resultado-alcance" + (frag.alcance ? "" : " rw-resultado-padre");
-        alcance.textContent = contexto;
-        origen.appendChild(alcance);
-      }
-      if (frag.rasgos && frag.rasgos.length) {
-        // Lo que distingue a esta fuente de otras casi iguales (p. ej. la tabla de otra práctica).
-        var rasgos = document.createElement("span");
-        rasgos.className = "rw-resultado-rasgos";
-        rasgos.textContent = texto("result_distinguished") + ": " + frag.rasgos.join(" \u00b7 ");
-        origen.appendChild(rasgos);
-      }
-      if (frag.archivo && frag.archivo !== nombreDoc) {
-        var archivo = document.createElement("span");
-        archivo.className = "rw-resultado-archivo";
-        archivo.textContent = frag.archivo;
-        archivo.title = frag.archivo;
-        origen.appendChild(archivo);
-      }
-      if (PRESENTACION.mostrarNumeros) {
-        var numero = document.createElement("span");
-        numero.className = "rw-resultado-numero";
-        numero.textContent = String(frag.rango || lista.children.length + 1);
-        numero.setAttribute("aria-label", texto("result_number", { n: numero.textContent }));
-        origen.prepend(numero);
-      }
-      item.appendChild(origen);
       var secciones = (frag.seccion || "").split(/\s*>\s*/).filter(Boolean);
       if (bloquesVerificados(frag.bloques_fuente, frag.texto || "", frag.offset_inicio).some(function (b) {
         return b && b.kind === "table" && b.rows && b.rows[0] &&
@@ -1811,23 +1782,46 @@
       })) {
         secciones.pop();  // ruta sintética del parser legacy, ya visible en la tabla
       }
+      // La fila: número, lo que distingue a la fuente y, en menor tamaño, el resto. Es el botón que la abre. El caso es
+      // el alcance de la unidad; si el documento no declara uno, la sección que la contiene, que va después de la propia
+      // porque las hermanas la comparten.
+      var nombreDoc = frag.doc_titulo || frag.archivo || "";
+      var seccionPropia = secciones.pop() || nombreDoc;
+      var caso = frag.alcance || secciones[secciones.length - 1] || "";
+      item.dataset.nombre = nombreDoc;
+      item.dataset.caso = caso;
       var encabezado = document.createElement("h4");
       encabezado.className = "rw-resultado-encabezado";
       var titulo = document.createElement("button");
       titulo.type = "button";
       titulo.className = "rw-resultado-titulo";
-      titulo.textContent = secciones.length ? secciones[secciones.length - 1] : frag.doc_titulo || frag.archivo;
+      function parte(padre, clase, contenido) {
+        var e = document.createElement("span");
+        e.className = "rw-resultado-" + clase;
+        e.textContent = contenido;
+        padre.appendChild(e);
+        return e;
+      }
+      if (PRESENTACION.mostrarNumeros) {
+        var numero = parte(titulo, "numero", String(frag.rango || lista.children.length + 1));
+        numero.setAttribute("aria-label", texto("result_number", { n: numero.textContent }));
+      }
+      var nombre = parte(titulo, "nombre", "");
+      var porDocumento = lista.dataset.forma === "documents";
+      if (porDocumento) parte(nombre, "doc", nombreDoc);
+      if (frag.alcance) parte(nombre, "alcance", caso);
+      if (seccionPropia !== caso) parte(nombre, "seccion", seccionPropia);
+      if (caso && !frag.alcance) parte(nombre, "alcance", caso);
+      if (!porDocumento && nombreDoc !== seccionPropia && nombreDoc !== caso) parte(nombre, "doc", nombreDoc);
+      // Va abierta por ser la primera del ranking: se dice «la más cercana», no que sea la respuesta (ADR 0010).
+      if (!lista.children.length && fragmentos.length > 1) parte(nombre, "cercana", texto("result_closest"));
       encabezado.appendChild(titulo);
       item.appendChild(encabezado);
-      // La ruta no repite el título de la sección que ya muestra la etiqueta de contexto.
-      var rutaPartes = secciones.slice(0, -1);
-      if (!frag.alcance && tituloPadre) rutaPartes = rutaPartes.slice(0, -1);
-      if (PRESENTACION.mostrarRuta && rutaPartes.length) {
-        var ruta = document.createElement("p");
-        ruta.className = "rw-resultado-ruta";
-        ruta.textContent = rutaPartes.join(" \u203a ");
-        item.appendChild(ruta);
-      }
+      var cuerpo = document.createElement("div");
+      cuerpo.className = "rw-resultado-cuerpo";
+      cuerpo.id = "rw-fuente-" + (++contadorDocumentos);
+      titulo.setAttribute("aria-controls", cuerpo.id);
+      item.appendChild(cuerpo);
       var completo = frag.texto || "";
       // La API cuenta caracteres Unicode; slice de JavaScript cuenta unidades UTF-16.
       var caracteres = Array.from(completo);
@@ -1842,7 +1836,7 @@
         clave.className = "rw-linea-clave";
         clave.dataset.e = texto("key_line_label");
         clave.textContent = textoClave;
-        item.appendChild(clave);
+        cuerpo.appendChild(clave);
       }
       var vista = document.createElement("div");
       vista.className = "rw-resultado-vista";
@@ -1857,30 +1851,32 @@
       } else if (tablaCoincidente) vista.textContent = texto("source_table_hint");
       else documentoVisual(vista, caracteresVista.length > 400 ? caracteresVista.slice(0, 400).join("") + "\u2026"
         : coincidencia, [], frag.offset_inicio + inicioFuente, null, pregunta);
-      item.appendChild(vista);
+      cuerpo.appendChild(vista);
+      // Procedencia en una línea; lo que no cabe se lee completo al abrir el contexto.
+      if (!PRESENTACION.mostrarRuta) secciones = [];
+      else if (caso === secciones[secciones.length - 1]) secciones.pop();  // ya está en la fila
+      var procedencia = [nombreDoc + (frag.version ? " \u00b7 v" + frag.version : "")].concat(secciones).join(" \u203a ");
+      var origen = document.createElement("p");
+      origen.className = "rw-resultado-origen";
+      origen.textContent = origen.title = procedencia;
+      cuerpo.appendChild(origen);
       var detalles = document.createElement("details");
-      detalles.id = "rw-documento-" + (++contadorDocumentos);
       var resumen = document.createElement("summary");
-      resumen.textContent = texto("search_read_document");
       detalles.appendChild(resumen);
-      titulo.setAttribute("aria-controls", detalles.id);
       detalles.open = PRESENTACION.expandirContexto;
-      titulo.setAttribute("aria-expanded", String(detalles.open));
       resumen.textContent = texto(detalles.open ? "search_close_document" : "search_read_document");
       titulo.addEventListener("click", function () {
-        detalles.open = !detalles.open;
-        if (detalles.open) anunciarFuenteAbierta(lista, item, nombreDoc, etiquetaFuente);
-      });
-      resumen.addEventListener("click", function () {  // el clic cambia el estado después de este manejador
-        if (!detalles.open) anunciarFuenteAbierta(lista, item, nombreDoc, etiquetaFuente);
+        abrirFuente(item, cuerpo.hidden);
+        titulo.scrollIntoView({ block: "nearest" });  // al cerrarse otra más arriba, la fila pulsada puede salirse
       });
       detalles.addEventListener("toggle", function () {
-        titulo.setAttribute("aria-expanded", String(detalles.open));
         resumen.textContent = texto(detalles.open ? "search_close_document" : "search_read_document");
       });
       var posicion = document.createElement("p");
-      posicion.className = "rw-resultado-origen";
-      posicion.textContent = texto("citation_position", { start: frag.offset_inicio, end: frag.offset_fin });
+      posicion.className = "rw-resultado-datos";
+      posicion.textContent = [procedencia, frag.archivo !== nombreDoc && frag.archivo,
+        (frag.rasgos || []).length && texto("result_distinguished") + ": " + frag.rasgos.join(" \u00b7 "),
+        texto("citation_position", { start: frag.offset_inicio, end: frag.offset_fin })].filter(Boolean).join("\n");
       detalles.appendChild(posicion);
       var contexto = document.createElement("div");
       contexto.className = "rw-resultado-contexto";
@@ -1900,45 +1896,42 @@
         recorte.textContent = texto("context_truncated");
         detalles.appendChild(recorte);
       }
-      item.appendChild(detalles);
+      cuerpo.appendChild(detalles);
+      cuerpo.hidden = !PRESENTACION.expandirContexto;
+      titulo.setAttribute("aria-expanded", String(!cuerpo.hidden));
       lista.appendChild(item);
+      if (lista.firstChild === item) abrirFuente(item, true);
       if (!primero) primero = titulo;
     });
     return primero;
   }
 
-  // «Elige tu caso»: un atajo por variante (la etiqueta de contexto de cada una de las primeras tarjetas) que lleva a la
-  // tarjeta. Solo si hay al menos dos etiquetas distintas; si no, no ayudaría a distinguir nada.
+  // Selector de casos: un botón por variante (el caso de cada una de las primeras fuentes) que abre su pasaje. Solo si hay
+  // al menos dos casos distintos; si no, no ayudaría a distinguir nada. Devuelve si lo hay.
   function atajosDeVariantes(pagina) {
-    var tarjetas = Array.prototype.slice.call(pagina.lista.children, 0, 3);
-    var etiquetas = tarjetas.map(function (t) {
-      var e = t.querySelector(".rw-resultado-alcance");
-      return e ? e.textContent : "";
-    });
-    var distintas = etiquetas.filter(function (e, i) { return e && etiquetas.indexOf(e) === i; });
-    if (distintas.length < 2) return;
-    var barra = document.createElement("nav");
+    var fuentes = Array.prototype.slice.call(pagina.lista.children, 0, 3);
+    var casos = fuentes.map(function (f) { return f.dataset.caso; });
+    var distintos = casos.filter(function (c, i) { return c && casos.indexOf(c) === i; });
+    if (distintos.length < 2) return false;
+    var barra = document.createElement("div");
     barra.className = "rw-atajos";
+    barra.setAttribute("role", "group");
     barra.setAttribute("aria-label", texto("search_variants_label"));
     var rotulo = document.createElement("span");
     rotulo.className = "rw-atajos-etiqueta";
-    rotulo.textContent = texto("search_variants_label") + ":";
+    rotulo.textContent = texto("search_variants_label");
     barra.appendChild(rotulo);
-    etiquetas.forEach(function (etiqueta, i) {
-      if (!etiqueta || etiquetas.indexOf(etiqueta) !== i) return;
-      var atajo = document.createElement("button");
-      atajo.type = "button";
-      atajo.className = "rw-atajo";
-      atajo.textContent = etiqueta;
-      atajo.addEventListener("click", function () {
-        var tarjeta = tarjetas[i];
-        tarjeta.scrollIntoView({ block: "nearest" });
-        var titulo = tarjeta.querySelector(".rw-resultado-titulo");
-        if (titulo) titulo.focus({ preventScroll: true });
-      });
-      barra.appendChild(atajo);
+    distintos.forEach(function (caso) {
+      var fuente = fuentes[casos.indexOf(caso)], boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "rw-atajo rw-caso";
+      boton.textContent = caso;
+      boton.setAttribute("aria-pressed", String(fuente === fuentes[0]));
+      boton.addEventListener("click", function () { abrirFuente(fuente, true); });
+      barra.appendChild(boton);
     });
     pagina.seccion.insertBefore(barra, pagina.lista);
+    return true;
   }
 
   // “Lo encontré en varios documentos”: la primera tarjeta de cada documento lleva una marca (solo estilo): el orden
@@ -2067,13 +2060,11 @@
       paginaBusqueda.lista.dataset.forma = respuesta.forma || "neutral";
       if (respuesta.forma) paginaBusqueda.lista.dataset.corregir = "si";  // caminos de corrección (P3)
     }
-    if (respuesta.continuando && respuesta.reintento) {  // «No es esto»: las tarjetas anteriores se compactan, no se borran
-      Array.prototype.forEach.call(paginaBusqueda.lista.children, function (item) { item.dataset.compacta = "si"; });
-    }
     var primero = agregarResultados(paginaBusqueda.lista, respuesta.fragmentos, respuesta.pregunta);
+    if (respuesta.reintento && primero) abrirFuente(primero.closest("li"), true);  // «No es esto»: las anteriores quedan en filas
     var cantidad = paginaBusqueda.lista.children.length;
     // La forma de la página cambia cómo se ve, nunca qué se ve ni en qué orden.
-    if (!respuesta.continuando && paginaBusqueda.lista.dataset.forma === "variants") atajosDeVariantes(paginaBusqueda);
+    var conSelector = !respuesta.continuando && paginaBusqueda.lista.dataset.forma === "variants" && atajosDeVariantes(paginaBusqueda);
     if (paginaBusqueda.lista.dataset.forma === "documents") marcarGruposDeDocumento(paginaBusqueda.lista);
     paginaBusqueda.contador.textContent = texto(cantidad === 1 ? "search_results_count_one" : "search_results_count",
       { n: cantidad, query: respuesta.pregunta });
@@ -2125,7 +2116,9 @@
     var mensajeVoz = voz(bancoVoz, texto("voice_" + categoriaVoz));
     if (cantidad > 0) {
       var frase = texto(cantidad === 1 ? "voice_count_phrase_one" : "voice_count_phrase", { n: cantidad });
-      if (/\{(count|n|query|n_docs)\}/.test(mensajeVoz)) {
+      if (conSelector && bancoVoz === "results_variants") {
+        mensajeVoz = frase + ".";  // «depende de tu caso» ya lo dice el selector
+      } else if (/\{(count|n|query|n_docs)\}/.test(mensajeVoz)) {
         mensajeVoz = mensajeVoz.replace(/\{count\}/g, frase).replace(/\{n\}/g, String(cantidad))
           .replace(/\{n_docs\}/g, String(Object.keys(documentosVistos).length))
           .replace(/\{query\}/g, respuesta.pregunta || "");
@@ -2274,13 +2267,14 @@
     mensajes.scrollTop = 0;
     if (window.IntersectionObserver) {  // la activa es la que cruza la franja alta, bajo el índice
       paginaBusqueda.observador = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (entrada) {
-          if (!entrada.isIntersecting) return;
-          indice.botones.forEach(function (boton, i) {
-            if (vistas[i].seccion !== entrada.target) return boton.removeAttribute("aria-current");
-            boton.setAttribute("aria-current", "true");
-            boton.scrollIntoView({ block: "nearest", inline: "nearest" });
-          });
+        entradas.forEach(function (entrada) { entrada.target.enFranja = entrada.isIntersecting; });
+        // Con una fuente abierta por grupo caben varios en la franja: manda el primero.
+        var activa = vistas.findIndex(function (vista) { return vista.seccion.enFranja; });
+        if (activa < 0) return;
+        indice.botones.forEach(function (boton, i) {
+          if (i !== activa) return boton.removeAttribute("aria-current");
+          boton.setAttribute("aria-current", "true");
+          boton.scrollIntoView({ block: "nearest", inline: "nearest" });
         });
       }, { root: mensajes, rootMargin: "-64px 0px -60% 0px" });
       vistas.forEach(function (vista) { paginaBusqueda.observador.observe(vista.seccion); });

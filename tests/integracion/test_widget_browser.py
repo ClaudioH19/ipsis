@@ -153,13 +153,14 @@ def test_fuentes_ordenadas_muestra_tarjetas_y_contexto_sin_html_crudo(navegador,
     page.get_by_role("button", name="Send question").click()
     tarjeta = page.locator(".rw-resultado")
     expect(tarjeta).to_have_count(1)
-    expect(tarjeta.locator(".rw-resultado-titulo")).to_have_text("Productos")
+    expect(tarjeta.locator(".rw-resultado-seccion")).to_have_text("Productos")
     expect(tarjeta.locator(".rw-resultado-contexto")).to_be_hidden()
     expect(tarjeta.locator(".rw-resultado-vista")).to_be_visible()
     expect(tarjeta.locator(".rw-resultado-vista")).to_contain_text("stock 10")
     expect(tarjeta.locator(".rw-resultado-vista")).to_have_text(fuente[fuente.index("Producto"):fuente.index("\nDespués")])
-    tarjeta.locator(".rw-resultado-titulo").click()
-    expect(tarjeta.locator(".rw-resultado-origen").first).to_contain_text("inventario.txt")
+    expect(tarjeta.locator(".rw-resultado-origen")).to_have_text("Inventario \u00b7 v1")
+    tarjeta.locator("summary").click()
+    expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("inventario.txt")
     assert page.locator(".rw-citas").count() == 0
     expect(tarjeta.locator(".rw-resultado-contexto")).to_have_text(fuente)
     assert tarjeta.locator("img").count() == 0 and page.evaluate("window.inyectado === undefined")
@@ -207,7 +208,7 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
     expect(vista.locator("tr").nth(1).locator("td")).to_have_count(3)
     expect(vista.locator("tr").nth(1).locator("td").last).to_have_text("")
     expect(vista.locator("strong")).to_have_text("seguridad")
-    titulo.get_by_role("button").click()
+    page.locator(".rw-resultado summary").first.click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto.get_by_role("heading", name="Evaluación", level=5)).to_be_visible()
     assert contexto.locator("p").first.evaluate("e => getComputedStyle(e).textAlign") == "justify"
@@ -239,7 +240,7 @@ def test_estructura_inconsistente_o_barra_en_prosa_no_inventa_tablas(navegador, 
     page.get_by_role("button", name=re.compile("Open chat")).click()
     page.locator("#rw-input").fill("alternativas")
     page.get_by_role("button", name="Send question").click()
-    page.locator(".rw-resultado-titulo").click()
+    page.locator(".rw-resultado summary").click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto).to_have_text(fuente)
     expect(contexto.locator("p")).to_have_count(2)
@@ -350,8 +351,13 @@ def test_busqueda_tiene_barra_abajo_extractos_visibles_y_teclado(navegador, serv
     assert resultados.locator(".rw-msg-usuario").count() == 0
     titulo = resultados.locator(".rw-resultado-titulo").first
     titulo.focus()
+    expect(titulo).to_have_attribute("aria-expanded", "true")                    # la primera llega abierta
     page.keyboard.press("Enter")
-    expect(titulo).to_have_attribute("aria-expanded", "true")
+    expect(titulo).to_have_attribute("aria-expanded", "false")
+    expect(resultados.locator(".rw-resultado-vista").first).to_be_hidden()
+    page.keyboard.press("Enter")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")                                                 # «Leer contexto completo»
     expect(resultados.locator(".rw-resultado-contexto").first).to_be_visible()
     assert titulo.evaluate("e => e.getBoundingClientRect().right") <= 375
     page.close()
@@ -532,7 +538,12 @@ def test_vista_previa_autonoma_renderiza_widget_real_y_texto_seguro(navegador, t
     page.locator('#mostrar').click()
     expect(page.locator('.rw-resultado')).to_have_count(3)
     expect(page.locator('.rw-resultado-contexto').first).to_be_visible()
-    assert page.locator('.rw-resultado-numero').count() == page.locator('.rw-resultado-ruta').count() == 0
+    expect(page.locator('.rw-resultado-contexto').nth(2)).to_be_visible()        # expand_context: ninguna se cierra
+    page.locator('.rw-resultado-titulo').nth(1).click()
+    expect(page.locator('.rw-resultado-vista').nth(1)).to_be_hidden()
+    expect(page.locator('.rw-resultado-vista').nth(0)).to_be_visible()
+    assert page.locator('.rw-resultado-numero').count() == 0
+    expect(page.locator('.rw-resultado-origen').first).to_have_text('Manual · v1')    # sin la ruta de secciones
     expect(page.locator('#rw-titulo')).to_have_text('</script><img src=x onerror=alert(1)>')
     assert page.locator('img').count() == 0 and errores == []
     page.close()
@@ -605,8 +616,12 @@ def test_resultado_muestra_titulo_del_documento_y_archivo_como_dato_secundario(n
     page.locator("#rw-input").fill("plazo")
     page.get_by_role("button", name="Search", exact=True).click()
     tarjeta = page.locator(".rw-resultado").first
-    expect(tarjeta.locator(".rw-resultado-doc")).to_have_text("Reglamento de Prácticas (Plan 26) · v1")
-    expect(tarjeta.locator(".rw-resultado-archivo")).to_have_text("Reglamento_Practicas_Plan26_v4.docx")
+    origen = tarjeta.locator(".rw-resultado-origen")
+    expect(origen).to_have_text("Reglamento de Prácticas (Plan 26) · v1")
+    assert origen.evaluate("e => e.getClientRects().length === 1 && e.offsetHeight < 30")        # una sola línea
+    expect(tarjeta.locator(".rw-resultado-datos")).to_be_hidden()
+    tarjeta.locator("summary").click()
+    expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("Reglamento_Practicas_Plan26_v4.docx")
     page.close()
 
 
@@ -680,8 +695,9 @@ def test_resultado_muestra_los_terminos_que_lo_distinguen(navegador, servidor_wi
     page.locator("#rw-input").fill("defensa oral")
     page.get_by_role("button", name="Search", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
-    expect(page.locator(".rw-resultado").first.locator(".rw-resultado-rasgos")).to_have_text("Distinguished by: II · 45% · Defensa")
-    expect(page.locator(".rw-resultado-rasgos")).to_have_count(1)
+    page.locator(".rw-resultado summary").first.click()
+    expect(page.locator(".rw-resultado-datos").first).to_contain_text("Distinguished by: II · 45% · Defensa")
+    assert page.locator(".rw-resultado-datos", has_text="Distinguished by").count() == 1
     page.close()
 
 
@@ -701,12 +717,14 @@ def test_sin_alcance_la_etiqueta_es_el_titulo_de_la_seccion_que_contiene_la_unid
     tarjetas = page.locator(".rw-resultado")
     expect(tarjetas).to_have_count(3)
     expect(tarjetas.nth(0).locator(".rw-resultado-alcance")).to_have_text("CAPÍTULO IV")
-    expect(tarjetas.nth(0).locator(".rw-resultado-padre")).to_have_count(1)
-    expect(tarjetas.nth(0).locator(".rw-resultado-ruta")).to_have_count(0)        # no repite lo que dice la etiqueta
+    # La sección propia va antes que la que comparte con sus hermanas; un alcance declarado va primero.
+    orden = "e => [...e.querySelectorAll('.rw-resultado-nombre span')].map(x => x.textContent).slice(0, 2)"
+    assert tarjetas.nth(0).evaluate(orden) == ["Artículo 14. Proceso", "CAPÍTULO IV"]
+    assert tarjetas.nth(2).evaluate(orden) == ["Práctica Profesional I", "C"]
+    expect(tarjetas.nth(0).locator(".rw-resultado-origen")).to_have_text("Inventory · v1")   # no repite lo que dice la fila
     expect(tarjetas.nth(1).locator(".rw-resultado-alcance")).to_have_count(0)
     expect(tarjetas.nth(2).locator(".rw-resultado-alcance")).to_have_text("Práctica Profesional I")
-    expect(tarjetas.nth(2).locator(".rw-resultado-padre")).to_have_count(0)
-    expect(tarjetas.nth(2).locator(".rw-resultado-ruta")).to_have_text("A › B")
+    expect(tarjetas.nth(2).locator(".rw-resultado-origen")).to_have_text("Inventory · v1 › A › B")
     page.close()
 
 
@@ -791,8 +809,20 @@ def test_las_variantes_ofrecen_atajos_por_alcance_sin_cambiar_el_orden(navegador
     expect(atajos).to_have_text(["Práctica I", "Práctica II"])                   # uno por variante distinta
     expect(page.locator(".rw-resultado-alcance")).to_have_text(["Práctica I", "Práctica II", "Práctica I"])
     expect(page.locator(".rw-resultado .rw-resultado-titulo")).to_have_count(3)
-    atajos.nth(1).click()
-    expect(page.locator(".rw-resultado").nth(1).locator(".rw-resultado-titulo")).to_be_focused()
+    vistas = page.locator(".rw-resultado-vista")
+    assert [vistas.nth(i).is_visible() for i in range(3)] == [True, False, False]
+    assert [b.get_attribute("aria-pressed") for b in atajos.all()] == ["true", "false"]
+    desplazamiento = page.locator(".rw-mensajes").evaluate("e => e.scrollTop")
+    atajos.nth(1).focus()
+    page.keyboard.press("Enter")                                                 # elegir cambia el pasaje abierto…
+    assert [vistas.nth(i).is_visible() for i in range(3)] == [False, True, False]
+    assert [b.get_attribute("aria-pressed") for b in atajos.all()] == ["false", "true"]
+    expect(atajos.nth(1)).to_be_focused()                                        # …sin mover el foco ni la página
+    assert page.locator(".rw-mensajes").evaluate("e => e.scrollTop") == desplazamiento
+    page.locator(".rw-resultado-titulo").nth(2).click()                          # la fila también mueve el selector
+    assert [vistas.nth(i).is_visible() for i in range(3)] == [False, False, True]
+    assert [b.get_attribute("aria-pressed") for b in atajos.all()] == ["true", "false"]
+    expect(page.locator(".rw-resultado-numero")).to_have_text(["1", "2", "3"])
     assert page.locator(".rw-atajos").evaluate("e => e.getBoundingClientRect().right") <= 375
     page.close()
 
@@ -813,7 +843,7 @@ def test_los_documentos_marcan_el_inicio_de_cada_grupo_sin_cambiar_el_orden(nave
     _buscar_con_forma(page, servidor_widget, BANCO_FORMAS, "documents", documentos=("Inventory", "Orders", "Orders"))
     tarjetas = page.locator(".rw-resultado")
     assert [tarjetas.nth(i).get_attribute("data-grupo") for i in range(3)] == ["nuevo", "nuevo", None]
-    expect(page.locator(".rw-resultado-doc")).to_have_text(["Inventory \u00b7 v1", "Orders \u00b7 v1", "Orders \u00b7 v1"])
+    expect(page.locator(".rw-resultado-doc")).to_have_text(["Inventory", "Orders", "Orders"])
     expect(page.locator(".rw-resultados")).to_have_attribute("data-forma", "documents")
     assert tarjetas.nth(1).evaluate("e => getComputedStyle(e).borderTopWidth") == "3px"
     page.close()
@@ -972,10 +1002,10 @@ def test_abrir_una_fuente_que_no_es_la_primera_dice_de_donde_es_una_sola_vez(nav
 
 
 @pytest.mark.browser
-def test_abrir_con_el_resumen_tambien_lo_dice(navegador, servidor_widget):
+def test_elegir_un_caso_tambien_lo_dice(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     _buscar_para_corregir(page, servidor_widget)
-    page.locator(".rw-resultado summary").nth(2).click()
+    page.get_by_role("group", name="This depends on your case").get_by_role("button", name="Práctica III").click()
     expect(page.locator(".rw-voz-texto")).to_have_text("Source of Inventory, Práctica III.", timeout=8000)
     page.close()
 
@@ -1000,11 +1030,10 @@ def test_no_es_esto_pide_la_continuacion_responde_con_su_mensaje_y_compacta_las_
     assert len(peticiones) == 2 and peticiones[1]["continuation"] == "pagina-2"
     expect(page.locator(".rw-voz-texto")).to_have_text("Then maybe this. 6 results now.", timeout=8000)
     tarjetas = page.locator(".rw-resultado")
-    assert [tarjetas.nth(i).get_attribute("data-compacta") for i in range(6)] == ["si"] * 3 + [None] * 3
-    expect(tarjetas.nth(0).locator(".rw-resultado-vista")).to_be_hidden()        # compactas, no borradas
-    expect(tarjetas.nth(0).locator(".rw-resultado-titulo")).to_be_visible()
-    expect(tarjetas.nth(4).locator(".rw-resultado-vista")).to_be_visible()
-    tarjetas.nth(0).locator(".rw-resultado-titulo").click()                      # abrir el contexto la vuelve a mostrar
+    vistas = page.locator(".rw-resultado-vista")
+    assert [vistas.nth(i).is_visible() for i in range(6)] == [False] * 3 + [True] + [False] * 2   # abre la primera nueva
+    expect(tarjetas.nth(0).locator(".rw-resultado-titulo")).to_be_visible()      # las anteriores, en filas y no borradas
+    tarjetas.nth(0).locator(".rw-resultado-titulo").click()                      # abrirla la vuelve a mostrar
     expect(tarjetas.nth(0).locator(".rw-resultado-vista")).to_be_visible()
     assert page.get_by_role("button", name="This isn't it").count() == 0
     page.close()
@@ -1017,7 +1046,9 @@ def test_mostrar_mas_no_compacta_y_usa_el_mensaje_de_continuacion(navegador, ser
     page.get_by_role("button", name="Show more results").click()
     expect(page.locator(".rw-resultado")).to_have_count(6)
     expect(page.locator(".rw-voz-texto")).to_have_text("Added 6 results.", timeout=8000)
-    assert page.locator(".rw-resultado[data-compacta]").count() == 0
+    vistas = page.locator(".rw-resultado-vista")
+    assert [vistas.nth(i).is_visible() for i in range(6)] == [True] + [False] * 5     # la abierta sigue; las nuevas, en filas
+    expect(page.locator(".rw-resultado-titulo").nth(3)).to_be_focused()
     page.close()
 
 
@@ -1140,6 +1171,10 @@ def test_varias_preguntas_se_muestran_en_grupos_con_indice_y_sin_desborde(navega
     expect(grupos.nth(2).locator(".rw-busqueda-ayuda")).to_contain_text("no sources for this question")
     # Una misma fuente es la mejor de dos preguntas: aparece en las dos.
     assert page.locator(".rw-resultado-vista", has_text="La garantía cubre 12 meses").count() == 2
+    # Una abierta por grupo: abrir en uno no cierra las del otro.
+    page.locator(".rw-grupo").nth(0).locator(".rw-resultado-titulo").nth(1).click()
+    abiertas = page.locator(".rw-resultado-titulo").evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))")
+    assert abiertas == ["false", "true", "true", "false"]
     # Índice: un botón por pregunta; la sin fuentes se ve apagada y lo dice a los lectores de pantalla.
     indice = page.get_by_role("navigation", name="Your questions")
     expect(indice.get_by_role("button")).to_have_count(3)
@@ -1149,7 +1184,7 @@ def test_varias_preguntas_se_muestran_en_grupos_con_indice_y_sin_desborde(navega
     expect(page.get_by_role("button", name=re.compile("Show more results for question 1"))).to_have_count(1)
     expect(page.get_by_role("button", name=re.compile("Show more results for question 2"))).to_have_count(0)
     # Los ids de los contextos no se repiten entre grupos.
-    ids = page.locator(".rw-resultado details").evaluate_all("els => els.map(e => e.id)")
+    ids = page.locator(".rw-resultado-cuerpo").evaluate_all("els => els.map(e => e.id)")
     assert len(ids) == len(set(ids)) == 4
     # Las no buscadas se ofrecen como botón.
     expect(page.locator(".rw-sin-buscar")).to_contain_text("I only searched the first 3 questions")
@@ -1206,4 +1241,54 @@ def test_una_sola_pregunta_no_cambia_su_presentacion(navegador, servidor_widget)
     _abrir_busqueda_varias(page, servidor_widget, "stock")
     expect(page.locator(".rw-resultado")).to_have_count(3)
     assert page.locator(".rw-grupo").count() == 0 and page.locator(".rw-indice").count() == 0
+    page.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("ancho", [390, 1280])
+def test_una_fuente_abierta_y_las_demas_en_filas_de_una_linea(navegador, servidor_widget, ancho):
+    page = navegador.new_page(viewport={"width": ancho, "height": 844}, reduced_motion="reduce")
+    publico = _pagina_fuentes(continuar=False)
+    for f in publico["fragments"]:
+        f.update(section="Capítulo IV > Artículo 14. Proceso de evaluación y entrega del informe final de la práctica")
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "stock")
+    titulos = page.locator(".rw-resultado-titulo")
+    expect(titulos).to_have_count(3)
+    assert titulos.evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))") == ["true", "false", "false"]
+    for i in (1, 2):
+        caja = titulos.nth(i).bounding_box()
+        assert 44 <= caja["height"] <= 48                                        # una línea y fácil de tocar
+    # El pasaje va antes que la procedencia, y el botón controla el cuerpo que abre.
+    assert page.locator(".rw-resultado-cuerpo").first.evaluate("e => [...e.children].map(x => x.classList[0] || x.localName)") == [
+        "rw-resultado-vista", "rw-resultado-origen", "details"]
+    assert titulos.nth(1).get_attribute("aria-controls") == page.locator(".rw-resultado-cuerpo").nth(1).get_attribute("id")
+    # Se dice que la primera es la más cercana, no que sea la respuesta; ninguna otra lo lleva.
+    expect(page.locator(".rw-resultado-cercana")).to_have_text(["Closest"])
+    titulos.nth(1).focus()
+    page.keyboard.press("Space")
+    assert titulos.evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))") == ["false", "true", "false"]
+    page.keyboard.press("Space")                                                 # y se puede cerrar
+    assert titulos.evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))") == ["false"] * 3
+    page.close()
+
+
+@pytest.mark.browser
+def test_con_selector_el_mensaje_va_arriba_y_el_asistente_solo_cuenta(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    _buscar_con_forma(page, servidor_widget, BANCO_FORMAS, "variants", alcances=("Práctica I", "Práctica II", "Práctica I"))
+    expect(page.locator(".rw-atajos-etiqueta")).to_have_text("This depends on your case. Which one is yours?")
+    expect(page.locator(".rw-voz-texto")).to_have_text("3 results.", timeout=8000)
+    page.close()
+
+
+@pytest.mark.browser
+def test_una_sola_fuente_no_se_marca_como_la_mas_cercana(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"] = publico["fragments"][:1]
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "stock")
+    expect(page.locator(".rw-resultado-vista")).to_be_visible()
+    assert page.locator(".rw-resultado-cercana").count() == 0
     page.close()

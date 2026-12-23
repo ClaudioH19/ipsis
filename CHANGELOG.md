@@ -46,6 +46,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Changed
 
+- **Results: one open source, the rest as one-line rows** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md)).
+  The literal passage goes first and its origin takes one line below it; the file name, distinctive terms and positions moved
+  inside "Read full context". For `variants`, the "Choose your case" shortcuts are now a selector, "This depends on your case.
+  Which one is yours?", that opens the passage of the chosen case instead of scrolling. The first source is marked "Closest".
+  Sources and their order do not change. The question index now marks the first visible question when several fit on screen.
 - **Upgrading needs no action.** A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
   is not rebuilt. The v1 components, the `rendering`, `abstention` and `acceptance_criteria` sections, the v1
   `profile_overrides`, `posture` in `assistant.yaml` and an old `config/calibration.yaml` are ignored; delete them when

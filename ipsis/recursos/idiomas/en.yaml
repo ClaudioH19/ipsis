@@ -636,7 +636,8 @@ interfaz:
   key_line_label: 'Closest to your question'
   search_results_count_one: '1 result for “{query}”'
   search_more: 'Show more results'
-  search_variants_label: 'Choose your case'
+  search_variants_label: 'This depends on your case. Which one is yours?'
+  result_closest: 'Closest'
   search_not_this: "This isn't it"
   media_also_video: 'There is also a video about this'
   media_also_audio: 'There is also an audio about this'

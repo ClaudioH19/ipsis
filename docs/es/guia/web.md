@@ -221,12 +221,16 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
   estado que pasa por «Leyendo los documentos…», «Comparando fuentes…» y «Ordenando por relevancia…»;
   luego los resultados entran de a uno. «Mostrar más resultados» agrega una sola tarjeta de esqueleto bajo
   la lista. Respeta `prefers-reduced-motion` y `animations.enabled: false`.
-- **Etiqueta de alcance:** cada resultado muestra, junto al título del documento, una etiqueta pequeña con
-  lo que lo distingue de sus unidades hermanas (por ejemplo «Práctica Profesional II»). La API la devuelve
-  como `scope` y los términos que distinguen unidades parecidas como `distinctive_terms`.
+- **Una fuente abierta y las demás en filas:** la primera llega abierta y marcada «La más cercana» (nunca como la respuesta);
+  las otras son filas de una línea con su número, su alcance o sección y su documento. Cada fila es un botón: abrir una cierra
+  las demás de su lista. La fuente abierta muestra primero el pasaje literal y debajo su procedencia en una línea (documento,
+  versión y ruta de secciones); el archivo, los términos distintivos y la posición están dentro de «Leer contexto completo».
+  Con `presentation.expand_context: true` todas llegan abiertas y abrir una no cierra las otras.
+- **Etiqueta de alcance:** la fila empieza por lo que distingue a la unidad de sus hermanas (por ejemplo «Práctica
+  Profesional II»). La API la devuelve como `scope` y los términos que distinguen unidades parecidas como `distinctive_terms`.
 - **Forma de la página** (`v2.presentation.enabled`, encendido por defecto, hace que la API devuelva `result_shape`; [ADR 0010](../../decisions/0010-presentation-by-result-shape.md)): cuando las
-  primeras fuentes son `variants` de lo mismo (por ejemplo la tabla de cada práctica), una fila «Elige tu caso» con
-  atajos lleva a la tarjeta de cada variante; cuando vienen de varios `documents`, la primera tarjeta de cada
+  primeras fuentes son `variants` de lo mismo (por ejemplo la tabla de cada práctica), un selector sobre
+  la lista, «Cambia según tu caso. ¿Cuál es el tuyo?», abre el pasaje del caso elegido y el mensaje del asistente da solo el conteo; cuando vienen de varios `documents`, la primera tarjeta de cada
   documento lleva un borde superior más grueso. También cambia el mensaje del asistente (`results_variants`,
   `results_documents`). Ni las fuentes que se muestran ni su orden cambian, y una página `neutral` se ve igual que
   sin la opción.
@@ -234,11 +238,11 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
   texto de la propia ficha (tipo, duración, capítulo y minuto, descripción, «Según la descripción del video») y un botón que abre el
   enlace en otra pestaña. En YouTube y Vimeo el enlace incluye el minuto del capítulo. No hay reproductor incrustado (ni iframe) y los
   enlaces que no son `http`/`https` nunca se muestran.
-- **Caminos de corrección** (solo cuando la API informa `result_shape`): al abrir el contexto de una fuente que no es la
+- **Caminos de corrección** (solo cuando la API informa `result_shape`): al abrir una fuente que no es la
   primera, el asistente dice de dónde es («Esto es de *Reglamento*, Práctica Profesional II»), una vez por tarjeta, sin afirmar
   que sea la respuesta y sin enviar nada al servidor. Bajo la lista, junto a «Mostrar más resultados», un botón «No es esto»
-  pide la misma página siguiente, el asistente responde «Entonces quizás buscabas…» y las tarjetas anteriores se compactan
-  (su extracto se oculta hasta que abres su contexto; no se borra nada). No aparece si no hay más resultados.
+  pide la misma página siguiente, el asistente responde «Entonces quizás buscabas…» y se abre la primera fuente nueva,
+  mientras las anteriores quedan en filas (no se borra nada). No aparece si no hay más resultados.
 - **Página de prueba:** `/widget/demo.html` ocupa toda la pantalla en teléfonos (sin encabezado de página;
   el formulario de la clave de acceso está en `#clave-acceso`) y se ajusta a la ventana en escritorio.
 

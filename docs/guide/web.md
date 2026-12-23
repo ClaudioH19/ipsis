@@ -206,23 +206,27 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
   line that moves through "Reading the documents…", "Comparing sources…" and "Sorting by relevance…"; the
   results then enter one at a time. "Show more results" adds a single skeleton card below the list. It
   respects `prefers-reduced-motion` and `animations.enabled: false`.
-- **Scope label:** each result shows, next to its document title, a small label with what tells it apart
-  from its sibling units (for example "Práctica Profesional II"). The API returns it as `scope`, and the
-  terms that tell similar units apart as `distinctive_terms`.
+- **One open source, the rest as rows:** the first source comes open and marked "Closest" (never as the answer); the others
+  are one-line rows with their number, scope or section, and document. Each row is a button: opening one closes the others in
+  its list. The open source shows the literal passage first and its origin in one line below it (document, version and
+  section path); the file name, distinctive terms and character positions are inside "Read full context". With
+  `presentation.expand_context: true` every source comes open and opening one does not close the others.
+- **Scope label:** a row starts with what tells the unit apart from its siblings (for example "Práctica Profesional II").
+  The API returns it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.
 - **Page shape** (`v2.presentation.enabled`, on by default, makes the API return `result_shape`; [ADR 0010](../decisions/0010-presentation-by-result-shape.md)): when the first sources
-  are `variants` of the same thing (for example the table of each internship), a "Choose your case" row of shortcuts
-  takes you to each variant's card; when they come from several `documents`, the first card of each document gets a
+  are `variants` of the same thing (for example the table of each internship), a "This depends on your case. Which one is yours?"
+  selector above the list opens the passage of the case you pick, and the assistant message only gives the count; when they come from several `documents`, the first card of each document gets a
   heavier top border. The assistant message changes too (`results_variants`, `results_documents`). Neither the sources
   shown nor their order change, and a `neutral` page looks as without the setting.
 - **Multimedia lane** (only with `media.enabled`): after the sources, a separate block "There is also a video about this" shows the
   record's own text (type, duration, chapter and minute, description, "According to the video description") and a button that opens
   the link in a new tab. For YouTube and Vimeo the link includes the chapter's minute. There is no embedded player (no iframe), and
   links that are not `http`/`https` are never shown.
-- **Correction paths** (only when the API reports `result_shape`): opening the context of a source that is not the first
+- **Correction paths** (only when the API reports `result_shape`): opening a source that is not the first
   makes the assistant say where it is from ("This is from *Rules*, Internship II"), once per card, without claiming it is
   the answer and without sending anything to the server. Under the list, next to "Show more results", a "This isn't it" button
-  requests the same next page, the assistant answers "Then maybe you were looking for…" and the earlier cards compact (their
-  excerpt is hidden until you open their context; nothing is removed). It does not appear when there are no more results.
+  requests the same next page, the assistant answers "Then maybe you were looking for…" and the first new source opens
+  while the earlier ones stay as rows (nothing is removed). It does not appear when there are no more results.
 - **Test page:** `/widget/demo.html` takes the whole screen on phones (no page header; the access-key
   form is at `#clave-acceso`) and fits the window on desktop.
 
