@@ -144,8 +144,22 @@ sección correcta: ¿se ve entera la respuesta literal en 400 caracteres? Result
 | Ventana con más palabras de la pregunta | 75 % | 53 % |
 
 Límites: el trozo se eligió con BM25, no con la recuperación híbrida, y 348 de las 384 preguntas vienen de `banco_pasajes`,
-sintético y con muchas respuestas lejos del comienzo a propósito. Compara estrategias; no dice cuánto fallaba en documentos
-reales. Falta medirlo con los modelos y con documentos reales.
+sintético y con muchas respuestas lejos del comienzo a propósito. Compara estrategias, no dice cuánto falla en la práctica.
+
+**Con el motor y los modelos reales** (2026-12-24; solo pasajes que no caben en 400 caracteres y con la fuente correcta entre
+las tres primeras):
+
+| Banco | Perfil | n | Comienzo de la sección | Trozo que coincidió | Ganan / pierden |
+|---|---|---|---|---|---|
+| `banco_pasajes` es, en, pt (sintético) | `light` | 348 | 0 % | 94 % | 326 / 0 |
+| `banco_pasajes` es | `medium` | 115 | 0 % | 94 % | 108 / 0 |
+| SQAC dev (Wikipedia y noticias en español, 90 artículos) | `light` | 453 | 42 % | 59 % | 114 / 39 |
+| SQAC dev | `medium` | 114 | 41 % | 57 % | 28 / 10 |
+
+En textos reales la ganancia es mucho menor. Los 39 que empeoran tenían la respuesta antes del trozo recuperado. De los 187
+que no se ven, en 57 la respuesta está dentro del trozo pero pasa de los 400 caracteres: un trozo mide unos 477 (mediana).
+Con 500 caracteres se vería en el 70 %, y con 600 en el 76 % (51 % y 56 % desde el comienzo). Centrar la ventana en el trozo
+no cambia casi nada (61 %, y empeoran más: 53). SQAC tampoco es un reglamento ni un manual: falta medirlo en esos documentos.
 
 ### Lectura de párrafos y tablas
 
