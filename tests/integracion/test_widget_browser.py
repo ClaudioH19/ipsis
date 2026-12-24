@@ -1314,3 +1314,19 @@ def test_el_extracto_empieza_en_el_trozo_que_coincidio(navegador, servidor_widge
     page.locator(".rw-resultado summary").first.click()
     expect(page.locator(".rw-resultado-contexto").first).to_have_text(fuente)       # el contexto sigue completo
     page.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("largo", [500, 501])
+def test_el_extracto_muestra_hasta_500_caracteres(navegador, servidor_widget, largo):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    fuente = ("Relleno " * 70)[:largo - 1] + "Z"
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"][0].update(text=fuente, offset_start=0, offset_end=largo, match_start=0, match_end=largo,
+                                   excerpt_start=8)
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "relleno")
+    # Con 500 cabe entero; con 501 empieza en el trozo y llega al final.
+    esperado = fuente if largo == 500 else "… " + fuente[8:]
+    expect(page.locator(".rw-resultado-vista").first).to_have_text(esperado)
+    page.close()

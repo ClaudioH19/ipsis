@@ -1851,10 +1851,10 @@
       } else if (tablaCoincidente) vista.textContent = texto("source_table_hint");
       else {
         // Si no cabe entera, empieza en el trozo que hizo coincidir la búsqueda.
-        var total = caracteresVista.length, salto = total > 400 && frag.extracto - frag.offset_inicio - inicioFuente || 0;
+        var total = caracteresVista.length, salto = total > 500 && frag.extracto - frag.offset_inicio - inicioFuente || 0;
         if (salto < 0 || salto >= total) salto = 0;
-        documentoVisual(vista, (salto ? "\u2026 " : "") + caracteresVista.slice(salto, salto + 400).join("") +
-          (salto + 400 < total ? "\u2026" : ""), [], 0, null, pregunta);
+        documentoVisual(vista, (salto ? "\u2026 " : "") + caracteresVista.slice(salto, salto + 500).join("") +
+          (salto + 500 < total ? "\u2026" : ""), [], 0, null, pregunta);
       }
       cuerpo.appendChild(vista);
       // Procedencia en una línea; lo que no cabe se lee completo al abrir el contexto.

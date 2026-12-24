@@ -127,7 +127,7 @@ el documento entero cuando se dispone de una ventana de contexto.
 ### Dónde empieza el extracto
 
 La búsqueda recupera unidades pequeñas (`child_words`, 80 palabras) y publica la sección que las contiene
-(`max_unit_words`, 400). El widget muestra 400 caracteres, así que un extracto tomado del comienzo puede dejar fuera lo que
+(`max_unit_words`, 400). El widget muestra 500 caracteres (400 hasta esta medición), así que un extracto tomado del comienzo puede dejar fuera lo que
 coincidió. `excerpt_start` (opcional, en offsets del documento) dice dónde empieza el primer trozo recuperado, llevado al
 inicio de su frase si está a menos de 250 caracteres. El widget parte ahí, con «…» delante, solo si la coincidencia no cabe
 entera. No usa modelos ni cambia fuentes, orden o texto, y no afirma que ese trozo responda. Falta cuando el trozo está al
@@ -158,8 +158,11 @@ las tres primeras):
 
 En textos reales la ganancia es mucho menor. Los 39 que empeoran tenían la respuesta antes del trozo recuperado. De los 187
 que no se ven, en 57 la respuesta está dentro del trozo pero pasa de los 400 caracteres: un trozo mide unos 477 (mediana).
-Con 500 caracteres se vería en el 70 %, y con 600 en el 76 % (51 % y 56 % desde el comienzo). Centrar la ventana en el trozo
-no cambia casi nada (61 %, y empeoran más: 53). SQAC tampoco es un reglamento ni un manual: falta medirlo en esos documentos.
+Centrar la ventana en el trozo no cambia casi nada (61 %, y empeoran más: 53).
+
+Por eso el extracto pasó de 400 a **500 caracteres**. Calculado sobre las mismas 453 respuestas de SQAC con `light`, sin
+repetir la búsqueda: se ve en el 69 % (311) desde el trozo y en el 48 % (217) desde el comienzo. Frente a los 400 caracteres
+del comienzo de la sección, ganan 159 y empeoran 39. SQAC tampoco es un reglamento ni un manual: falta medirlo en esos documentos.
 
 ### Lectura de párrafos y tablas
 
