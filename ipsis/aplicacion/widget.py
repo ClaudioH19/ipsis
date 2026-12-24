@@ -41,27 +41,27 @@ PRESETS: dict[str, dict[str, Any]] = {
         "tema": {
             "colores": {"acento": "#334155", "fondo": "#f8fafc", "borde": "#e2e8f0"},
             "colores_oscuro": {"acento": "#cbd5e1", "acento_texto": "#0f172a"},
-            "forma": {"radio_panel": "12px", "radio_burbuja": "10px", "radio_control": "8px"},
+            "forma": {"radio_panel": "12px", "radio_control": "8px"},
             "sombras": {"panel": "0 8px 28px rgba(15,23,42,.12)", "boton": "0 5px 16px rgba(15,23,42,.2)"},
-            "presentacion": {"densidad": "compacta", "citas": "acordeon", "diseno_resultados": "lineas"},
+            "presentacion": {"densidad": "compacta", "diseno_resultados": "lineas"},
         },
     },
     "editorial": {
         "tema": {
             "colores": {
                 "acento": "#8f1d2c", "acento_texto": "#fff8f0", "superficie": "#fffefb", "fondo": "#f4efe6",
-                "texto": "#1c1917", "texto_suave": "#6a6259", "borde": "#d8cfc2", "aviso": "#8a5a18", "aviso_borde": "#b9812d",
+                "texto": "#1c1917", "texto_suave": "#6a6259", "borde": "#d8cfc2",
                 "borde_resultado": "#cfc4b5",
             },
             "colores_oscuro": {"acento": "#e8a0a9", "acento_texto": "#2a0c10", "superficie": "#201c19", "fondo": "#171412",
                                 "texto": "#f1ebe2", "texto_suave": "#b5aa9d", "borde": "#3c342d", "borde_resultado": "#4a4037"},
             "tipografia": {"familia": _SANS_INSTITUCIONAL, "familia_titulo": _SERIF_EDITORIAL, "interlineado": "1.6",
                            "tamano_titulo": "21px", "peso_titulo": "600", "tamano_cita": "12px"},
-            "forma": {"radio_panel": "4px", "radio_burbuja": "2px", "radio_control": "2px", "radio_resultado": "0px",
+            "forma": {"radio_panel": "4px", "radio_control": "2px", "radio_resultado": "0px",
                       "relleno_resultado": "4px", "separacion_resultado": "0px"},
             "sombras": {"panel": "0 1px 2px rgba(28,25,23,.06), 0 14px 36px -14px rgba(28,25,23,.26)",
                         "boton": "0 6px 18px rgba(28,25,23,.26)"},
-            "presentacion": {"densidad": "comoda", "citas": "lista", "alineacion": "inicio", "diseno_resultados": "editorial"},
+            "presentacion": {"densidad": "comoda", "alineacion": "inicio", "diseno_resultados": "editorial"},
         },
     },
     "contraste": {
@@ -69,16 +69,15 @@ PRESETS: dict[str, dict[str, Any]] = {
             "colores": {
                 "acento": "#ffd400", "acento_texto": "#000000", "superficie": "#ffffff",
                 "fondo": "#ffffff", "texto": "#000000", "texto_suave": "#242424",
-                "borde": "#000000", "aviso": "#000000", "aviso_borde": "#000000",
+                "borde": "#000000",
             },
             "colores_oscuro": {
                 "acento": "#ffe600", "acento_texto": "#000000", "superficie": "#000000",
                 "fondo": "#000000", "texto": "#ffffff", "texto_suave": "#ffffff",
-                "borde": "#ffffff", "aviso": "#ffe600", "aviso_borde": "#ffe600",
+                "borde": "#ffffff",
             },
-            "forma": {"radio_panel": "0px", "radio_burbuja": "0px", "radio_control": "0px", "radio_resultado": "0px"},
+            "forma": {"radio_panel": "0px", "radio_control": "0px", "radio_resultado": "0px"},
             "animaciones": {"activadas": False},
-            "presentacion": {"mostrar_etiqueta_estado": True},
         },
     },
     "buscador": {
@@ -90,7 +89,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "tipografia": {"familia": "Arial, sans-serif", "interlineado": "1.5", "tamano_titulo": "20px", "peso_titulo": "400"},
             "forma": {"radio_panel": "12px", "radio_control": "24px"},
             "ubicacion": {"tamano": "amplio"},
-            "presentacion": {"densidad": "comoda", "alineacion": "justificada", "citas": "acordeon", "diseno_resultados": "lineas"},
+            "presentacion": {"densidad": "comoda", "alineacion": "justificada", "diseno_resultados": "lineas"},
         },
     },
     "buscador_compacto": {
@@ -100,7 +99,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "colores_oscuro": {"acento": "#a8c7fa", "acento_texto": "#202124"},
             "tipografia": {"familia": "Arial, sans-serif", "interlineado": "1.45", "tamano_titulo": "18px"},
             "forma": {"radio_panel": "8px", "radio_control": "20px"},
-            "presentacion": {"densidad": "compacta", "alineacion": "justificada", "citas": "acordeon", "diseno_resultados": "lineas"},
+            "presentacion": {"densidad": "compacta", "alineacion": "justificada", "diseno_resultados": "lineas"},
         },
     },
     "oceano": {
@@ -115,11 +114,11 @@ PRESETS: dict[str, dict[str, Any]] = {
                                "titulo": "#c5d9f2", "seccion": "#8fb4e3"},
             "tipografia": {"familia": _SANS_INSTITUCIONAL, "familia_titulo": _SANS_INSTITUCIONAL, "interlineado": "1.55",
                            "tamano_titulo": "16px", "peso_titulo": "650"},
-            "forma": {"radio_panel": "4px", "radio_burbuja": "2px", "radio_control": "2px", "radio_resultado": "2px",
+            "forma": {"radio_panel": "4px", "radio_control": "2px", "radio_resultado": "2px",
                       "separacion_resultado": "12px", "relleno_resultado": "14px"},
             "sombras": {"panel": "0 1px 2px rgba(10,25,47,.08), 0 16px 40px -16px rgba(10,25,47,.32)",
                         "boton": "0 6px 18px rgba(10,25,47,.3)"},
-            "presentacion": {"densidad": "comoda", "citas": "acordeon", "diseno_resultados": "tarjetas"},
+            "presentacion": {"densidad": "comoda", "diseno_resultados": "tarjetas"},
         },
     },
     "bosque": {
@@ -132,11 +131,11 @@ PRESETS: dict[str, dict[str, Any]] = {
                                "texto": "#e8efe9", "texto_suave": "#a5b3a8", "borde": "#2f3f34", "borde_resultado": "#3a4d3f"},
             "tipografia": {"familia": _SANS_INSTITUCIONAL, "familia_titulo": _SERIF_EDITORIAL, "interlineado": "1.6",
                            "tamano_titulo": "21px", "peso_titulo": "600", "tamano_cita": "12px"},
-            "forma": {"radio_panel": "4px", "radio_burbuja": "2px", "radio_control": "2px", "radio_resultado": "0px",
+            "forma": {"radio_panel": "4px", "radio_control": "2px", "radio_resultado": "0px",
                       "relleno_resultado": "4px", "separacion_resultado": "0px"},
             "sombras": {"panel": "0 1px 2px rgba(22,29,24,.06), 0 14px 36px -14px rgba(22,29,24,.26)",
                         "boton": "0 6px 18px rgba(22,29,24,.26)"},
-            "presentacion": {"densidad": "comoda", "citas": "lista", "alineacion": "inicio", "diseno_resultados": "editorial"},
+            "presentacion": {"densidad": "comoda", "alineacion": "inicio", "diseno_resultados": "editorial"},
         },
     },
     "medianoche": {
@@ -149,13 +148,13 @@ PRESETS: dict[str, dict[str, Any]] = {
                                "titulo": "#f2f5f9", "seccion": "#d9b86c"},
             "tipografia": {"familia": _SANS_INSTITUCIONAL, "familia_titulo": _SANS_INSTITUCIONAL, "interlineado": "1.55",
                            "tamano_titulo": "16px", "peso_titulo": "650"},
-            "forma": {"radio_panel": "4px", "radio_burbuja": "2px", "radio_control": "2px", "radio_resultado": "2px",
+            "forma": {"radio_panel": "4px", "radio_control": "2px", "radio_resultado": "2px",
                       "separacion_resultado": "12px", "relleno_resultado": "14px"},
             "sombras": {"panel": "0 1px 2px rgba(0,0,0,.4), 0 18px 44px -14px rgba(0,0,0,.65)",
                         "boton": "0 6px 18px rgba(0,0,0,.5)",
                         "panel_oscuro": "0 1px 2px rgba(0,0,0,.4), 0 18px 44px -14px rgba(0,0,0,.65)",
                         "boton_oscuro": "0 6px 18px rgba(0,0,0,.5)"},
-            "presentacion": {"densidad": "comoda", "citas": "acordeon", "diseno_resultados": "tarjetas"},
+            "presentacion": {"densidad": "comoda", "diseno_resultados": "tarjetas"},
         },
     },
 }
@@ -168,25 +167,25 @@ PRESETS["cristal"] = {
         "colores": {
             "acento": "#007aff", "acento_texto": "#ffffff", "superficie": "#ffffff", "fondo": "#f2f2f7",
             "texto": "#1d1d1f", "texto_suave": "#6e6e73", "borde": "#d1d1d6", "borde_resultado": "#d1d1d6",
-            "aviso": "#8a5a00", "aviso_borde": "#ff9f0a", "vivo": "#34c759",
+            "vivo": "#34c759",
         },
         "colores_oscuro": {
             "acento": "#0a84ff", "acento_texto": "#ffffff", "superficie": "#1c1c1e", "fondo": "#000000",
             "texto": "#f5f5f7", "texto_suave": "#a1a1a6", "borde": "#38383a", "borde_resultado": "#38383a",
-            "aviso": "#ffd60a", "aviso_borde": "#ff9f0a", "vivo": "#30d158",
+            "vivo": "#30d158",
         },
         "tipografia": {"familia": _SF, "familia_titulo": _SF, "tamano_base": "15px", "tamano_mensaje": "15px",
                        "tamano_cita": "12.5px", "interlineado": "1.47", "tamano_titulo": "17px", "peso_titulo": "600"},
-        "forma": {"radio_panel": "28px", "radio_burbuja": "20px", "radio_control": "14px", "radio_resultado": "18px",
+        "forma": {"radio_panel": "28px", "radio_control": "14px", "radio_resultado": "18px",
                   "separacion_resultado": "10px", "relleno_resultado": "16px", "tamano_boton": "60px"},
         "sombras": {"panel": "0 0 0 .5px rgba(0,0,0,.06), 0 30px 70px -18px rgba(0,0,0,.34), 0 10px 26px -10px rgba(0,0,0,.18)",
                     "boton": "0 12px 28px -8px rgba(0,122,255,.55)",
                     "panel_oscuro": "0 0 0 .5px rgba(255,255,255,.1), 0 30px 70px -18px rgba(0,0,0,.7), 0 10px 26px -10px rgba(0,0,0,.5)",
                     "boton_oscuro": "0 12px 28px -8px rgba(10,132,255,.5)"},
-        "animaciones": {"duracion_panel": "520ms", "duracion_burbuja": "480ms", "duracion_control": "280ms",
+        "animaciones": {"duracion_panel": "520ms", "duracion_control": "280ms",
                         "curva": "cubic-bezier(.22,1.15,.36,1)", "desplazamiento_entrada": "14px",
                         "escala_entrada": ".94", "escala_hover": "1.06"},
-        "presentacion": {"densidad": "comoda", "citas": "acordeon", "alineacion": "inicio", "diseno_resultados": "tarjetas"},
+        "presentacion": {"densidad": "comoda", "alineacion": "inicio", "diseno_resultados": "tarjetas"},
     },
 }
 
@@ -245,8 +244,8 @@ def validar_tema(tema: dict) -> None:
         raise ValueError(t("styles.section_object", section="presentation"))
     if presentacion.get("densidad", "comoda") not in {"comoda", "compacta"}:
         raise ValueError(t("styles.density"))
-    # Las citas no se pueden ocultar: «abiertas» y «ocultas» son valores anteriores
-    # que se leen como «lista» y «acordeon» (citas_presentacion).
+    # ``citations`` y ``show_status_label`` eran de la respuesta única del motor v1: el widget ya no las usa,
+    # pero un styles.yaml anterior que las traiga sigue siendo válido (ADR 0012).
     if presentacion.get("citas", "acordeon") not in {"acordeon", "lista", "abiertas", "ocultas"}:
         raise ValueError(t("styles.citations"))
     if not isinstance(presentacion.get("mostrar_etiqueta_estado", True), bool):

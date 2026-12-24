@@ -231,21 +231,6 @@ def test_widget_demo_html_solo_en_desarrollo_o_con_rag_demo():
 # repintarlo. No reemplazan una revisión visual en un navegador.
 # ---------------------------------------------------------------------------
 
-def test_widget_js_dibuja_los_cuatro_estados_distinto():
-    """Los cuatro estados tienen su propia clase y ninguna es idéntica a
-    otra. Si el widget los pintara iguales, se perdería la diferencia entre
-    'esto lo dice el documento' y 'esto es lo más parecido que encontré',
-    que es la mitad de la honestidad del sistema."""
-    texto = client.get("/widget.js").text
-    reglas = {}
-    for estado in ("ok", "relacionado", "sin_respuesta", "conversacional"):
-        marca = ".rw-msg-" + estado + "{"
-        assert marca in texto, f"falta la clase del estado {estado}"
-        inicio = texto.index(marca)
-        reglas[estado] = texto[inicio:inicio + 200]
-    assert len(set(reglas.values())) == 4, "dos estados comparten exactamente el mismo estilo"
-
-
 def test_widget_js_usa_svg_y_no_emoji_para_los_iconos():
     """Un emoji se dibuja distinto en cada sistema operativo y trae su
     propio color; un SVG hereda `currentColor` y se ve igual en todas
@@ -258,10 +243,10 @@ def test_widget_js_usa_svg_y_no_emoji_para_los_iconos():
 
 def test_widget_js_tiene_indicador_de_espera():
     """Entre que se envía la pregunta y llega la respuesta el widget no debe
-    quedarse mudo: hay un indicador de 'typing' que se muestra y se
+    quedarse mudo: hay un indicador de búsqueda que se muestra y se
     retira en el `finally` de la petición."""
     texto = client.get("/widget.js").text
-    assert "mostrarEscribiendo" in texto and "ocultarEscribiendo" in texto
+    assert "mostrarBuscando" in texto and "ocultarBuscando" in texto
 
 
 def test_widget_js_conserva_las_garantias_de_accesibilidad():

@@ -24,7 +24,6 @@ from ipsis.evaluacion.benchmark import (
     ResultadoPerfil,
     latencia_de,
     nota_de,
-    percentil,
 )
 from ipsis.recursos.mensajes import t
 

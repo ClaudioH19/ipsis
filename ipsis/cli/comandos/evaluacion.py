@@ -163,4 +163,4 @@ class ComandoBenchmark(Comando):
         return 0 if all(d["cumple_presupuesto"] for d in informe["perfiles"].values()) else 1
 
 
-__all__ = ["ComandoBenchmark", "ComandoCalibrar", "ComandoComparar", "ComandoEvaluar"]
+__all__ = ["ComandoBenchmark", "ComandoComparar", "ComandoEvaluar"]

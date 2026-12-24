@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
@@ -43,28 +43,6 @@ def capturar_traza(activo: bool = True):
         yield traza
     finally:
         _actual.reset(token)
-
-
-def estado_etapa(ctx) -> dict[str, Any]:
-    """Estado relevante, sin volcar el contexto de sesión del analizador."""
-    diagnostico = ctx.resultado.diagnostico if ctx.resultado is not None else ctx.diagnostico
-    salida = {
-        "pregunta": ctx.pregunta,
-        "pregunta_usuario": ctx.pregunta_usuario or None,
-        "intencion": ctx.consulta.intencion if ctx.consulta is not None else None,
-        "pregunta_normalizada": ctx.consulta.pregunta_normalizada if ctx.consulta is not None else None,
-        "candidatos": [{"chunk_id": c.chunk.chunk_id, "score": c.score,
-                         "signals": c.signals.model_dump(mode="json")} for c in ctx.candidatos],
-        "descartados_rerank": [c.chunk.chunk_id for c in ctx.descartados_rerank],
-        "evidencias": [e.model_dump(mode="json") for e in ctx.evidencias],
-        "decision": asdict(ctx.decision) if ctx.decision is not None else None,
-        "salto_modelos": ctx.saltar_modelos,
-        "diagnostico": {k: v for k, v in diagnostico.items() if k != "contrato_http"},
-    }
-    if ctx.resultado is not None:
-        salida["resultado"] = {"estado": ctx.resultado.estado.value, "motivo": ctx.resultado.motivo,
-                               "respuesta": ctx.resultado.mensaje_usuario}
-    return deepcopy(salida)
 
 
 def recuperar_con_traza(retriever, consulta, limite: int, *, filtro=None, origen: str):

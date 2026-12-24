@@ -16,8 +16,6 @@ from __future__ import annotations
 import functools
 import json
 import re
-from contextlib import contextmanager
-from contextvars import ContextVar
 from dataclasses import dataclass, asdict
 from typing import Iterable
 
@@ -309,12 +307,9 @@ def extraer_articulos(texto: str, paquete=None) -> list[Entidad]:
 
 # ---------------------------------------------------------------------------
 # Idioma activo: igual que el perfil de dominio, se fija al arrancar
-# (configurar_idioma) o por consulta (usar_idioma). Sin idioma activo solo
-# corren las reglas universales.
+# (configurar_idioma). Sin idioma activo solo corren las reglas universales.
 # ---------------------------------------------------------------------------
 _idioma_activo = None
-_SIN_IDIOMA_CONTEXTUAL = object()
-_idioma_contextual: ContextVar = ContextVar("rag_idioma_contextual", default=_SIN_IDIOMA_CONTEXTUAL)
 
 
 def configurar_idioma(paquete) -> None:
@@ -323,17 +318,7 @@ def configurar_idioma(paquete) -> None:
 
 
 def idioma_activo():
-    contextual = _idioma_contextual.get()
-    return _idioma_activo if contextual is _SIN_IDIOMA_CONTEXTUAL else contextual
-
-
-@contextmanager
-def usar_idioma(paquete):
-    token = _idioma_contextual.set(paquete)
-    try:
-        yield
-    finally:
-        _idioma_contextual.reset(token)
+    return _idioma_activo
 
 
 # ---------------------------------------------------------------------------
@@ -371,11 +356,6 @@ TIPOS_GENERICOS = {"decimal", "porcentaje", "plazo", "fecha", "monto", "articulo
 # por falta de perfil.
 # ---------------------------------------------------------------------------
 _perfil_activo = None
-_SIN_PERFIL_CONTEXTUAL = object()
-_perfil_contextual: ContextVar = ContextVar(
-    "rag_perfil_contextual",
-    default=_SIN_PERFIL_CONTEXTUAL,
-)
 
 
 def configurar_perfil(perfil) -> None:
@@ -390,18 +370,7 @@ def configurar_perfil(perfil) -> None:
 def perfil_activo():
     """El perfil configurado actualmente (o None si no se configuro
     ninguno)."""
-    contextual = _perfil_contextual.get()
-    return _perfil_activo if contextual is _SIN_PERFIL_CONTEXTUAL else contextual
-
-
-@contextmanager
-def usar_perfil(perfil):
-    """Activa un perfil solo para la consulta/contexto actual."""
-    token = _perfil_contextual.set(perfil)
-    try:
-        yield
-    finally:
-        _perfil_contextual.reset(token)
+    return _perfil_activo
 
 
 def tipos_con_regla() -> set[str]:

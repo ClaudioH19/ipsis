@@ -61,7 +61,7 @@ def voz_del_widget(idioma: str) -> dict:
 def categoria_cortesia(pregunta: str, plantillas: dict) -> str | None:
     """Solo expresiones completas: 'hola, precio del producto' sigue buscando.
 
-    Reutiliza el vocabulario del idioma, sin la búsqueda por prefijo de v1.
+    Usa los patrones ``conversacional`` del idioma, nunca por prefijo.
     No introduce filtros de documentos ni reglas de pertinencia.
     """
     texto = pregunta.strip().strip("¡!¿?.,;: ")

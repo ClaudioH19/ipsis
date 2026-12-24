@@ -1,8 +1,8 @@
 """Normalización de erratas contra el vocabulario del corpus.
 
 Un usuario apurado escribe «pasword», «covran», «abreel» o «estacio namiento». Sin
-corregir, esa palabra no existe en el corpus: no la encuentra BM25, no puede ser foco y
-suma a ``s_oov``, que bloquea el ``ok`` aunque la evidencia sea la correcta.
+corregir, esa palabra no existe en el corpus: no la encuentra BM25
+y la fuente correcta puede quedar fuera.
 
 Sigue las ideas de SymSpell (índice de borrados simétrico) y de su modo «compound»
 (unir y separar palabras), siempre contra el corpus del proyecto: corrige hacia
@@ -12,7 +12,7 @@ auditable (el diagnóstico la muestra):
 - nunca una palabra que se reconoce: stopwords, genéricas, palabras del corpus, de los
   grupos de sinónimos del paquete («compu») o del léxico del idioma (WordNet).
   «feriados» u «orina» son palabras reales que el corpus no trae, y corregirlas
-  convertiría una pregunta sin respuesta en un falso ``ok``. Sin léxico (paquete de
+  buscaría otra cosa que la que se preguntó. Sin léxico (paquete de
   respaldo), no se corrige nada;
 - nunca un nombre propio ni una sigla: una mayúscula fuera del inicio («Atacama»,
   «Copa», «HDMI») se deja como está;

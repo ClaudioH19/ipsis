@@ -27,9 +27,8 @@ los módulos de v1 (ADR 0012).
 
 Contexto: [mapa de capas](../methodology/motor-v2.md), [fuentes ordenadas](../methodology/fuentes-v2.md),
 [diagnóstico](../methodology/motor-v2-diagnostico.md) y [mejoras de lectura](../methodology/motor-v2-mejoras-lectura.md).
-Hecho: frontera común de motor, recorrido mínimo, comparador pareado (`herramientas/evaluacion/comparar_motores.py`),
-preparación estructural, navegación de fuentes y presupuesto de consulta (2 500 ms). El «consejo» de rerankers
-se retiró.
+Hecho: frontera común de motor, recorrido mínimo, preparación estructural, navegación de fuentes y presupuesto
+de consulta (2 500 ms). El «consejo» de rerankers se retiró.
 
 Pendiente, y todavía sin criterios cumplidos:
 

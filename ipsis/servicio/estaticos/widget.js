@@ -135,23 +135,12 @@
   // /config no responde; normalmente llegan del paquete de idioma del
   // servicio (campo `interface` de /config).
   var TEXTOS = {
-    open: "Open chat with {title}",
-    subtitle: "Answers by citing the source",
-    close: "Close chat",
-    question_label: "Type your question",
-    placeholder: "Type your question...",
-    send: "Send question",
-    not_direct: "Not a direct answer",
-    check_citation: "Check the citation",
     waiting: "Searching the information",
     rate_limit_error: "Too many questions in a row. Wait a few seconds and try again.",
     origin_error: "This site is not allowed to use the assistant.",
     http_error: "The service could not answer (HTTP {status}).",
     network_error: "Could not reach the assistant. Check your connection and try again.",
     service_error: "The assistant is not available right now. Try again later.",
-    citations_hint: "You can check it in the citation below.",
-    sources_one: "1 source consulted",
-    sources_many: "{n} sources consulted",
     citation_position: "characters {start}–{end}",
     source_code: "Source code",
     context_truncated: "The displayed context is truncated.",
@@ -243,8 +232,6 @@
   }
   var PRESENTACION = {
     densidad: "comoda",
-    citas: "acordeon",
-    mostrarEtiquetaEstado: true,
     alineacion: "justificada",
     diseno: "cards",
     mostrarNumeros: true,
@@ -320,8 +307,6 @@
     "  --rw-texto:#15181d;",
     "  --rw-texto-suave:#5b6472;",
     "  --rw-borde:#e3e6ea;",
-    "  --rw-aviso:#b4801f;",
-    "  --rw-aviso-borde:#d9a441;",
     "  --rw-vivo:#22c55e;",
     "  --rw-sombra-panel:0 12px 40px rgba(16,24,40,.18), 0 2px 8px rgba(16,24,40,.08);",
     "  --rw-sombra-boton:0 8px 24px rgba(16,24,40,.28);",
@@ -336,7 +321,6 @@
     "  --rw-fuente-titulo:var(--rw-fuente);--rw-tamano-titulo:17px;--rw-peso-titulo:650;--rw-tamano-seccion:12px;",
     "  --rw-radio-resultado:12px;--rw-separacion-resultado:16px;--rw-relleno-resultado:14px;",
     "  --rw-radio-panel:18px;",
-    "  --rw-radio-burbuja:16px;",
     "  --rw-radio-control:12px;",
     "  --rw-ancho-panel:390px;",
     "  --rw-alto-panel:600px;",
@@ -346,9 +330,7 @@
     "  --rw-relleno:16px;",
     "  --rw-dur-panel:.34s;",
     "  --rw-dur-salida:.2s;",
-    "  --rw-dur-burbuja:.36s;",
     "  --rw-dur-control:.22s;",
-    "  --rw-dur-latido:1.2s;",
     "  --rw-curva:cubic-bezier(.16,1,.3,1);",
     "  --rw-desplazamiento-entrada:16px;",
     "  --rw-escala-entrada:.92;",
@@ -365,7 +347,7 @@
     ".rw-raiz[data-tamano='amplio']{--rw-ancho-panel:440px;--rw-alto-panel:680px;}",
     "@media (prefers-color-scheme:dark){.rw-raiz{",
     "  --rw-superficie:#1b1f27;--rw-fondo:#12151b;--rw-texto:#eceff4;",
-    "  --rw-texto-suave:#9aa4b2;--rw-borde:#2b323d;--rw-aviso:#e0b055;",
+    "  --rw-texto-suave:#9aa4b2;--rw-borde:#2b323d;",
     "  --rw-sombra-panel:0 12px 40px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);",
     "  --rw-sombra-boton:0 8px 24px rgba(0,0,0,.5);}}",
     ":host, *{box-sizing:border-box;}",
@@ -448,7 +430,7 @@
     "  transform:translate(-50%,-50%);}",
 
     "@media (prefers-reduced-motion:reduce){",
-    "  .rw-panel,.rw-msg,.rw-punto,.rw-parrafo,.rw-citas,.rw-escribiendo,.rw-enviando svg{animation:none;}",
+    "  .rw-panel,.rw-enviando svg{animation:none;}",
     "  .rw-boton,.rw-enviar,.rw-boton > svg,.rw-form input{transition:none;}}",
 
     ".rw-cabecera{background:var(--rw-superficie);color:var(--rw-texto);",
@@ -492,24 +474,6 @@
     ".rw-raiz ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--rw-texto-suave) 40%,transparent);border-radius:99px;}",
     ".rw-raiz ::-webkit-scrollbar-thumb:hover{background:var(--rw-acento);}",
     ".rw-panel[data-densidad='compacta'] .rw-mensajes{padding:10px;gap:8px;}",
-    ".rw-panel[data-densidad='compacta'] .rw-msg{padding:7px 10px;max-width:92%;}",
-    ".rw-msg{max-width:86%;padding:10px 13px;border-radius:var(--rw-radio-burbuja);",
-    "  font-size:var(--rw-tamano-mensaje);line-height:var(--rw-interlineado);",
-    "  white-space:pre-wrap;overflow-wrap:anywhere;",
-    "  animation:rw-burbuja var(--rw-dur-burbuja) var(--rw-curva) both;transform-origin:bottom left;}",
-    "@keyframes rw-burbuja{from{opacity:0;transform:translateY(10px) scale(.96);}to{opacity:1;transform:none;}}",
-    // Lo que escribe la persona sale desde el campo (abajo a la derecha).
-    ".rw-msg.rw-msg-usuario{transform-origin:bottom right;}",
-    // La respuesta se revela párrafo a párrafo (el retraso lo pone el JS) y las citas al final.
-    ".rw-msg .rw-parrafo{animation:rw-parrafo var(--rw-dur-burbuja) var(--rw-curva) both;}",
-    "@keyframes rw-parrafo{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}",
-    ".rw-msg .rw-citas{animation:rw-aparecer var(--rw-dur-burbuja) ease-out both;}",
-    // Párrafos de la respuesta (answer_blocks): el pasaje es texto del documento;
-    // el conector y la cita, frases del asistente, van más suaves.
-    ".rw-parrafo{margin:0;}",
-    ".rw-parrafo + .rw-parrafo{margin-top:.6em;}",
-    ".rw-conector,.rw-cita-breve{color:var(--rw-texto-suave);}",
-    ".rw-cita-breve{font-size:var(--rw-tamano-cita);}",
     // Resultados: cada fuente es una hoja con la esquina doblada, como Folio. La abierta va delante; las demás asoman detrás.
     ".rw-panel{--rw-hoja:var(--rw-superficie-resultado);--rw-hoja-atras:color-mix(in srgb,var(--rw-hoja),var(--rw-hoja-mezcla) 45%);",
     "  --rw-hoja-mezcla:var(--rw-borde-resultado);--rw-marca:color-mix(in srgb,var(--rw-acento) 26%,var(--rw-hoja));}",
@@ -605,7 +569,6 @@
     "background:color-mix(in srgb,var(--rw-acento) 8%,transparent);overflow-wrap:anywhere;}",
     ".rw-linea-clave::before{content:attr(data-e);display:block;font-size:.75em;color:var(--rw-texto-suave);}",
     ".rw-fuente-literal pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;}",
-    ".rw-parrafo-frase .rw-documento{color:var(--rw-texto-suave);}",
     ".rw-busqueda-vacia{text-align:center;padding:4px 0 20px;color:var(--rw-texto-suave);}",
     ".rw-busqueda-vacia h3{color:var(--rw-texto);font-size:18px;margin:0 0 10px;}",
     ".rw-sugerencias{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;}",
@@ -624,63 +587,11 @@
     "  padding:8px;background:var(--rw-fondo);color:var(--rw-texto);cursor:pointer;overflow-wrap:anywhere;}",
     ".rw-faq :focus-visible{outline:2px solid var(--rw-acento);outline-offset:2px;}",
     // Justificado opcional (presentation.text_align): solo el texto del
-    // documento, con guiones para que no queden huecos en una burbuja angosta.
-    ".rw-panel[data-alineacion='justificada'] .rw-parrafo-pasaje,",
-    ".rw-panel[data-alineacion='justificada'] .rw-cita-texto{text-align:justify;",
-    "  -webkit-hyphens:auto;hyphens:auto;}",
+    // documento, con guiones para que no queden huecos en una hoja angosta.
     ".rw-panel[data-alineacion='justificada'] .rw-documento p{text-align:justify;",
     "  text-align-last:start;-webkit-hyphens:auto;hyphens:auto;}",
-    ".rw-msg-usuario{align-self:flex-end;background:var(--rw-acento);color:var(--rw-acento-texto);",
-    "  border-bottom-right-radius:5px;}",
-    ".rw-msg-ok{align-self:flex-start;background:var(--rw-superficie);color:var(--rw-texto);",
-    "  border:1px solid var(--rw-borde);border-bottom-left-radius:5px;}",
-    ".rw-msg-relacionado{align-self:flex-start;background:var(--rw-superficie);",
-    "  color:var(--rw-texto);border:1px solid var(--rw-borde);",
-    "  border-left:3px solid var(--rw-aviso-borde);border-bottom-left-radius:5px;}",
-    ".rw-msg-sin_respuesta{align-self:center;background:transparent;color:var(--rw-texto-suave);",
-    "  border:none;font-size:var(--rw-tamano-cita);text-align:center;padding:4px 8px;max-width:100%;}",
-    // Sin respuesta, pero con alternativas parecidas (postura proactiva): burbuja con citas.
-    ".rw-msg-alternativas{align-self:flex-start;background:var(--rw-superficie);",
-    "  color:var(--rw-texto);border:1px solid var(--rw-borde);border-bottom-left-radius:5px;}",
-    ".rw-msg-conversacional{align-self:flex-start;background:var(--rw-superficie);",
-    "  color:var(--rw-texto);border:1px dashed var(--rw-borde);border-bottom-left-radius:5px;}",
-    ".rw-aviso{display:flex;align-items:center;gap:5px;font-size:var(--rw-tamano-etiqueta);",
-    "  font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--rw-aviso);",
-    "  margin-bottom:6px;}",
-
-    ".rw-citas{margin-top:10px;border-top:1px solid var(--rw-borde);padding-top:8px;}",
-    ".rw-citas-titulo{font-size:var(--rw-tamano-etiqueta);font-weight:700;text-transform:uppercase;",
-    "  letter-spacing:.05em;color:var(--rw-texto-suave);margin:0 0 6px;}",
-    ".rw-citas details{margin-top:5px;border-radius:9px;background:var(--rw-fondo);",
-    "  border:1px solid var(--rw-borde);overflow:hidden;}",
-    ".rw-citas summary{cursor:pointer;font-size:11.5px;color:var(--rw-texto-suave);",
-    "  font-weight:600;padding:7px 9px;list-style:none;display:flex;gap:6px;align-items:baseline;}",
-    ".rw-citas summary::-webkit-details-marker{display:none;}",
-    ".rw-citas summary::before{content:'▸';font-size:10px;flex:none;",
-    "  transition:transform .15s ease;display:inline-block;}",
-    ".rw-citas details[open] summary::before{transform:rotate(90deg);}",
-    ".rw-citas summary:hover{color:var(--rw-texto);}",
-    ".rw-citas .rw-cita-texto{margin:0;padding:0 10px 10px 24px;font-size:var(--rw-tamano-cita);",
-    "  color:var(--rw-texto);line-height:var(--rw-interlineado);white-space:pre-wrap;",
-    "  overflow-wrap:anywhere;}",
-    ".rw-citas-invitacion{margin:0 0 6px;font-size:var(--rw-tamano-cita);color:var(--rw-texto-suave);}",
-    ".rw-cita-origen{min-width:0;}",
-    ".rw-cita-posicion{font-weight:400;opacity:.85;white-space:nowrap;}",
-    ".rw-cita{margin-top:5px;border-radius:9px;background:var(--rw-fondo);border:1px solid var(--rw-borde);}",
-    ".rw-cita-cabecera{margin:0;padding:7px 9px 4px;font-size:11.5px;font-weight:600;color:var(--rw-texto-suave);}",
-    ".rw-cita .rw-cita-texto{padding:0 10px 10px;}",
     ".rw-tramo{background:color-mix(in srgb, var(--rw-acento) 22%, transparent);color:inherit;",
     "  border-radius:3px;padding:0 1px;font-weight:600;}",
-
-    ".rw-escribiendo{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;",
-    "  background:var(--rw-superficie);border:1px solid var(--rw-borde);",
-    "  border-radius:var(--rw-radio-burbuja);border-bottom-left-radius:5px;",
-    "  animation:rw-burbuja var(--rw-dur-burbuja) var(--rw-curva) both;transform-origin:bottom left;}",
-    ".rw-punto{width:6px;height:6px;border-radius:50%;background:var(--rw-texto-suave);",
-    "  animation:rw-latir var(--rw-dur-latido) infinite ease-in-out;}",
-    ".rw-punto:nth-child(2){animation-delay:.15s;} .rw-punto:nth-child(3){animation-delay:.3s;}",
-    "@keyframes rw-latir{0%,60%,100%{opacity:.25;transform:translateY(0);}",
-    "  30%{opacity:1;transform:translateY(-3px);}}",
 
     ".rw-form{flex:none;display:flex;gap:8px;padding:var(--rw-separacion);align-items:center;",
     "  border-top:1px solid var(--rw-borde);background:var(--rw-superficie);}",
@@ -789,14 +700,13 @@
     "    height:var(--rw-vv-alto,100dvh);max-height:none;border-radius:0;border:none;",
     "    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)",
     "      env(safe-area-inset-left);animation:rw-subir var(--rw-dur-panel) var(--rw-curva);}",
-    "  .rw-msg{max-width:92%;}",
     "  .rw-raiz{--rw-tamano-mensaje:14.5px;}.rw-avatar,.rw-avatar-esquina,.rw-boton{--rw-avatar-tamano:40px;}",
     "  .rw-avatar-esquina[data-esquina='esquina-superior']{top:8px;right:56px;}",
     "  .rw-raiz.rw-teclado .rw-avatar.rw-avatar-vivo,.rw-raiz.rw-teclado .rw-avatar-esquina,.rw-raiz.rw-teclado .rw-voz-avatar{display:none;}}",
     // Contraste alto del sistema (Windows): bordes visibles y el tramo marcado.
     "@media (forced-colors:active){",
     "  .rw-boton,.rw-enviar,.rw-cerrar{border:2px solid ButtonText;}",
-    "  .rw-panel,.rw-msg,.rw-citas details,.rw-cita{border:1px solid CanvasText;}",
+    "  .rw-panel{border:1px solid CanvasText;}",
     "  .rw-tramo{forced-color-adjust:none;background:Mark;color:MarkText;}}",
   ].join("\n");
   raiz.appendChild(estilos);
@@ -818,7 +728,6 @@
   var NS_SVG = "http://www.w3.org/2000/svg";
   var TRAZOS = {
     cerrar: "M18 6 6 18M6 6l12 12",
-    enviar: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z",
     buscar: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     ayuda: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"
   };
@@ -887,22 +796,18 @@
   }
   aplicarUbicacion();
 
-  // Región viva para lectores de pantalla: anuncia "buscando…" y los errores.
+  // Región viva para lectores de pantalla: anuncia cuántas fuentes llegaron.
   var anunciador = document.createElement("div");
   anunciador.className = "rw-sr-solo";
   anunciador.setAttribute("role", "status");
   anunciador.setAttribute("aria-live", "polite");
-  function anunciar(mensaje) {
-    anunciador.textContent = "";
-    window.setTimeout(function () { anunciador.textContent = mensaje; }, 30);
-  }
 
   var boton = document.createElement("button");
   boton.className = "rw-boton";
   boton.type = "button";
   boton.setAttribute("aria-haspopup", "dialog");
   boton.setAttribute("aria-expanded", "false");
-  boton.setAttribute("aria-label", texto("open", { title: TITULO_INICIAL }));
+  boton.setAttribute("aria-label", texto("search_open", { title: TITULO_INICIAL }));
   // Dos iconos fijos: el CSS muestra uno u otro segun aria-expanded, asi
   // el mismo boton abre y cierra sin que nada dependa de la API.
   boton.appendChild(iconoFolio("rw-icono-chat"));
@@ -918,6 +823,7 @@
 
   var panel = document.createElement("div");
   panel.className = "rw-panel";
+  panel.setAttribute("data-modo", "busqueda");
   panel.setAttribute("data-alineacion", PRESENTACION.alineacion);
   panel.setAttribute("data-diseno", PRESENTACION.diseno);
   // Incrustado: parte de la página, no un diálogo modal.
@@ -939,14 +845,12 @@
   var tituloEl = document.createElement("h2");
   tituloEl.id = "rw-titulo";
   tituloEl.textContent = TITULO_INICIAL;
-  // Subtitulo fijo del widget: dice de entrada de donde salen las
-  // respuestas, que es la promesa del sistema.
+  // El sitio puede cambiarlo (styles.yaml::content.subtitle).
   var subtitulo = document.createElement("p");
   subtitulo.className = "rw-subtitulo";
   var puntoVivo = document.createElement("span");
   puntoVivo.className = "rw-punto-vivo";
   var subtituloTexto = document.createElement("span");
-  subtituloTexto.textContent = texto("subtitle");
   subtitulo.appendChild(puntoVivo);
   subtitulo.appendChild(subtituloTexto);
   cabeceraTextos.appendChild(tituloEl);
@@ -955,7 +859,7 @@
   var botonCerrar = document.createElement("button");
   botonCerrar.type = "button";
   botonCerrar.className = "rw-cerrar";
-  botonCerrar.setAttribute("aria-label", texto("close"));
+  botonCerrar.setAttribute("aria-label", texto("search_close"));
   botonCerrar.appendChild(icono("cerrar"));
 
   cabecera.appendChild(avatar);
@@ -966,8 +870,7 @@
 
   var mensajes = document.createElement("div");
   mensajes.className = "rw-mensajes";
-  mensajes.setAttribute("role", "log");
-  mensajes.setAttribute("aria-live", "polite");
+  mensajes.setAttribute("role", "region");
   panel.appendChild(mensajes);
 
   var form = document.createElement("form");
@@ -975,17 +878,17 @@
   var etiquetaInput = document.createElement("label");
   etiquetaInput.className = "rw-sr-solo";
   etiquetaInput.setAttribute("for", "rw-input");
-  etiquetaInput.textContent = texto("question_label");
+  etiquetaInput.textContent = texto("search_question_label");
   var input = document.createElement("input");
   input.id = "rw-input";
   input.type = "text";
   input.autocomplete = "off";
-  input.placeholder = texto("placeholder");
+  input.placeholder = texto("search_start");
   var botonEnviar = document.createElement("button");
   botonEnviar.type = "submit";
   botonEnviar.className = "rw-enviar";
-  botonEnviar.setAttribute("aria-label", texto("send"));
-  botonEnviar.appendChild(icono("enviar"));
+  botonEnviar.setAttribute("aria-label", texto("search_send"));
+  botonEnviar.appendChild(icono("buscar"));
   var campo = document.createElement("span");
   campo.className = "rw-campo";
   var botonLimpiar = document.createElement("button");
@@ -1030,43 +933,7 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
-  function desplazarAlFinal() {
-    if (sinMovimiento() || typeof mensajes.scrollTo !== "function") {
-      mensajes.scrollTop = mensajes.scrollHeight;
-      return;
-    }
-    mensajes.scrollTo({ top: mensajes.scrollHeight, behavior: "smooth" });
-  }
-
-  function agregarMensajeUsuario(texto) {
-    var burbuja = document.createElement("div");
-    burbuja.className = "rw-msg rw-msg-usuario";
-    burbuja.textContent = texto; // texto tecleado por el propio usuario
-    mensajes.appendChild(burbuja);
-    desplazarAlFinal();
-  }
-
-  var ETIQUETAS_ESTADO = {
-    ok: null,
-    relacionado: texto("not_direct"),
-    sin_respuesta: null,
-    conversacional: null,
-  };
-
-  // Rango del tramo exacto dentro del texto de una cita, o null. Solo se marca
-  // si el texto en esos offsets es idéntico al tramo: nunca se adivina.
-  function rangoExacto(frag, exacta) {
-    if (!exacta || !frag || exacta.chunk_id !== frag.chunk_id || typeof frag.texto !== "string") return null;
-    var ini = exacta.offset_inicio - frag.offset_inicio;
-    var fin = exacta.offset_fin - frag.offset_inicio;
-    if (isFinite(ini) && isFinite(fin) && ini >= 0 && fin > ini && fin <= frag.texto.length &&
-        frag.texto.slice(ini, fin) === exacta.texto) {
-      return [ini, fin];
-    }
-    return null;
-  }
-
-  // Texto literal de la cita con el tramo dentro de un <mark> creado por DOM.
+  // Texto literal con el tramo dentro de un <mark> creado por DOM.
   function textoConTramo(elemento, textoCita, rango) {
     if (!rango) {
       elemento.textContent = textoCita;
@@ -1078,54 +945,6 @@
     marca.textContent = textoCita.slice(rango[0], rango[1]);
     elemento.appendChild(marca);
     elemento.appendChild(document.createTextNode(textoCita.slice(rango[1])));
-  }
-
-  // Las citas van SIEMPRE debajo de la respuesta, para comprobarla: la
-  // presentación solo elige acordeón (desplegable) o lista (a la vista).
-  function agregarCitas(contenedorMsg, fragmentos, exacta) {
-    if (!fragmentos || !fragmentos.length) return;
-    var caja = document.createElement("div");
-    caja.className = "rw-citas";
-    var invitacion = document.createElement("p");
-    invitacion.className = "rw-citas-invitacion";
-    invitacion.textContent = micro("citations_hint");
-    caja.appendChild(invitacion);
-    // Encabezado con el número de fuentes: deja ver de un vistazo que la
-    // respuesta está respaldada, sin tener que desplegar nada.
-    var titulo = document.createElement("p");
-    titulo.className = "rw-citas-titulo";
-    titulo.textContent = fragmentos.length === 1
-      ? texto("sources_one") : texto("sources_many", { n: fragmentos.length });
-    caja.appendChild(titulo);
-    var enLista = PRESENTACION.citas === "lista";
-    fragmentos.forEach(function (frag) {
-      var item = document.createElement(enLista ? "div" : "details");
-      item.className = enLista ? "rw-cita" : "";
-      var cabeceraCita = document.createElement(enLista ? "p" : "summary");
-      if (enLista) cabeceraCita.className = "rw-cita-cabecera";
-      // documento + sección: texto de la API, SIEMPRE por textContent. Un solo
-      // elemento en línea: así la posición fluye con el título y no se aprieta.
-      var origen = document.createElement("span");
-      origen.className = "rw-cita-origen";
-      var seccion = frag.seccion && frag.seccion !== frag.doc_titulo ? " › " + frag.seccion : "";
-      origen.textContent = (frag.doc_titulo || "") + seccion;
-      if (typeof frag.offset_inicio === "number" && typeof frag.offset_fin === "number") {
-        var posicion = document.createElement("span");
-        posicion.className = "rw-cita-posicion";
-        posicion.textContent = " · " + texto("citation_position", { start: frag.offset_inicio, end: frag.offset_fin });
-        origen.appendChild(posicion);
-      }
-      cabeceraCita.appendChild(origen);
-      var cuerpo = document.createElement("div");
-      cuerpo.className = "rw-cita-texto";
-      var rango = rangoExacto(frag, exacta);
-      documentoVisual(cuerpo, frag.texto || "", frag.bloques_fuente, frag.offset_inicio, rango);
-      if (rango && !enLista) item.open = true;  // la cita con el tramo se ve sin desplegar
-      item.appendChild(cabeceraCita);
-      item.appendChild(cuerpo);
-      caja.appendChild(item);
-    });
-    contenedorMsg.appendChild(caja);
   }
 
   // Respuesta pública de /ask → la forma interna que pinta el widget.
@@ -1140,7 +959,6 @@
   }
   function respuestaInterna(r) {
     r = r || {};
-    var exacta = r.exact_answer;
     return {
       estado: ESTADOS_INTERNOS[r.status] || "sin_respuesta",
       modo: r.response_mode,
@@ -1157,42 +975,12 @@
       }),
       sin_buscar: r.unsearched_questions || [],
       respuesta: r.answer,
-      bloques: (r.answer_blocks || []).map(function (b) {
-        return { tipo: b.type, texto: b.text, conector: b.connector, cita: b.citation };
-      }),
-      nivel: r.confidence_level || null,
-      fragmentos: (r.fragments || []).map(fragmentoInterno),
-      alternativas: (r.alternatives || []).map(fragmentoInterno),
-      respuesta_exacta: exacta ? { chunk_id: exacta.chunk_id, texto: exacta.text, offset_inicio: exacta.offset_start,
-                                   offset_fin: exacta.offset_end } : null
+      fragmentos: (r.fragments || []).map(fragmentoInterno)
     };
   }
 
-  // Texto de la API, siempre por textContent: conector, pasaje literal y cita
-  // en elementos separados para darles estilo distinto.
-  function parrafoDeBloque(bloque) {
-    var parrafo = document.createElement("div");
-    parrafo.className = "rw-parrafo rw-parrafo-" + (bloque.tipo === "passage" ? "pasaje" : "frase");
-    if (bloque.conector) {
-      var conector = document.createElement("span");
-      conector.className = "rw-conector";
-      conector.textContent = bloque.conector + " ";
-      parrafo.appendChild(conector);
-    }
-    var contenido = document.createElement("div");
-    documentoVisual(contenido, bloque.texto || "");
-    parrafo.appendChild(contenido);
-    if (bloque.cita) {
-      var cita = document.createElement("span");
-      cita.className = "rw-cita-breve";
-      cita.textContent = " " + bloque.cita + ".";
-      parrafo.appendChild(cita);
-    }
-    return parrafo;
-  }
-
   function agregarMensajeAsistente(respuesta) {
-    if (modoBusqueda && respuesta.estado === "conversacional") {
+    if (respuesta.estado === "conversacional") {
       hablar(respuesta.categoria ? voz(respuesta.categoria, respuesta.respuesta) : respuesta.respuesta,
              respuesta.categoria || "greeting");
       return;
@@ -1201,45 +989,9 @@
       renderizarBusqueda(respuesta);
       return;
     }
-    if (modoBusqueda) { hablar(respuesta.respuesta, "message"); return; }
-    var estadoResp = respuesta.estado || "sin_respuesta";
-    var alternativas = estadoResp === "sin_respuesta" ? (respuesta.alternativas || []) : [];
-    var burbuja = document.createElement("div");
-    burbuja.className = "rw-msg rw-msg-" + (alternativas.length ? "alternativas"
-      : ETIQUETAS_ESTADO.hasOwnProperty(estadoResp) ? estadoResp : "sin_respuesta");
-
-    var aviso = ETIQUETAS_ESTADO[estadoResp];
-    // Respuesta directa sin lector (confidence_level medium): pide revisar la cita.
-    if (estadoResp === "ok" && respuesta.nivel === "medium") aviso = texto("check_citation");
-    if (aviso && PRESENTACION.mostrarEtiquetaEstado) {
-      var spanAviso = document.createElement("span");
-      spanAviso.className = "rw-aviso";
-      spanAviso.textContent = aviso; // texto FIJO del widget, no de la API
-      burbuja.appendChild(spanAviso);
-    }
-
-    // Un párrafo por bloque; sin bloques (API anterior), el texto completo.
-    var bloques = respuesta.bloques && respuesta.bloques.length
-      ? respuesta.bloques : [{ tipo: "message", texto: respuesta.respuesta || "" }];
-    bloques.forEach(function (bloque, i) {
-      var parrafo = parrafoDeBloque(bloque);
-      // Se revela párrafo a párrafo, con un tope para que una respuesta larga no tarde.
-      parrafo.style.animationDelay = Math.min(i, 5) * 70 + "ms";
-      burbuja.appendChild(parrafo);
-    });
-
-    if (estadoResp === "ok" || estadoResp === "relacionado" || alternativas.length) {
-      agregarCitas(burbuja, alternativas.length ? alternativas : respuesta.fragmentos,
-                   alternativas.length ? null : respuesta.respuesta_exacta);
-      var citas = burbuja.querySelector(".rw-citas");
-      if (citas) citas.style.animationDelay = (Math.min(bloques.length, 6) * 70 + 80) + "ms";
-    }
-
-    mensajes.appendChild(burbuja);
-    desplazarAlFinal();
+    hablar(respuesta.respuesta, "message");
   }
 
-  var modoBusqueda = false;
   var paginaBusqueda = null;
   var indicadorBusqueda = document.createElement("div");
   indicadorBusqueda.className = "rw-carga";
@@ -1373,12 +1125,11 @@
     });
   }
 
-  function activarBusqueda() {
-    modoBusqueda = true;
-    panel.setAttribute("data-modo", "busqueda");
+  // Coloca al asistente y escribe los textos fijos: al arrancar y otra vez con los de /config.
+  function prepararBusqueda() {
     boton.setAttribute("aria-label", texto("search_open", { title: tituloEl.textContent }));
     botonCerrar.setAttribute("aria-label", texto("search_close"));
-    cabeceraTextos.lastChild.hidden = !CONTENIDO.subtitle;
+    subtituloTexto.textContent = CONTENIDO.subtitle || texto("search_subtitle");
     mensajes.prepend(espacioVoz);
     panel.insertBefore(indicadorBusqueda, mensajes);
     if (AVATAR && AVATAR.lienzo) ubicarAvatar();
@@ -1394,13 +1145,10 @@
       botonesVoz[categoria].textContent = texto("voice_" + categoria);
       botonesVoz[categoria].hidden = !(BANCO_VOZ[categoria] && BANCO_VOZ[categoria].length);
     });
-    mensajes.setAttribute("role", "region");
     mensajes.setAttribute("aria-label", texto("search_results_label"));
-    mensajes.removeAttribute("aria-live");
     etiquetaInput.textContent = texto("search_question_label");
     input.placeholder = texto("search_start");
     botonEnviar.setAttribute("aria-label", texto("search_send"));
-    botonEnviar.replaceChildren(icono("buscar"));
   }
 
   function mostrarInicioBusqueda() {
@@ -1990,7 +1738,6 @@
   function contar(n) { return texto(n === 1 ? "voice_count_phrase_one" : "voice_count_phrase", { n: n }); }
 
   function renderizarBusqueda(respuesta) {
-    activarBusqueda();
     if (respuesta.grupos && respuesta.grupos.length) { renderizarBusquedaMultiple(respuesta); return; }
     if (respuesta.continuando && paginaBusqueda) { continuarBusqueda(respuesta); return; }
     var n = respuesta.fragmentos.length;
@@ -2112,64 +1859,33 @@
     hablarDeResultados(total ? "results_multi" : "no_results", total ? "results" : "no_results", { n: total, preguntas: grupos.length });
   }
 
-  // Indicador de "escribiendo": sin el, el widget se queda mudo entre que
-  // se envia la pregunta y llega la respuesta. Son tres puntos animados,
-  // no un mensaje -- no se agrega nada al historial.
-  var burbujaEspera = null;
-
   var ocultos = [];   // lo que había bajo el asistente mientras vuela a buscar
 
-
-  function mostrarEscribiendo(continuando) {
-    if (modoBusqueda) {
-      mensajes.setAttribute("aria-busy", "true");
-      mensajes.classList.add("rw-buscando");
-      indicadorBusqueda.hidden = false;
-      if (!continuando) {
-        ocultos = Array.from(mensajes.children).filter(function (n) { return n !== espacioVoz; });
-        ocultos.forEach(function (n) { n.hidden = true; });
-        ponerFase("inicio");
-      }
-      hablar(voz("searching", micro("waiting")), "searching");
-      mensajes.scrollTop = 0;
-      return;
+  function mostrarBuscando(continuando) {
+    mensajes.setAttribute("aria-busy", "true");
+    mensajes.classList.add("rw-buscando");
+    indicadorBusqueda.hidden = false;
+    if (!continuando) {
+      ocultos = Array.from(mensajes.children).filter(function (n) { return n !== espacioVoz; });
+      ocultos.forEach(function (n) { n.hidden = true; });
+      ponerFase("inicio");
     }
-    if (burbujaEspera) return;
-    burbujaEspera = document.createElement("div");
-    burbujaEspera.className = "rw-escribiendo";
-    var esperando = micro("waiting");
-    burbujaEspera.setAttribute("aria-label", esperando);
-    anunciar(esperando);
-    for (var i = 0; i < 3; i++) {
-      var punto = document.createElement("span");
-      punto.className = "rw-punto";
-      burbujaEspera.appendChild(punto);
-    }
-    mensajes.appendChild(burbujaEspera);
-    desplazarAlFinal();
+    hablar(voz("searching", micro("waiting")), "searching");
+    mensajes.scrollTop = 0;
   }
 
-  function ocultarEscribiendo() {
+  function ocultarBuscando() {
     mensajes.setAttribute("aria-busy", "false");
     mensajes.classList.remove("rw-buscando");
     indicadorBusqueda.hidden = true;
     ocultos.forEach(function (n) { n.hidden = false; });
     ocultos = [];
-    if (modoBusqueda) ponerFase(paginaBusqueda ? "fuentes" : "inicio");
-    if (burbujaEspera && burbujaEspera.parentNode) {
-      burbujaEspera.parentNode.removeChild(burbujaEspera);
-    }
-    burbujaEspera = null;
+    ponerFase(paginaBusqueda ? "fuentes" : "inicio");
   }
 
   function agregarMensajeError(texto) {
-    if (modoBusqueda) { hablar(texto, "error"); mensajes.scrollTop = 0; return; }
-    var burbuja = document.createElement("div");
-    burbuja.className = "rw-msg rw-msg-sin_respuesta";
-    burbuja.textContent = texto;
-    mensajes.appendChild(burbuja);
-    desplazarAlFinal();
-    anunciar(texto);
+    hablar(texto, "error");
+    mensajes.scrollTop = 0;
   }
 
   // -------------------------------------------------------------------
@@ -2187,12 +1903,6 @@
     Object.keys(TEXTOS).forEach(function (clave) {
       if (typeof interfaz[clave] === "string" && interfaz[clave]) TEXTOS[clave] = interfaz[clave];
     });
-    subtituloTexto.textContent = texto("subtitle");
-    botonCerrar.setAttribute("aria-label", texto("close"));
-    etiquetaInput.textContent = texto("question_label");
-    input.placeholder = texto("placeholder");
-    botonEnviar.setAttribute("aria-label", texto("send"));
-    ETIQUETAS_ESTADO.relacionado = texto("not_direct");
     enlaceFuente.textContent = texto("source_code");
   }
 
@@ -2204,9 +1914,6 @@
       })
       .then(function (cfg) {
         PRESENTACION.densidad = cfg.density === "compact" ? "compacta" : "comoda";
-        // Las citas nunca se ocultan: acordeón (desplegable) o lista (a la vista).
-        PRESENTACION.citas = cfg.citations === "list" ? "lista" : "acordeon";
-        PRESENTACION.mostrarEtiquetaEstado = cfg.show_status_label !== false;
         PRESENTACION.alineacion = cfg.text_align === "start" ? "inicio" : "justificada";
         PRESENTACION.diseno = ["cards", "lines", "editorial"].indexOf(cfg.result_layout) >= 0 ? cfg.result_layout
           : cfg.preset === "editorial" ? "editorial"
@@ -2258,29 +1965,22 @@
           tituloEl.textContent = nombreVisible;
           botonTexto.textContent = nombreVisible;
           panel.setAttribute("aria-label", nombreVisible);
-          boton.setAttribute("aria-label", texto("open", { title: nombreVisible }));
         }
-        if (CONTENIDO.subtitle) subtituloTexto.textContent = CONTENIDO.subtitle;
-        var bienvenida = (MICROCOPIA.welcome && MICROCOPIA.welcome.length) ? micro("welcome") : cfg.greeting;
-        if (cfg.response_mode === "ranked_sources" || modoBusqueda) {
-          activarBusqueda();
-          if (!paginaBusqueda && !peticionPendiente && !textoVozCompleto) {
-            mostrarInicioBusqueda();
-            if (!CONTENIDO.welcome_title) hablar(voz("welcome", cfg.greeting), "welcome");
-          }
-        } else if (bienvenida && mensajes.children.length === 0) {
-          agregarMensajeAsistente({ estado: "conversacional", respuesta: bienvenida });
-        }
+        prepararBusqueda();
+        mostrarBienvenida(cfg.greeting);
       })
       .catch(function () {
         // /config puede fallar (servicio recién arrancando, red, etc.) --
-        // el widget sigue funcionando con los atributos data-* de repuesto,
-        // nunca se rompe por esto. Se muestra el saludo de repuesto una
-        // sola vez si no se mostró ya el del servidor.
-        if (mensajes.children.length === 0) {
-          agregarMensajeAsistente({ estado: "conversacional", respuesta: SALUDO_INICIAL });
-        }
+        // el widget sigue funcionando con los atributos data-* de repuesto.
+        mostrarBienvenida(SALUDO_INICIAL);
       });
+  }
+
+  // Una sola vez, y nunca sobre lo que la persona ya empezó a buscar.
+  function mostrarBienvenida(saludo) {
+    if (paginaBusqueda || peticionPendiente || textoVozCompleto) return;
+    mostrarInicioBusqueda();
+    if (!CONTENIDO.welcome_title) hablar(voz("welcome", saludo), "welcome");
   }
 
   var peticionPendiente = false;
@@ -2290,17 +1990,12 @@
     if (peticionPendiente) return;
     peticionPendiente = true;
     var exito = false;
-    if (!cursor) {
-      if (!modoBusqueda) {
-        agregarMensajeUsuario(pregunta);
-        input.value = "";
-      } else input.value = pregunta;
-    }
+    if (!cursor) input.value = pregunta;
     mensajes.querySelectorAll(".rw-seguir").forEach(function (b) { b.disabled = true; });
     input.disabled = true;
     actualizarLimpiar();
     botonEnviar.disabled = true;
-    mostrarEscribiendo(!!cursor);
+    mostrarBuscando(!!cursor);
 
     fetch(API_BASE + "/ask", {
       method: "POST",
@@ -2334,7 +2029,7 @@
         if (botonMas) botonMas.dataset.activo = "no";
         agregarMensajeAsistente(respuesta);
         exito = true;
-        if (modoBusqueda && !cursor) {
+        if (!cursor) {
           input.value = "";
           input.placeholder = texto("search_again");
         }
@@ -2354,7 +2049,7 @@
         avatarAlFallar();
       })
       .finally(function () {
-        ocultarEscribiendo();
+        ocultarBuscando();
         peticionPendiente = false;
         mensajes.querySelectorAll(".rw-seguir").forEach(function (b) {
           b.disabled = b.dataset.activo !== "si";
@@ -2362,7 +2057,7 @@
         input.disabled = false;
         actualizarLimpiar();
         botonEnviar.disabled = false;
-        if (!cursor || !modoBusqueda || !paginaBusqueda || !exito) input.focus();
+        if (!cursor || !paginaBusqueda || !exito) input.focus();
       });
   }
 
@@ -2612,7 +2307,7 @@
     if (!abierto) {
       if (!cfg.en_lanzador) return;
       destino = boton;
-    } else if (cfg.ubicacion === "mensaje" && modoBusqueda) {
+    } else if (cfg.ubicacion === "mensaje") {
       destino = lugarAvatarVoz;           // junto a la frase del asistente
     } else if (cfg.ubicacion === "esquina-superior" || cfg.ubicacion === "esquina-inferior") {
       if (!esquinaAvatar) {
@@ -2955,6 +2650,7 @@
     if (AVATAR.vida) AVATAR.vida.soltar();
   });
 
+  prepararBusqueda();
   cargarConfigServidor();
 
   // API del sitio (se supone un widget por página): abrir y cerrar desde un

@@ -835,7 +835,6 @@ panel:
   position: Posición
   size: Tamaño
   launcher: Lanzador
-  citations: Citas
   full_style: 'Estilo completo: colores, tipografía, formas, sombras y animaciones'
   full_style_note: Cada valor de styles.yaml. Solo se guardan los que cambies; se validan antes de escribir.
   save_style: Guardar estilo
@@ -886,7 +885,7 @@ presets:
   ocean: Institucional azul marino, cabecera sólida, esquinas rectas y rótulos en mayúsculas.
   forest: Editorial verde, titulares serif y notas de papel con barra lateral.
   midnight: Institucional oscuro, grafito con acento latón y cabecera con filete.
-  glass: Vidrio esmerilado al estilo iOS y macOS, burbujas redondeadas, líneas finas y animaciones elásticas.
+  glass: Vidrio esmerilado al estilo iOS y macOS, líneas finas y animaciones elásticas.
   search: Buscador amplio, extractos visibles y enlaces a las fuentes.
   search_compact: Buscador compacto para paneles y listas de resultados.
   classic: Azul neutro, cómodo y equivalente al diseño de fábrica.
@@ -1036,17 +1035,14 @@ progress:
   stage_vectores: "Calculando vectores de {total} fragmento(s)"
   stage_indice: "Guardando {total} fragmento(s) en el índice"
   stage_guardado: Guardando vocabulario y referencias del corpus
-  stage_conversacional: Comprobando si es un saludo o una pregunta
-  stage_analisis: Interpretando tu pregunta y el tema de la conversación
-  stage_confianza: Comprobando el vocabulario de la pregunta
-  stage_filtros: Delimitando la búsqueda en tus documentos
+  stage_cortesia: Comprobando si es un saludo o una pregunta
+  stage_preparacion: Preparando la pregunta
   stage_recuperacion: Buscando los pasajes más relevantes
+  stage_contexto: Reuniendo el contexto de cada pasaje
   stage_reranking: Comparando los pasajes encontrados
   stage_lectura: Leyendo los pasajes para localizar la respuesta
-  stage_evidencia: Seleccionando el texto que responde
-  stage_politica: Comprobando si la evidencia permite responder
+  stage_evidencia: Preparando los pasajes que se mostrarán
   stage_redaccion: Preparando la respuesta y sus citas
-  stage_verificacion: Verificando que las citas sean literales
   stage_other: "Ejecutando {stage}"
   stage_configuracion: Leyendo la configuración del proyecto
   stage_lexico: Preparando vocabulario y sinónimos

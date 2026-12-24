@@ -107,10 +107,8 @@ Rules, checked by `tests/test_arquitectura.py`:
 |---|---|
 | `paquete.py` | Language packs (`es`, `en`, `pt`) and the universal fallback |
 | `texto.py` | `terminos()` (the only path from text to terms) and `dividir_oraciones()` |
-| `lexico.py` | BM25, TF-IDF, MMR and the signals `s_oov`, focus, `s_foco`, `s_cov`, `s_lex` |
-| `consultas.py` | Query understanding: intention and relation words, cues, synonyms, generic words, derived nouns |
-| `intenciones.py` | Similarity fallback: cached examples, cosine and margin between intentions |
-| `respuestas.py` | Literal QA boundary completion: quantities with units and limits, actors with their current action |
+| `lexico.py` | BM25, TF-IDF, MMR and the lexical coverage `s_cov` |
+| `consultas.py` | Reading a question: relation and generic words, project synonyms and content terms |
 | `sinonimos.py` | Packaged WordNet stem index, OOV expansion for BM25, project phrase equivalences and lexical provenance hash |
 | `entidades.py` | Universal and pack entities (dates, amounts, deadlines, references) |
 | `dominio.py` | Your own domain rules (`domain.yaml`) |

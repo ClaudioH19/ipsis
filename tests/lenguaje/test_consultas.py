@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from ipsis.lenguaje.consultas import comprender, peso_pista, plano, terminos_de_contenido
+from ipsis.lenguaje.consultas import comprender, plano, terminos_de_contenido
 from ipsis.lenguaje.paquete import cargar_paquete
 
 
@@ -36,15 +36,6 @@ def test_las_palabras_de_la_relacion_no_son_tema(es):
     assert "garanti" in terminos_de_contenido("¿Cuánto dura la garantía?", es)
     # Si la pregunta fuera solo la relación, se dejan sus términos.
     assert terminos_de_contenido("¿cuándo empieza?", es)
-
-
-def test_la_pista_pesa_mas_al_comienzo_de_la_oracion(es):
-    inicio = comprender("cuando empieza la compra?", es)
-    assert peso_pista("Una vez aprobado el formulario, se realizará la compra.", inicio) == 1.0
-    assert peso_pista("La compra requiere una resolución antes de emitir la orden.", inicio) == 0.5
-    assert peso_pista("El supervisor envía la orden al proveedor.", inicio) == 0.0
-    # Como palabra completa: «tras» no calza dentro de «contrasta».
-    assert peso_pista("El informe contrasta los precios.", inicio) == 0.0
 
 
 def test_un_idioma_sin_intenciones_no_cambia_nada():
@@ -101,18 +92,6 @@ def test_las_palabras_genericas_no_son_tema_pero_cuentan_para_la_cobertura(es):
     assert terminos_de_contenido("¿Qué hace?", es)
 
 
-def test_un_sustantivo_derivado_o_un_sinonimo_cuentan_para_el_foco():
-    """«Who signs…?» se responde con «…for signature»; «need» con «require»."""
-    from ipsis.lenguaje.consultas import equivalentes
-    from ipsis.lenguaje.texto import terminos
-
-    en = cargar_paquete("en")
-    oracion = terminos("Purchases above 100 UTM require a Resolution sent for signature.", en)
-    assert {terminos("signs", en)[0], terminos("need", en)[0]} <= set(equivalentes(oracion, en))
-    pt = cargar_paquete("pt")
-    assert terminos("assina", pt)[0] in equivalentes(terminos("para assinatura", pt), pt)
-
-
 @pytest.mark.parametrize(("idioma", "pregunta", "cuantificador"), [
     ("pt", "Quantos dias o fornecedor tem para aceitar a Ordem de Compra?", "quantos"),
     ("en", "How often is the remote work agreement reviewed?", "often"),
@@ -120,8 +99,7 @@ def test_un_sustantivo_derivado_o_un_sinonimo_cuentan_para_el_foco():
 ])
 def test_los_cuantificadores_de_la_pregunta_no_son_tema(idioma, pregunta, cuantificador):
     """«quantos» u «often» son la forma de la pregunta: exigirlos en la oración rechazaba
-    «O fornecedor tem dois dias úteis…». Siguen contando para s_oov y s_cov: sin lector,
-    light no tiene otra señal de que «how often» pide un período."""
+    «O fornecedor tem dois dias úteis…»."""
     from ipsis.lenguaje.consultas import terminos_genericos
     from ipsis.lenguaje.texto import terminos
 

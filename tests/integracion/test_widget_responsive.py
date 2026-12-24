@@ -34,15 +34,8 @@ def test_widget_no_inserta_html_crudo():
 def test_widget_sin_avatar_pesa_menos_de_44_kb_gzip():
     # Se mide con finales LF, como en el repositorio: un checkout con CRLF (Windows) no debe cambiar el resultado.
     # El tope pasó de 40 a 41 KB con la línea clave (ADR 0013) y de 41 a 44 KB con las varias preguntas por mensaje
-    # (ADR 0014: secciones por pregunta, índice, «Mostrar más» por grupo); el widget tiene unos 450 B de holgura.
+    # (ADR 0014: secciones por pregunta, índice, «Mostrar más» por grupo); al retirar el modo de respuesta de v1 (ADR 0012) quedaron unos 6 000 B libres.
     assert len(gzip.compress(WIDGET.read_bytes().replace(b"\r\n", b"\n"), 9)) <= 44 * 1024
-
-
-def test_no_hay_opcion_para_ocultar_las_citas():
-    from ipsis.aplicacion.widget import citas_presentacion
-
-    assert citas_presentacion("ocultas") == "acordeon" and citas_presentacion("abiertas") == "lista"
-    assert '"ocultas"' not in WIDGET.read_text(encoding="utf-8")
 
 
 # --- navegador ---------------------------------------------------------------------------------
@@ -69,12 +62,10 @@ def _app(base: str, estado: dict):
 
     @app.get("/config")
     def config():
-        citas = {"acordeon": "accordion", "lista": "list"}.get(estado.get("citas"), "accordion")
         return {"assistant_name": "Ayuda", "domain_description": "manual", "greeting": "Hola.",
-                "preset": "classic", "density": "comfortable", "citations": citas,
-                "show_status_label": True, "interface": {},
-                "microcopy": {"welcome": ["Bienvenida de prueba."], "waiting": ["Buscando de prueba"],
-                               "citations_hint": ["Compruébalo abajo, prueba."], "network_error": ["Red caída."],
+                "preset": "classic", "density": "comfortable", "response_mode": "ranked_sources", "interface": {},
+                "microcopy": {"waiting": ["Buscando de prueba"],
+                               "network_error": ["Red caída."],
                                "rate_limit_error": ["Muy rápido."], "service_error": ["Servicio en pausa."]},
                 "placement": estado.get("ubicacion", {})}
 
@@ -83,10 +74,9 @@ def _app(base: str, estado: dict):
         if estado.get("estado_http"):
             return Response(status_code=estado["estado_http"])
         return {
-            "status": "ok", "service_level": "normal", "plan": "extractive", "latency_ms": 3,
-            "confidence": {"top1": 0.9, "margin": 0.1, "bm25_agreement": None},
-            "answer": f"Esto es lo que dice el documento: {TEXTO_CITA}",
-            "exact_answer": {"chunk_id": "c1", "text": "6 meses", "offset_start": 139, "offset_end": 146},
+            "status": "related", "service_level": "normal", "plan": "ranked_sources", "latency_ms": 3,
+            "response_mode": "ranked_sources", "confidence": {"top1": 0.9, "margin": 0.1, "bm25_agreement": None},
+            "answer": "Fuentes para revisar.", "exact_answer": None,
             "fragments": [{"chunk_id": "c1", "doc_title": "Manual", "section": "Filtro", "offset_start": 100,
                            "offset_end": 147, "text": TEXTO_CITA, "score": 0.9, "version": "1", "page": None}],
         }
@@ -197,46 +187,36 @@ def test_movil_hoja_a_pantalla_completa(navegador, servidor):
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize("citas", ["acordeon", "lista", "ocultas"])
-def test_citas_debajo_con_el_tramo_exacto_marcado(navegador, servidor, citas):
+def test_la_fuente_se_muestra_literal_y_con_su_posicion(navegador, servidor):
     base, estado = servidor
-    estado.update(citas=citas, estado_http=None)
+    estado.update(estado_http=None)
     page = navegador.new_page()
     page.goto(base)
     _abrir(page)
     page.evaluate("""() => { const r = document.querySelector('ipsis-chat').shadowRoot;
         r.querySelector('#rw-input').value = '¿Cada cuánto?';
         r.querySelector('.rw-form').requestSubmit(); }""")
-    page.wait_for_function("document.querySelector('ipsis-chat').shadowRoot.querySelector('mark')")
+    page.wait_for_function("document.querySelector('ipsis-chat').shadowRoot.querySelector('.rw-resultado')")
     datos = page.evaluate("""() => { const r = document.querySelector('ipsis-chat').shadowRoot;
-        const citas = r.querySelector('.rw-citas'); const marca = r.querySelector('mark.rw-tramo');
-        return {marca: marca.textContent, cita: r.querySelector('.rw-cita-texto').textContent,
-                invitacion: r.querySelector('.rw-citas-invitacion').textContent,
-                visible: marca.getBoundingClientRect().height > 0,
-                despuesDelMensaje: citas.previousElementSibling !== null,
-                detalles: r.querySelectorAll('.rw-citas details').length,
-                posicion: r.querySelector('.rw-cita-posicion').textContent}; }""")
-    assert datos["marca"] == "6 meses" and datos["cita"] == TEXTO_CITA  # literal y completa
-    assert datos["visible"] and datos["despuesDelMensaje"]
-    assert datos["invitacion"] == "Compruébalo abajo, prueba."
-    assert datos["posicion"] == " · characters 100–147"
-    assert datos["detalles"] == (0 if citas == "lista" else 1)  # «ocultas» ya no oculta nada
+        return {vista: r.querySelector('.rw-resultado-vista').textContent,
+                datos: r.querySelector('.rw-resultado-datos').textContent}; }""")
+    assert datos["vista"] == TEXTO_CITA and "100–147" in datos["datos"]
     page.close()
 
 
 @pytest.mark.browser
 def test_microcopia_del_tono_y_region_viva(navegador, servidor):
     base, estado = servidor
-    estado.update(estado_http=503, citas="acordeon")
+    estado.update(estado_http=503)
     page = navegador.new_page()
     page.goto(base)
     _abrir(page)
     page.wait_for_function("document.querySelector('ipsis-chat').shadowRoot"
-                           ".querySelector('.rw-msg').textContent.includes('Bienvenida de prueba')")
+                           ".querySelector('.rw-voz [role=status]').textContent === 'Hola.'")
     page.evaluate("""() => { const r = document.querySelector('ipsis-chat').shadowRoot;
         r.querySelector('#rw-input').value = 'hola'; r.querySelector('.rw-form').requestSubmit(); }""")
     page.wait_for_function("document.querySelector('ipsis-chat').shadowRoot"
-                           ".querySelector('[role=status]').textContent === 'Servicio en pausa.'")
+                           ".querySelector('.rw-voz [role=status]').textContent === 'Servicio en pausa.'")
     estado.update(estado_http=None)
     page.close()
 

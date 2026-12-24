@@ -21,7 +21,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from comparar_motores import aislar_indice, copiar_proyecto, preguntas_desde_json
+from copias import aislar_indice, copiar_proyecto, preguntas_desde_json
 
 
 class RerankerAuditado:

@@ -54,6 +54,12 @@ a minor change may break compatibility and is marked as such.
 - `ipsis ask --diagnostics` (and `/diagnostics` in `ipsis chat`) prints only what v2 produces: stages, rule, typo
   corrections, evidence and the candidates with their place in each ranking. The benchmark report records the retrieval
   mode instead of the cascade (`schema_version` 3).
+- **What the v1 engine left behind** ([ADR 0012](docs/decisions/0012-retire-the-v1-engine.md#second-pass-2026-12-24)): the
+  language-pack fields and code only it read, the widget's single-answer mode (bubbles and collapsible citations), the
+  `Citations` selector of the admin panel, `comparar_motores.py` and its data bank. The sources, their order and their
+  text do not change, indexes do not need rebuilding, and existing `styles.yaml` and `language.yaml` files keep loading:
+  the options that belonged to v1 (`presentation.citations`, `show_status_label`…) are accepted and do nothing.
+  `/ask` and `/config` keep their fields. Custom CSS that targeted `.rw-msg-*` or `.rw-cita*` no longer matches anything.
 
 ### Changed
 

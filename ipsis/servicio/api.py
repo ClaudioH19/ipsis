@@ -403,7 +403,7 @@ class ConfigWidget(BaseModel):
     response_mode: Optional[Literal["ranked_sources"]] = None
     preset: str = "classic"
     density: Literal["comfortable", "compact"] = "comfortable"
-    citations: Literal["accordion", "list"] = "accordion"  # las citas nunca se ocultan
+    citations: Literal["accordion", "list"] = "accordion"  # sin efecto desde el retiro de v1 (ADR 0012); se conserva por contrato
     show_status_label: bool = True
     # Pasajes del documento justificados (con guiones según ``language``) o alineados al inicio.
     text_align: Literal["start", "justify"] = "justify"
@@ -714,16 +714,13 @@ def crear_app(
 
         dominio = configuracion_asistente()
         idioma = dominio.get("idioma", "es")
-        interfaz = interfaz_del_idioma(idioma)
-        es_enrutador = getattr(_estado(request).motor, "pipeline", "v2") == "v2"
+        interfaz = dict(interfaz_del_idioma(idioma))
         microcopy = microcopia_del_widget(idioma, dominio.get("nombre_asistente") or
                                          interfaz.get("default_assistant_name", ""))
-        if es_enrutador:
-            interfaz = dict(interfaz)
-            interfaz["placeholder"] = interfaz["search_placeholder"]
-            interfaz["subtitle"] = interfaz["search_subtitle"]
-            # El saludo de búsqueda no promete una respuesta única, independientemente del tono.
-            microcopy = {**microcopy, "welcome": [interfaz["search_greeting"]]}
+        interfaz["placeholder"] = interfaz["search_placeholder"]
+        interfaz["subtitle"] = interfaz["search_subtitle"]
+        # El saludo de búsqueda no promete una respuesta única, independientemente del tono.
+        microcopy = {**microcopy, "welcome": [interfaz["search_greeting"]]}
         nombre = dominio.get("nombre_asistente") or interfaz.get("default_assistant_name", "")
         from ipsis.aplicacion.widget import contenido_publico, mensajes_de_orientacion
 
@@ -734,9 +731,8 @@ def crear_app(
         return ConfigWidget(
             assistant_name=nombre,
             domain_description=dominio.get("descripcion_dominio") or interfaz.get("default_domain_description", ""),
-            greeting=interfaz["search_greeting"] if es_enrutador else
-                     _estado(request).motor.respuesta_conversacional("greeting"),
-            response_mode="ranked_sources" if es_enrutador else None,
+            greeting=interfaz["search_greeting"],
+            response_mode="ranked_sources",
             preset=presentacion["preset"],
             density=presentacion["density"],
             citations=citas_presentacion(presentacion["citations"]),
@@ -749,11 +745,11 @@ def crear_app(
             show_suggestions=presentacion["show_suggestions"],
             widget_content=contenido_publico(estilos),
             suggested_questions=voz["suggestions"],
-            default_questions=voz["questions"] if es_enrutador else [],
+            default_questions=voz["questions"],
             language=idioma,
             interface=interfaz,
             microcopy=microcopy,
-            assistant_messages=voz["messages"] if es_enrutador else {},
+            assistant_messages=voz["messages"],
             animations_enabled=estilos.get("animaciones", {}).get("activadas", True),
             document_reading=bool(dominio.get("lectura_documento")),
             placement=ubicacion_publica(ubicacion_widget(estilos)),

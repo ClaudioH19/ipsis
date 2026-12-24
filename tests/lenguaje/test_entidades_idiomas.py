@@ -92,7 +92,11 @@ def test_respuestas_conversacionales_sustituyen_variables(idioma):
 
 
 def test_sin_paquete_no_hay_reglas_de_idioma():
-    from ipsis.lenguaje.entidades import usar_idioma
+    from ipsis.lenguaje.entidades import configurar_idioma, idioma_activo
 
-    with usar_idioma(None):
+    anterior = idioma_activo()
+    configurar_idioma(None)
+    try:
         assert extraer_plazos("dentro de cinco días hábiles") == []
+    finally:
+        configurar_idioma(anterior)

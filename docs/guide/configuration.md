@@ -65,8 +65,10 @@ The retirement of the v1 engine added no version: a project that still says
 `pipeline: v1`, names the v1 components (`intent_classifier`, `answer_extractor`,
 `response_renderer`, `abstention_policy`), keeps `rendering`, `abstention` or
 `acceptance_criteria` sections, sets `profile_overrides` for the cascade, the
-thresholds or the alternatives, overrides `respaldo_intencion` in the language
-pack, or has `posture` in `assistant.yaml` loads
+thresholds or the alternatives, keeps in `config/language.yaml` the fields only v1
+read (`respaldo_intencion`, `pronombres_anaforicos`, `abreviaturas_informales`,
+`bordes_respuesta`, the cues and examples of `intenciones`, and others), or has
+`posture` in `assistant.yaml` loads
 without errors: v2 runs and those keys are ignored (the first one prints a
 notice). Delete them from the files when you can. The index is not rebuilt.
 
@@ -611,10 +613,14 @@ documents:
 preset: editorial
 presentation:
   density: comfortable
-  citations: list          # accordion | list (citations are always shown)
-  show_status_label: true
+  result_layout: editorial # cards | lines | editorial
   text_align: justify      # justify | start (document passages)
 ```
+
+`presentation.citations` and `show_status_label`, the colors `warning` and
+`warning_border`, `shape.bubble_radius` and `animations.bubble_duration` and
+`pulse_duration` belonged to the single answer of the retired v1 engine: a file
+that still has them is valid, and they change nothing in the widget.
 
 Presets are managed with `ipsis widget theme`, and each value with
 `ipsis widget style show|set` (for example

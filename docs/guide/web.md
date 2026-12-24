@@ -234,24 +234,14 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
 
 ## Citations
 
-Every answer with evidence shows, **underneath**, a block of citations to
-check it:
-
-- an invitation to check the source (from the active tone);
-- for each citation: document, section and character position, with the
-  literal text;
-- the exact span that answered, highlighted.
-
-`styles.yaml::presentation.citations` chooses how they look, never whether
-they show:
-
-- `accordion`: collapsible; the one with the exact span comes open;
-- `list`: all of them visible.
+Every source shows its passage first, with the literal text, and underneath
+where it comes from: section and document. "Read full context" adds the file,
+the version and the position in characters.
 
 ## Texts
 
 - **From the active tone** (see [personality.md](personality.md)): the
-  welcome, "searching…", the invitation to the citations and the error
+  welcome, "searching…" and the error
   messages come from `/config` in 7 variants, and the widget rotates them.
 - **v2 guidance:** its separate fixed catalog has 142 messages per supported
   language, with examples and information about the assistant and its scope.
@@ -275,7 +265,7 @@ solid header, square corners, uppercase labels and a rule above each result). Th
 fonts are system stacks: nothing is downloaded from third parties.
 
 The **glass** preset follows the iOS and macOS look: a frosted-glass panel (`backdrop-filter`) that lets the page show
-through, hairline borders, large rounded corners, rounded chat bubbles with the user's in the accent color, pill-shaped
+through, hairline borders, large rounded corners, pill-shaped
 field and suggestions, a round send button, system blue (`#007aff`, `#0a84ff` in dark mode) and springy entrances and
 presses. It uses the system font (San Francisco on Apple devices) and a 16 px field so iOS does not zoom when it is
 focused. Its structure lives in a stylesheet that `/styles.css` adds only for this preset, so other themes download
@@ -391,5 +381,5 @@ The browser tests (`pytest -m browser`) use a real Chromium and check:
 - keyboard, focus and dialog;
 - every position on phone, tablet and desktop, with no overflow and the
   field visible with the keyboard open;
-- the citations with the exact span marked;
+- the sources, literal and with their origin;
 - the `window.Ipsis` API.

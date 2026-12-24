@@ -1,7 +1,7 @@
 """Estadísticas léxicas del corpus indexado (``.ipsis/index/stats.json``).
 
 Se calculan al indexar con la misma función ``terminos()`` que usa la consulta,
-y alimentan BM25 y todas las señales léxicas. Es un JSON legible: cualquier
+y alimentan BM25 y la corrección de erratas. Es un JSON legible: cualquier
 puntaje léxico se puede reproducir a mano desde este archivo.
 """
 from __future__ import annotations
@@ -34,8 +34,6 @@ class EstadisticasLexicas(BaseModel):
     # y si la autoprueba al indexar lo activó. Un índice anterior no los trae: sin contexto.
     pares: list[str] = Field(default_factory=list)
     contexto_erratas: bool = False
-    # Grupos de nombres equivalentes que el corpus define (siglas, glosario, «en adelante»).
-    alias: list[list[str]] = Field(default_factory=list)
 
     @classmethod
     def construir(cls, textos: Iterable[str], paquete=None, *, hash_corpus: str = "",
@@ -66,9 +64,6 @@ class EstadisticasLexicas(BaseModel):
         if textos_contexto and paquete is not None and not getattr(paquete, "respaldo", True):
             from ipsis.lenguaje.ortografia import autoprueba_contexto, pares_de_contexto
 
-            from ipsis.lenguaje.alias import extraer_alias
-
-            estadisticas.alias = extraer_alias(textos_contexto, paquete)
             pares = pares_de_contexto(textos_contexto, paquete)
             estadisticas.pares = pares
             estadisticas.contexto_erratas = autoprueba_contexto(textos_contexto, paquete, estadisticas, pares)
@@ -90,7 +85,9 @@ class EstadisticasLexicas(BaseModel):
 
     @classmethod
     def cargar(cls, ruta: str | Path) -> "EstadisticasLexicas":
-        return cls.model_validate(json.loads(Path(ruta).read_text(encoding="utf-8")))
+        datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
+        datos.pop("alias", None)  # lo guardaban los índices creados con el motor v1 (ADR 0012)
+        return cls.model_validate(datos)
 
 
 __all__ = ["EstadisticasLexicas", "VERSION_ESTADISTICAS"]

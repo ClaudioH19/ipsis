@@ -97,7 +97,7 @@ hábiles?" → "El despacho a regiones tarda 5 días hábiles."
 
 ### Alternatives bank
 
-`tests/datos/banco_alternativas/{es,en,pt}`: per language, a hardware
+`tests/datos/banco_alternativas/{es,en,pt}` (removed with the v1 leftovers, [ADR 0012](0012-retire-the-v1-engine.md); in the git history up to `bc58a53`): per language, a hardware
 catalog and a stock document, an office supplies catalog and a delivery
 and warranty policy, with product codes declared in `dominio.yaml`
 (`regex_extractors`) and eight categories in the taxonomy, plus the query

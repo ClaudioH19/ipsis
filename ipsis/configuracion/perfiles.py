@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from importlib.resources import files
-from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field

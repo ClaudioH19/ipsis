@@ -835,7 +835,6 @@ panel:
   position: Position
   size: Size
   launcher: Launcher
-  citations: Citations
   full_style: 'Full style: colors, typography, shapes, shadows and animations'
   full_style_note: Every value of styles.yaml. Only the ones you change are saved; they are checked before writing.
   save_style: Save style
@@ -886,7 +885,7 @@ presets:
   ocean: Institutional navy, solid header, square corners and uppercase labels.
   forest: Editorial green, serif headlines and paper notes with a side bar.
   midnight: Dark institutional, graphite with a brass accent and a ruled header.
-  glass: Frosted glass in the iOS and macOS style, rounded bubbles, hairlines and springy animations.
+  glass: Frosted glass in the iOS and macOS style, hairlines and springy animations.
   search: Wide search layout with visible excerpts and source links.
   search_compact: Compact search layout for panels and result lists.
   classic: Neutral blue, comfortable, the same as the factory design.
@@ -1036,17 +1035,14 @@ progress:
   stage_vectores: "Computing vectors for {total} passage(s)"
   stage_indice: "Saving {total} passage(s) to the index"
   stage_guardado: Saving vocabulary and corpus references
-  stage_conversacional: Checking whether this is a greeting or a question
-  stage_analisis: Interpreting your question and conversation topic
-  stage_confianza: Checking the question's vocabulary
-  stage_filtros: Narrowing the search in your documents
+  stage_cortesia: Checking whether it is a greeting or a question
+  stage_preparacion: Preparing the question
   stage_recuperacion: Finding the most relevant passages
+  stage_contexto: Gathering the context of each passage
   stage_reranking: Comparing the retrieved passages
   stage_lectura: Reading passages to locate the answer
-  stage_evidencia: Selecting the text that answers
-  stage_politica: Checking whether the evidence supports an answer
+  stage_evidencia: Preparing the passages to show
   stage_redaccion: Preparing the answer and citations
-  stage_verificacion: Verifying that citations are literal
   stage_other: "Running {stage}"
   stage_configuracion: Reading project configuration
   stage_lexico: Preparing vocabulary and synonyms

@@ -67,8 +67,10 @@ El retiro del motor v1 no añadió una versión: un proyecto que todavía dice
 `pipeline: v1`, nombra los componentes de v1 (`intent_classifier`,
 `answer_extractor`, `response_renderer`, `abstention_policy`), conserva las
 secciones `rendering`, `abstention` o `acceptance_criteria`, sobrescribe en
-`profile_overrides` la cascada, los umbrales o las alternativas, sobrescribe
-`respaldo_intencion` en el paquete de idioma, o tiene `posture` en
+`profile_overrides` la cascada, los umbrales o las alternativas, conserva en
+`config/language.yaml` los campos que solo leía v1 (`respaldo_intencion`,
+`pronombres_anaforicos`, `abreviaturas_informales`, `bordes_respuesta`, las
+pistas y ejemplos de `intenciones`, y otros), o tiene `posture` en
 `assistant.yaml`, se carga sin errores: corre v2 y esas claves se ignoran (la
 primera imprime un aviso). Bórralas de los archivos cuando puedas. El índice
 no se reconstruye.
@@ -631,10 +633,14 @@ contenido documental:
 preset: editorial
 presentation:
   density: comfortable
-  citations: list          # accordion | list (las citas siempre se muestran)
-  show_status_label: true
+  result_layout: editorial # cards | lines | editorial
   text_align: justify      # justify | start (pasajes del documento)
 ```
+
+`presentation.citations` y `show_status_label`, los colores `warning` y
+`warning_border`, `shape.bubble_radius` y `animations.bubble_duration` y
+`pulse_duration` eran de la respuesta única del motor v1, ya retirado: un
+archivo que todavía los tenga es válido, y no cambian nada en el widget.
 
 Los presets se administran con `ipsis widget theme`, y cada valor con
 `ipsis widget style show|set` (por ejemplo

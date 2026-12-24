@@ -5,7 +5,7 @@ Estado: terminado, 2026-10-08. Base: `c3b5f01`. Decisión y regla final en
 
 ## Banco de alternativas
 
-`tests/datos/banco_alternativas`: catálogo de ferretería e inventario por
+`tests/datos/banco_alternativas` (retirado con los restos de v1; queda en el historial de git hasta `bc58a53`): catálogo de ferretería e inventario por
 idioma, con códigos declarados en `dominio.yaml`, más los documentos del
 banco de consultas. 58 casos por idioma en `casos.yaml` (dev/test) y 16 en
 `validacion.yaml`. `medir.py` registra todo párrafo elegible con sus señales

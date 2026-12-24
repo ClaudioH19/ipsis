@@ -52,11 +52,11 @@ def test_preset_contraste_desactiva_animaciones(tmp_path):
     assert tema["colores"]["texto"] == "#000000"
 
 
-def test_preset_editorial_abre_citas_y_minimal_es_compacto(tmp_path):
+def test_preset_editorial_y_minimal_cambian_la_presentacion(tmp_path):
     editorial = aplicar_preset("editorial", str(tmp_path / "editorial.yaml"))
     minimal = aplicar_preset("minimal", str(tmp_path / "minimal.yaml"))
 
-    assert editorial["presentacion"]["citas"] == "lista"
+    assert editorial["presentacion"]["diseno_resultados"] == "editorial"
     assert minimal["presentacion"]["densidad"] == "compacta"
 
 
@@ -200,7 +200,8 @@ def test_forma_margen_anterior_sigue_ubicando_el_widget():
     assert ubicacion_widget({"forma": {"margen": "40px"}, "ubicacion": {"desplazamiento_x": 8}})["desplazamiento_x"] == 8
 
 
-def test_las_citas_nunca_se_ocultan():
+def test_un_styles_yaml_con_citations_sigue_siendo_valido():
+    """``citations`` era de la respuesta única del motor v1 (ADR 0012): se acepta y /config la publica."""
     import pytest
 
     from ipsis.aplicacion.widget import citas_presentacion
@@ -242,7 +243,7 @@ def test_config_trae_microcopia_del_tono_y_ubicacion(tmp_path, monkeypatch):
     assert cfg["microcopy"]["welcome"] == [cfg["interface"]["search_greeting"]]
     assert all(len(v) == CUOTAS_PAQUETE[s] for s, v in cfg["microcopy"].items() if s != "welcome")
     assert "{" not in " ".join(sum(cfg["microcopy"].values(), []))  # variables reemplazadas
-    assert cfg["interface"]["sources_many"] == "{n} fuentes consultadas"  # plantilla del widget
+    assert "{n}" in cfg["interface"]["search_results_count"]  # plantilla del widget
 
 
 # --- ipsis widget style: cada valor, por consola ----------------------------------------------
@@ -299,19 +300,6 @@ def test_el_widget_empieza_una_conversacion_nueva_en_cada_carga_de_pagina():
     js = (Path(ipsis.servicio.__file__).parent / "estaticos" / "widget.js").read_text(encoding="utf-8")
     assert "var ID_SESION = generarIdSesion();" in js
     assert "localStorage" not in js and "sessionStorage" not in js
-
-
-def test_el_widget_muestra_las_alternativas_de_una_respuesta_sin_respuesta():
-    """Postura proactiva (ADR 0008): ``alternatives`` de la API se pinta con sus
-    citas, en una burbuja propia, sin la etiqueta de un estado relacionado."""
-    from pathlib import Path
-
-    import ipsis.servicio
-
-    js = (Path(ipsis.servicio.__file__).parent / "estaticos" / "widget.js").read_text(encoding="utf-8")
-    assert "alternativas: (r.alternatives || []).map(fragmentoInterno)" in js
-    assert ".rw-msg-alternativas{" in js
-    assert 'estadoResp === "sin_respuesta" ? (respuesta.alternativas || [])' in js
 
 
 def test_el_preset_glass_lleva_su_estructura_solo_en_su_hoja(tmp_path):

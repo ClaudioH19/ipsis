@@ -20,10 +20,6 @@
   from{opacity:0;transform:translateY(14px) scale(.94);}
   55%{opacity:1;transform:translateY(-2px) scale(1.012);}
   to{opacity:1;transform:none;}}
-@keyframes rw-vidrio-burbuja{
-  from{opacity:0;transform:translateY(12px) scale(.9);}
-  60%{opacity:1;transform:translateY(-1px) scale(1.012);}
-  to{opacity:1;transform:none;}}
 
 /* Cabecera: barra translúcida con filete fino. */
 .rw-panel[data-preset=glass] .rw-cabecera{background:transparent;border-bottom:.5px solid var(--rw-linea);padding:12px 14px;}
@@ -34,16 +30,7 @@
 .rw-panel[data-preset=glass] .rw-cerrar:hover{background:var(--rw-linea);}
 .rw-panel[data-preset=glass] .rw-cerrar:active{transform:scale(.88);}
 
-/* Conversación: burbujas tipo iMessage sobre el vidrio. */
 .rw-panel[data-preset=glass] .rw-mensajes{background:transparent;gap:6px;padding:14px 14px 10px;}
-.rw-panel[data-preset=glass] .rw-msg{padding:9px 14px;border:0;border-radius:20px;box-shadow:none;
-  animation:rw-vidrio-burbuja .48s var(--rw-resorte) both;}
-.rw-panel[data-preset=glass] .rw-msg-usuario{background:var(--rw-acento);color:var(--rw-acento-texto);border-bottom-right-radius:6px;}
-.rw-panel[data-preset=glass] :is(.rw-msg-ok,.rw-msg-relacionado,.rw-msg-alternativas,.rw-msg-conversacional){
-  background:var(--rw-relleno-suave);color:var(--rw-texto);border:0;border-bottom-left-radius:6px;}
-.rw-panel[data-preset=glass] .rw-escribiendo{background:var(--rw-relleno-suave);border:0;border-radius:20px;border-bottom-left-radius:6px;}
-.rw-panel[data-preset=glass] .rw-citas{border-top:.5px solid var(--rw-linea);}
-.rw-panel[data-preset=glass] :is(.rw-citas details,.rw-cita){border:.5px solid var(--rw-linea);border-radius:12px;background:transparent;}
 
 /* Escribir: campo en píldora (16 px: iOS no hace zoom al enfocar) y botón redondo. */
 .rw-panel[data-preset=glass] .rw-form{background:transparent;border-top:.5px solid var(--rw-linea);padding:10px 12px 12px;}
@@ -89,7 +76,6 @@
 .rw-raiz:has(.rw-panel[data-preset=glass]) .rw-boton:active{transform:scale(.92);}
 
 @media (prefers-reduced-motion:reduce){
-  .rw-panel[data-preset=glass],.rw-panel[data-preset=glass] .rw-msg{animation:none;}
+  .rw-panel[data-preset=glass]{animation:none;}
   .rw-panel[data-preset=glass] *{transition-duration:.01ms !important;}}
-.rw-panel[data-preset=glass][data-animaciones=false],
-.rw-panel[data-preset=glass][data-animaciones=false] .rw-msg{animation:none;}
+.rw-panel[data-preset=glass][data-animaciones=false]{animation:none;}

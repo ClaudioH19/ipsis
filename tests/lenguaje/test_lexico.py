@@ -1,6 +1,7 @@
 """BM25 y TF-IDF con un corpus de tres documentos y valores calculados a mano."""
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
@@ -9,7 +10,6 @@ from ipsis.indice.estadisticas import EstadisticasLexicas
 from ipsis.lenguaje.lexico import (
     bm25_consulta,
     bm25_doc,
-    bm25_puntaje,
     coseno,
     id_termino,
     mmr,
@@ -52,11 +52,8 @@ def test_bm25_doc_satura_y_normaliza_por_largo(est):
     assert uno < tres < 3 * uno  # más ocurrencias suman, pero saturan
 
 
-def test_bm25_puntaje_y_consulta(est):
+def test_bm25_consulta():
     q = terminos("¿filtro o garantía?")
-    esperado = math.log(1.6) * 2.2 / (1 + 1.2 * (0.25 + 0.75 * 4 / (13 / 3)))
-    assert bm25_puntaje(q, terminos(DOCS[0]), est) == pytest.approx(esperado)
-    assert bm25_puntaje(q, terminos(DOCS[2]), est) > bm25_puntaje(q, terminos(DOCS[0]), est)
     assert set(bm25_consulta(q).values()) == {1.0}
 
 
@@ -83,57 +80,20 @@ def test_guardar_y_cargar(tmp_path, est):
     assert not (tmp_path / "stats.json.tmp").exists()
 
 
-# ---------------------------------------------------------------------------
-# Señales léxicas sobre el corpus sintético
-# ---------------------------------------------------------------------------
-from apoyo import CORPUS
-from ipsis.lenguaje.lexico import acuerdo, s_cov, s_foco, s_lex, s_oov, terminos_contenido, terminos_foco
+def test_s_cov_mide_cuanto_de_la_pregunta_esta_en_el_tramo():
+    from apoyo import CORPUS
+    from ipsis.lenguaje.lexico import s_cov, terminos_pregunta
 
-
-@pytest.fixture(scope="module")
-def corpus():
     es = cargar_paquete("es")
-    textos = [p.read_text(encoding="utf-8") for p in sorted(CORPUS.glob("*.md"))]
-    stop = set(terminos(" ".join(es.stopwords), es))
-    return es, EstadisticasLexicas.construir(textos, es), stop
+    est = EstadisticasLexicas.construir([p.read_text(encoding="utf-8") for p in sorted(CORPUS.glob("*.md"))], es)
+    tq = terminos_pregunta("¿Cada cuánto se cambia el filtro de sedimentos?", es)
+    assert s_cov(tq, terminos("El filtro de sedimentos se cambia cada 6 meses.", es), est) == pytest.approx(1.0)
+    assert s_cov(tq, terminos("La garantía cubre 24 meses desde la fecha de compra.", es), est) == 0
 
 
-def _tq(corpus, pregunta):
-    es, _est, stop = corpus
-    return terminos_contenido(terminos(pregunta, es), stop)
-
-
-ORACION_FILTRO = "El filtro de sedimentos se cambia cada 6 meses."
-ORACION_GARANTIA = "La garantía cubre 24 meses desde la fecha de compra."
-
-
-def test_foco_detecta_el_pasaje_que_se_parece_pero_no_responde(corpus):
-    es, est, _ = corpus
-    tq = _tq(corpus, "¿Cuánto dura la garantía?")
-    foco = terminos_foco(tq, est)
-    assert terminos("garantía", es)[0] in foco
-    assert s_foco(foco, terminos(ORACION_FILTRO, es)) == 0
-    assert s_foco(foco, terminos(ORACION_GARANTIA, es)) >= 0.5
-
-
-def test_s_oov_alto_para_preguntas_ajenas_al_dominio(corpus):
-    _es, est, _ = corpus
-    assert s_oov(_tq(corpus, "¿Cómo se prepara un asado?"), est) > 0.6
-    assert s_oov(_tq(corpus, "¿Cada cuánto se cambia el filtro?"), est) == 0
-
-
-def test_s_cov_y_s_lex_ordenan_las_oraciones(corpus):
-    es, est, _ = corpus
-    tq = _tq(corpus, "¿Cada cuánto se cambia el filtro de sedimentos?")
-    assert s_cov(tq, terminos(ORACION_FILTRO, es), est) == pytest.approx(1.0)
-    assert s_cov(tq, terminos(ORACION_GARANTIA, es), est) == 0
-    assert 0 < s_lex(tq, terminos(ORACION_FILTRO, es), est) <= 1
-    assert s_lex(tq, terminos(ORACION_GARANTIA, es), est) == 0
-
-
-def test_acuerdo_entre_rankings():
-    assert acuerdo(["a", "b"], ["a", "c"]) == 1.0
-    assert acuerdo(["a", "c"], ["c", "a"]) == 1.0
-    assert acuerdo(["a", "b", "c"], ["d", "e", "a"]) == 0.5
-    assert acuerdo(["a"], ["z"]) == 0.0
-    assert acuerdo([], ["z"]) == 0.0
+def test_un_indice_anterior_con_alias_se_sigue_leyendo(tmp_path):
+    """El motor v1 guardaba los alias del corpus en las estadísticas (ADR 0012)."""
+    est = EstadisticasLexicas.construir(["La garantía cubre 24 meses."], cargar_paquete("es"))
+    ruta = tmp_path / "stats.json"
+    ruta.write_text(json.dumps({**est.model_dump(), "alias": [["P1", "Práctica I"]]}), encoding="utf-8")
+    assert EstadisticasLexicas.cargar(ruta) == est

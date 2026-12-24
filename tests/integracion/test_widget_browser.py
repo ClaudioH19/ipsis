@@ -54,15 +54,15 @@ def _crear_app_prueba(base: str) -> FastAPI:
             "greeting": "Hola desde la prueba.",
             "preset": "classic",
             "density": "comfortable",
-            "citations": "accordion",
-            "show_status_label": True,
+            "response_mode": "ranked_sources",
         }
 
     @app.post("/ask")
     def consultar():
         return {
-            "status": "ok",
-            "answer": "La respuesta está respaldada por el manual.",
+            "status": "related",
+            "response_mode": "ranked_sources",
+            "answer": "1 fuente para revisar.",
             "fragments": [{
                 "doc_title": "Manual",
                 "section": "Inicio",
@@ -106,7 +106,7 @@ def navegador():
 def test_teclado_dialogo_aria_y_captura_de_foco(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget)
-    abrir = page.get_by_role("button", name=re.compile("Open chat"))
+    abrir = page.get_by_role("button", name=re.compile("Open search"))
     abrir.focus()
     page.keyboard.press("Enter")
 
@@ -115,17 +115,18 @@ def test_teclado_dialogo_aria_y_captura_de_foco(navegador, servidor_widget):
     assert dialogo.get_attribute("aria-modal") == "true"
     assert page.evaluate("document.querySelector('ipsis-chat').shadowRoot.activeElement.id") == "rw-input"
 
-    cerrar = page.get_by_role("button", name="Close chat")
-    cerrar.focus()
+    # El primer enfocable es la ayuda «?» del encabezado.
+    ayuda = page.locator(".rw-voz-menu > summary")
+    ayuda.focus()
     page.keyboard.press("Shift+Tab")
     # El último enfocable es el enlace «Código fuente» (AGPL §13), bajo el campo.
     assert page.evaluate(
         "document.querySelector('ipsis-chat').shadowRoot.activeElement.className"
     ) == "rw-fuente"
     page.keyboard.press("Tab")
-    assert page.evaluate(
-        "document.querySelector('ipsis-chat').shadowRoot.activeElement.className"
-    ) == "rw-cerrar"
+    expect(ayuda).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("button", name="Close search")).to_be_focused()
 
     page.keyboard.press("Escape")
     expect(dialogo).to_be_hidden()
@@ -148,9 +149,9 @@ def test_fuentes_ordenadas_muestra_tarjetas_y_contexto_sin_html_crudo(navegador,
             "truncated": False}]}
     page.route("**/ask", lambda ruta: ruta.fulfill(json=json.loads(json.dumps(publico))))
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     tarjeta = page.locator(".rw-resultado")
     expect(tarjeta).to_have_count(1)
     expect(tarjeta.locator(".rw-resultado-seccion")).to_have_text("Productos")
@@ -238,9 +239,9 @@ def test_estructura_inconsistente_o_barra_en_prosa_no_inventa_tablas(navegador, 
               "columns": 2, "rows": []}]}]
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
     page.locator("#rw-input").fill("alternativas")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     page.locator(".rw-resultado summary").click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto).to_have_text(fuente)
@@ -261,10 +262,10 @@ def test_tres_desplegables_continuacion_sin_doble_click_y_reformulacion(navegado
 
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
     entrada = page.locator("#rw-input")
     entrada.fill("stock")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-resultado-contexto").first).to_be_hidden()
     summary = page.locator(".rw-resultado summary").first
@@ -301,10 +302,10 @@ def test_continuacion_expirada_o_reintento_de_error_temporal(navegador, servidor
 
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
     entrada = page.locator("#rw-input")
     entrada.fill("stock")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name="Search", exact=True).click()
     mas = page.get_by_role("button", name="None of these is mine")
     mas.click()
     expect(entrada).to_be_enabled()
@@ -367,7 +368,7 @@ def test_busqueda_tiene_barra_abajo_extractos_visibles_y_teclado(navegador, serv
 def test_movil_ocupa_la_ventana_completa(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
     page.evaluate("document.querySelector('ipsis-chat').shadowRoot.getAnimations().forEach(a => a.finish())")  # medir con la animación de entrada ya terminada
     caja = page.get_by_role("dialog").bounding_box()
 
@@ -380,16 +381,16 @@ def test_movil_ocupa_la_ventana_completa(navegador, servidor_widget):
 
 
 @pytest.mark.browser
-def test_respuesta_y_cita_se_renderizan(navegador, servidor_widget):
+def test_una_fuente_sin_posicion_se_muestra(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open chat")).click()
-    page.get_by_label("Type your question").fill("¿Qué dice el manual?")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_label("Type your search").fill("¿Qué dice el manual?")
+    page.get_by_role("button", name="Search", exact=True).click()
 
-    expect(page.get_by_text("La respuesta está respaldada por el manual.")).to_be_visible()
-    expect(page.get_by_text("1 source consulted")).to_be_visible()
-    expect(page.get_by_text("Manual › Inicio")).to_be_visible()
+    expect(page.locator(".rw-subtitulo")).to_have_text("Search and review sources")
+    expect(page.locator(".rw-resultado-vista")).to_have_text("Texto literal de respaldo.")
+    expect(page.locator(".rw-resultado-origen")).to_have_text("Manual")
     page.close()
 
 
@@ -397,12 +398,14 @@ def test_respuesta_y_cita_se_renderizan(navegador, servidor_widget):
 def test_error_de_red_es_claro_y_permite_reintentar(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget + "/fallo")
-    page.get_by_role("button", name=re.compile("Open chat")).click()
-    entrada = page.get_by_label("Type your question")
+    page.get_by_role("button", name=re.compile("Open search")).click()
+    entrada = page.get_by_label("Type your search")
+    # Sin /config el asistente saluda igual, con el texto de repuesto del widget.
+    expect(page.locator(".rw-voz-texto")).to_have_text("Hi, how can I help you?")
     entrada.fill("¿Hay conexión?")
-    page.get_by_role("button", name="Send question").click()
+    page.get_by_role("button", name="Search", exact=True).click()
 
-    expect(page.get_by_role("log").get_by_text("Could not reach the assistant. Check your connection and try again.")).to_be_visible()
+    expect(page.locator(".rw-voz-texto")).to_have_text("Could not reach the assistant. Check your connection and try again.")
     expect(entrada).to_be_enabled()
     expect(entrada).to_be_focused()
     page.close()
@@ -418,7 +421,7 @@ if __name__ == "__main__":
 def test_cerrar_anima_la_salida_y_luego_oculta(navegador, servidor_widget, movimiento):
     page = navegador.new_page(reduced_motion=movimiento)
     page.goto(servidor_widget)
-    boton = page.get_by_role("button", name=re.compile("Open chat"))
+    boton = page.get_by_role("button", name=re.compile("Open search"))
     boton.click()
     dialogo = page.get_by_role("dialog")
     expect(dialogo).to_be_visible()

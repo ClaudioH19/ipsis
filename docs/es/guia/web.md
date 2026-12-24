@@ -244,23 +244,14 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
 
 ## Citas
 
-Toda respuesta con evidencia muestra, **debajo**, un bloque de citas para
-comprobarla:
-
-- una invitación a revisar la fuente (del tono activo);
-- por cada cita: documento, sección y posición en caracteres, con el texto
-  literal;
-- el tramo exacto que respondió, resaltado.
-
-`styles.yaml::presentation.citations` elige cómo se ven, nunca si se ven:
-
-- `accordion`: desplegables; la que tiene el tramo exacto viene abierta;
-- `list`: todas a la vista.
+Cada fuente muestra primero su pasaje, con el texto literal, y debajo de dónde
+sale: sección y documento. «Leer contexto completo» añade el archivo, la
+versión y la posición en caracteres.
 
 ## Textos
 
 - **Del tono activo** (ver [personalidad.md](personalidad.md)): la
-  bienvenida, «buscando…», la invitación a las citas y los mensajes de error
+  bienvenida, «buscando…» y los mensajes de error
   vienen de `/config` en 7 variantes, y el widget rota entre ellas.
 - **Orientación de v2:** su catálogo fijo y separado tiene 142 mensajes por
   idioma admitido, con ejemplos e información sobre el asistente y su alcance.
@@ -285,8 +276,7 @@ mayúsculas y un filete sobre cada resultado). Las fuentes son pilas del sistema
 descarga nada de terceros.
 
 El preset **glass** sigue el aspecto de iOS y macOS: un panel de vidrio esmerilado (`backdrop-filter`) que deja
-asomar la página, bordes de medio píxel, esquinas muy redondeadas, burbujas de chat donde la tuya lleva el color de
-acento, campo y sugerencias en píldora, botón de envío redondo, azul del sistema (`#007aff`, `#0a84ff` en modo oscuro)
+asomar la página, bordes de medio píxel, esquinas muy redondeadas, campo y sugerencias en píldora, botón de envío redondo, azul del sistema (`#007aff`, `#0a84ff` en modo oscuro)
 y entradas y pulsaciones elásticas. Usa la fuente del sistema (San Francisco en dispositivos Apple) y un campo de 16 px
 para que iOS no haga zoom al enfocarlo. Su estructura vive en una hoja que `/styles.css` añade solo con este preset,
 así que los demás temas no descargan nada extra; sin `backdrop-filter` el panel queda opaco, y con movimiento reducido
@@ -403,5 +393,5 @@ verifican:
 - teclado, foco y diálogo;
 - cada posición en teléfono, tablet y escritorio, sin desbordes y con el
   campo visible con el teclado abierto;
-- las citas con el tramo exacto marcado;
+- las fuentes, literales y con su procedencia;
 - la API `window.Ipsis`.

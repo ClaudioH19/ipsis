@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from ipsis.lenguaje import sinonimos as recursos
-from ipsis.lenguaje.consultas import equivalentes, sinonimos_presentes, terminos_de_contenido
+from ipsis.lenguaje.consultas import sinonimos_presentes, terminos_de_contenido
 from ipsis.lenguaje.paquete import cargar_paquete
 from ipsis.lenguaje.texto import terminos
 
@@ -31,7 +31,6 @@ def test_automaticos_solo_expanden_recuperacion_y_conservan_foco(monkeypatch):
     assert expansion == {"edificio": ["inmueble"]}
     assert detalles[0]["sentido"] == "uno" and detalles[0]["pos"] == "n"
     assert g.raices[0] in terminos_de_contenido("¿Qué edificio?", p, est)
-    assert g.raices[0] not in equivalentes([g.raices[1]], p)
     est.df[g.raices[0]] = 1
     assert recursos.expansion_automatica("edificio", p, est) == ({}, [])
 

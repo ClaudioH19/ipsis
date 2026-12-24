@@ -147,16 +147,10 @@ def test_related_no_cuenta_como_acierto_directo_ni_qa():
     assert reporte.total.tramos_qa_evaluados == 0
 
 
-def test_las_senales_no_disponibles_quedan_en_none():
-    senales = SenalesObservadas.desde_diagnostico({
-        "senales_politica": {"s_ret": 0.5, "s_oov": 0.1, "s_foco": 1.0, "s_cov": 1.0, "acuerdo": None,
-                             "s_rr": None, "s_qa": None, "dominio": 0.5},
-        "senales_lexicas": {},
-    })
-    assert (senales.s_rr, senales.s_qa, senales.acuerdo, senales.s_lex) == (None, None, None, None)
-    assert SenalesObservadas.desde_diagnostico({"etapas": {}}) is None  # la política no decidió
-    reporte = reporte_cobertura([(_respondible("r1"), _obs("r1", "respuesta_directa", senales=senales))])
-    assert reporte.casos[0].senales.s_qa is None
+def test_lee_las_senales_de_un_artefacto_del_motor_v1():
+    """v2 no las calcula; un artefacto anterior las trae y se sigue leyendo."""
+    obs = _obs("r1", "respuesta_directa", senales=SenalesObservadas(s_ret=0.5, s_oov=0.1))
+    assert reporte_cobertura([(_respondible("r1"), obs)]).casos[0].senales.s_ret == 0.5
 
 
 def test_riesgo_usa_las_respuestas_aceptadas_como_denominador():

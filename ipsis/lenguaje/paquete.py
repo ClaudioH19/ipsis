@@ -86,35 +86,10 @@ class GoldenInstrucciones(_Estricto):
 
 
 class Intencion(_Estricto):
-    """Una relación que se pregunta (``ipsis.lenguaje.consultas``): patrones que la
-    reconocen en la pregunta y pistas que suelen estar en la oración que responde.
-    En minúsculas y sin tildes; los patrones son expresiones regulares."""
+    """Una relación que se pregunta (``ipsis.lenguaje.consultas``) y los patrones que la
+    reconocen, en minúsculas y sin tildes; son expresiones regulares."""
 
     patrones: list[str] = Field(min_length=1)
-    pistas: list[str] = Field(default_factory=list)
-    ejemplos: list[str] = Field(default_factory=list)
-    # Formas compatibles para admitir el respaldo semántico. No reconocen
-    # una intención por sí solas ni eliminan términos de la pregunta.
-    respaldo_patrones: list[str] = Field(default_factory=list)
-    # La respuesta debe tener la forma de una pista: «¿Cada cuánto…?» se responde con un
-    # período («cada 90 días»); una oración sin pista no es su respuesta aunque tenga el tema.
-    exige_pista: bool = False
-    # Tipos de entidad que también cuentan como pista («monto» para «¿cuánto cuesta?»:
-    # «$ 15.000» o «USD 40» responden aunque la oración no diga «pesos»).
-    entidades_pista: list[str] = Field(default_factory=list)
-
-
-class UmbralesIntencion(_Estricto):
-    similitud: float = Field(ge=0.0, le=1.0)
-    margen: float = Field(ge=0.0, le=2.0)
-    habilitadas: list[str] | None = None
-
-
-class BordesRespuesta(_Estricto):
-    unidades_cantidad: list[str] = Field(default_factory=list)
-    prefijos_cantidad: list[str] = Field(default_factory=list)
-    referencias_cantidad: list[str] = Field(default_factory=list)
-    limites_actor: list[str] = Field(default_factory=list)
 
 
 IDIOMA_RESPALDO = "en"
@@ -128,9 +103,6 @@ class PaqueteIdioma(_Estricto):
     stopwords: list[str] = Field(default_factory=list)
     numeros: dict[str, int] = Field(default_factory=dict)
     ordinales: dict[str, int] = Field(default_factory=dict)
-    # Preguntas que piden una definición («¿qué es la P1?»): solo ellas se leen en la línea
-    # del glosario que define el término (ipsis.lenguaje.alias.es_definicion).
-    patrones_definicion: list[str] = Field(default_factory=list)
     meses: list[str] = Field(default_factory=list)
     dias_semana: dict[str, list[str]] = Field(default_factory=dict)  # ISO: 1=lunes … 7=domingo
     unidades_tiempo: dict[str, list[str]] = Field(default_factory=dict)
@@ -142,8 +114,6 @@ class PaqueteIdioma(_Estricto):
     marcadores: Marcadores = Field(default_factory=Marcadores)
     # En orden: gana la primera cuyo patrón aparece en la pregunta.
     intenciones: dict[str, Intencion] = Field(default_factory=dict)
-    respaldo_intencion: dict[str, UmbralesIntencion] = Field(default_factory=dict)
-    bordes_respuesta: BordesRespuesta = Field(default_factory=BordesRespuesta)
     # Cómo empieza una pregunta de seguimiento («y», «entonces»; ipsis.consulta.seguimiento).
     seguimiento: list[str] = Field(default_factory=list)
     # Varias preguntas en un mensaje: interrogativas y enlaces del idioma (ipsis.lenguaje.subpreguntas).
@@ -152,25 +122,11 @@ class PaqueteIdioma(_Estricto):
     # solo reemplazan una palabra de la pregunta que no está en el corpus.
     sinonimos: list[list[str]] = Field(default_factory=list)
     sinonimos_dominio: list[list[str]] = Field(default_factory=list)
-    # Palabras que nunca son término foco: verbos de apoyo («hacer», «tener») y
-    # unidades («días», «veces»). Dicen cómo se pregunta, no de qué se habla.
+    # Verbos de apoyo («hacer», «tener») y unidades («días», «veces»): dicen cómo
+    # se pregunta, no de qué se habla.
     genericas: list[str] = Field(default_factory=list)
-    # Solo la memoria de temas las ignora; conservan su peso en selección/foco.
+    # Solo la memoria de temas las ignora (ipsis.consulta.seguimiento).
     genericas_memoria: list[str] = Field(default_factory=list)
-    # Pronombres que remiten a algo ya nombrado («¿Quién lo aprueba?»): sin conversación
-    # previa y sin otro tema que verbos, la pregunta necesita aclaración
-    # Sin uso desde que se retiró el motor v1 (lo leía ipsis.lenguaje.aclaracion).
-    pronombres_anaforicos: list[str] = Field(default_factory=list)
-    # Abreviaturas de quien escribe apurado («q», «pa», «pra», «u»): marcan la pregunta como
-    # coloquial (sin uso desde que se retiró el motor v1). Siguen siendo stopwords.
-    abreviaturas_informales: list[str] = Field(default_factory=list)
-    # Enlaces de un modificador con su núcleo («gastos de electricidad») y si el modificador
-    # va antes del núcleo («electricity costs»). Sin uso desde que se retiró el motor v1.
-    preposiciones_modificador: list[str] = Field(default_factory=list)
-    modificador_antepuesto: bool = False
-    # Sufijos de sustantivos derivados que el stemmer deja («signatur», «assinatur»;
-    # ipsis.lenguaje.consultas.equivalentes): para el foco, «signature» cuenta como «sign».
-    sufijos_derivados: list[str] = Field(default_factory=list)
     conversacional: Conversacional = Field(default_factory=Conversacional)
     mensajes: Mensajes
     interfaz: dict[str, str] = Field(default_factory=dict)
@@ -195,6 +151,22 @@ def idiomas_disponibles() -> list[str]:
         for recurso in _carpeta_paquetes().iterdir()
         if recurso.name.endswith(".yaml")
     )
+
+
+# Claves que solo leía el motor v1 (ADR 0012). Un ``config/language.yaml`` anterior puede traerlas: se ignoran.
+_RETIRADAS = ("bordes_respuesta", "respaldo_intencion", "pronombres_anaforicos", "abreviaturas_informales",
+              "patrones_definicion", "preposiciones_modificador", "modificador_antepuesto", "sufijos_derivados")
+_RETIRADAS_INTENCION = ("ejemplos", "respaldo_patrones", "exige_pista", "entidades_pista", "pistas")
+
+
+def _sin_retiradas(datos: dict[str, Any]) -> dict[str, Any]:
+    salida = {clave: valor for clave, valor in datos.items() if clave not in _RETIRADAS}
+    if isinstance(salida.get("intenciones"), dict):
+        limpias = {nombre: {k: v for k, v in datos_i.items() if k not in _RETIRADAS_INTENCION}
+                   if isinstance(datos_i, dict) else datos_i for nombre, datos_i in salida["intenciones"].items()}
+        # Una intención propia que solo traía claves retiradas ya no dice nada.
+        salida["intenciones"] = {n: d for n, d in limpias.items() if d or not salida["intenciones"][n]}
+    return salida
 
 
 def _fusionar(base: dict[str, Any], cambios: dict[str, Any]) -> dict[str, Any]:
@@ -241,7 +213,7 @@ def cargar_paquete(codigo: str, proyecto: str | Path | None = None) -> PaqueteId
         ruta = Path(proyecto) / rutas.IDIOMA
         if ruta.is_file():
             propios, legado = extraer_legado(yaml.safe_load(ruta.read_text(encoding="utf-8")) or {})
-            datos = _fusionar(datos, propios)
+            datos = _fusionar(datos, _sin_retiradas(propios))
     paquete = PaqueteIdioma.model_validate({**datos, "plantillas_legado": legado})
     if proyecto is not None:
         from ipsis.configuracion.archivos import leer

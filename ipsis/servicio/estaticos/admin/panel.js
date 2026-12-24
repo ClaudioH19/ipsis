@@ -453,7 +453,6 @@
     if (u.position) $("posicion").value = u.position;
     if (u.size) $("tamano").value = u.size;
     if (u.launcher) $("lanzador").value = u.launcher;
-    if (p.citations) $("citas").value = p.citations;
     $("diseno-resultados").value = p.result_layout || "cards";
   }
 
@@ -465,7 +464,7 @@
     api("PUT", "/styles", {
       colors: { accent: $("color-acento").value },
       placement: { position: $("posicion").value, size: $("tamano").value, launcher: $("lanzador").value },
-      presentation: { citations: $("citas").value, result_layout: $("diseno-resultados").value }
+      presentation: { result_layout: $("diseno-resultados").value }
     }).then(function () { return guardado(); }, fallo);
   });
 
@@ -474,7 +473,6 @@
   var originales = {};
   var OPCIONES_ESTILO = {
     "presentation.density": ["comfortable", "compact"],
-    "presentation.citations": ["accordion", "list"],
     "presentation.text_align": ["justify", "start"],
     "presentation.result_layout": ["cards", "lines", "editorial"],
     "placement.position": ["bottom-right", "bottom-left", "top-right", "top-left", "embedded"],

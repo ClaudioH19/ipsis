@@ -12,8 +12,6 @@ import re
 
 _ACENTOS = {"'": "\u0301", "`": "\u0300", '"': "\u0308", "^": "\u0302", "~": "\u0303", "c": "\u0327"}
 _NIVELES = ("chapter", "section", "subsection", "subsubsection", "paragraph", "subparagraph")
-_FORMATO = {"textbf", "textit", "emph", "underline", "textsc", "texttt", "textrm", "textsf", "mbox", "text",
-            "uppercase", "lowercase", "mathrm_texto", "section_name"}
 _TEOREMAS = {"theorem", "lemma", "proposition", "corollary", "definition", "proof", "remark", "example", "claim",
              "note", "exercise", "problem", "solution", "conjecture", "axiom"}
 _MATEMATICAS_BLOQUE = ("equation", "align", "gather", "multline", "eqnarray", "displaymath", "flalign", "alignat")

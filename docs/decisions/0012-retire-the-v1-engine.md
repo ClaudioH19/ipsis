@@ -69,10 +69,36 @@ cannot change them unnoticed.
 - There is no tool to choose answer thresholds: v2 has none. The `ok`
   status and `exact_answer` stay declared in the API for older clients, but v2
   never produces them.
-- Language-pack fields that only the v1 modules read (`pronombres_anaforicos`,
-  `abreviaturas_informales`, `bordes_respuesta`, `respaldo_intencion`, the
-  modifier lists) are still loaded and unused. Removing them is a separate
-  change of the packs.
+- What was left behind in the first pass was removed on 2026-12-24 (see below).
 - The slow tests that needed v1 were converted to v2 and run with the real
   models. The false-`ok` baseline of the universal bank was retired: v2 never
   answers `ok`, so retrieval quality is watched through `tests/datos/banco_general`.
+
+## Second pass (2026-12-24)
+
+The first pass removed the engine and left pieces that nothing used any more.
+They are gone too:
+
+- **Language packs:** `bordes_respuesta`, `respaldo_intencion`,
+  `pronombres_anaforicos`, `abreviaturas_informales`, `patrones_definicion`,
+  the modifier lists, `sufijos_derivados`, and in each intention its examples,
+  cues and entity cues. A `config/language.yaml` that still has them loads, and
+  they are ignored.
+- **Code:** the signals of the cascade (`s_oov`, `s_foco`, `s_lex`,
+  `acuerdo`), the cues, the corpus aliases, their fields in the diagnostic and
+  the per-query language and profile context. Statistics files that still store
+  aliases are read without them, so no index is rebuilt.
+- **Widget:** the single-answer mode (bubbles, collapsible citations, status
+  label). It is always the source search. The options that only styled that
+  mode stay valid in `styles.yaml` and do nothing.
+- **Tools and data:** `comparar_motores.py` (v1 against v2) and the
+  `banco_alternativas` bank. What it measured is still in
+  [its report](../methodology/mediciones/v5-alternativas/README.md), and the bank
+  is in the git history (commit `bc58a53`).
+
+Kept on purpose: the loading of older projects, the public fields of `/ask` and
+`/config`, `consulta/seguimiento.py` with the pack fields it reads, and the
+measurements other decisions cite.
+
+Not decided yet: the tones and the synonym dictionaries
+([ADR 0007](0007-versioned-lexical-sources.md)). v2 uses only a small part of them.

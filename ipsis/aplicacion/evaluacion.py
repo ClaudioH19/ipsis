@@ -52,8 +52,6 @@ def evaluar_backend_activo(
         )
         documentos[archivo.doc_id] = documento.texto_completo
 
-    from ipsis.evaluacion.metricas import SenalesObservadas
-
     cfg_dominio = cargar_dominio()
     idioma = cfg_dominio.get("idioma")
     motor = construir_motor(cfg, cfg_dominio=cfg_dominio)
@@ -87,9 +85,6 @@ def evaluar_backend_activo(
                 metodo_confianza=(resultado.diagnostico.get("senales") or {}).get("metodo_confianza"),
                 idioma=idioma,
                 regla=resultado.diagnostico.get("regla"),
-                senales=SenalesObservadas.desde_diagnostico(resultado.diagnostico),
-                respuesta_exacta=((resultado.diagnostico.get("contrato_http") or {})
-                                  .get("respuesta_exacta") or {}).get("texto"),
             ))
         retriever = motor.retriever
         if hasattr(retriever, "indice"):

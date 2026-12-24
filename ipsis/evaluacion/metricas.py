@@ -16,12 +16,9 @@ CRITERIO_LEGADO = "tramo_o_respuesta_v1"
 
 
 class SenalesObservadas(BaseModel):
-    """Señales con que decidió la política (``diagnostico.senales_politica``).
+    """Señales con que decidía la política del motor v1 (ADR 0012).
 
-    Son los valores que usó, no recalculados: ``s_ret`` ya normalizado con el
-    piso de coseno y ``s_foco``/``s_cov`` neutros (1 y 0) si la etapa no los
-    midió. ``None`` = no aplica en ese perfil (sin reranker no hay ``s_rr``;
-    sin lector no hay ``s_qa``). ``s_lex`` viene de las señales léxicas.
+    v2 no las calcula. Se conservan solo para leer artefactos de evaluación anteriores.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -36,16 +33,6 @@ class SenalesObservadas(BaseModel):
     s_qa: float | None = None
     dominio: float | None = None
     coloquial: bool | None = None  # la pregunta está escrita de manera coloquial
-
-    @classmethod
-    def desde_diagnostico(cls, diagnostico: dict) -> "SenalesObservadas | None":
-        """``None`` si la política no llegó a decidir (p. ej. conversacional)."""
-        politica = diagnostico.get("senales_politica")
-        if not politica:
-            return None
-        lexicas = diagnostico.get("senales_lexicas") or {}
-        campos = set(cls.model_fields) - {"s_lex"}
-        return cls(**{k: politica.get(k) for k in campos}, s_lex=lexicas.get("s_lex"))
 
 
 class ObservacionEvaluacion(BaseModel):

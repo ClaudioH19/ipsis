@@ -46,7 +46,7 @@ class _Consulta:
 
 
 class MotorV2:
-    """Implementa la frontera de motor sin heredar la cascada de v1."""
+    """Recupera, ordena y publica fuentes literales (ADR 0010 y 0012)."""
 
     pipeline = "v2"
     etapas_efectivas = ("cortesia", "preparacion", "recuperacion", "contexto", "reranking", "lectura", "evidencia", "redaccion")
@@ -502,7 +502,7 @@ class MotorV2:
         vector_consulta = getattr(self.retriever, "vector_consulta", None)
         if codificador is None or vector_consulta is None:
             return
-        from ipsis.consulta.v2.linea_clave import SelectorLineaClave, tramos_de_linea
+        from ipsis.consulta.v2.linea_clave import SelectorLineaClave
 
         if self._selector_linea is None or self._selector_linea.codificador is not codificador:
             self._selector_linea = SelectorLineaClave(codificador)

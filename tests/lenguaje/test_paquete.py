@@ -17,7 +17,7 @@ def test_el_paquete_espanol_esta_completo():
     assert "enero" in paquete.meses
     assert paquete.conversacional.patrones["greeting"]
     assert paquete.mensajes.sin_seccion and paquete.mensajes.conectores["secuencia"]
-    assert paquete.interfaz["placeholder"]
+    assert paquete.interfaz["search_placeholder"]
 
 
 def test_idioma_sin_paquete_usa_el_respaldo_universal():
@@ -57,6 +57,20 @@ def test_el_proyecto_sobrescribe_solo_lo_que_declara(tmp_path: Path):
     tono = cargar_tono("es", sobrescrituras=paquete.plantillas_legado)
     assert tono.variantes("no_answer") == ["Nada por aquí."]
     assert tono.variantes("premise_not_found") == cargar_tono("es").variantes("premise_not_found")
+
+
+def test_un_language_yaml_de_v1_carga_sin_las_claves_retiradas(tmp_path: Path):
+    """ADR 0012: lo que solo leía el motor v1 se ignora; lo demás del archivo se aplica."""
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "language.yaml").write_text(
+        "pronombres_anaforicos: [lo]\nmodificador_antepuesto: true\n"
+        "respaldo_intencion:\n  modelo:\n    similitud: 0.9\n    margen: 0.0\n"
+        "intenciones:\n  inicio:\n    pistas: [apenas]\n  propia:\n    patrones: [de que color]\n    exige_pista: true\n"
+        "  solo_pistas:\n    pistas: [apenas]\n", encoding="utf-8")
+    paquete, base = cargar_paquete("es", proyecto=tmp_path), cargar_paquete("es")
+    assert paquete.intenciones["inicio"] == base.intenciones["inicio"]
+    assert paquete.intenciones["propia"].patrones == ["de que color"]
+    assert "solo_pistas" not in paquete.intenciones
 
 
 def test_init_acepta_un_idioma_sin_paquete_y_avisa_el_respaldo(tmp_path: Path, monkeypatch, capsys):
