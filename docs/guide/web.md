@@ -207,6 +207,9 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
   peek out behind it with their full name. Touching one brings it to the front. The open sheet shows the literal passage and
   its origin below. When the passage does not fit, the excerpt starts at the piece that made the search match (`excerpt_start`
   in the API), with "…" before it. With `presentation.expand_context: true` every source comes open.
+- **On desktop, the other sheets go beside it:** once there are sources, the floating panel widens to 720 px (in windows of 900 px
+  or more) and all of them stay visible next to the open one. With `size: compact` it keeps its width. Embedded, it is laid out
+  the same way when its container leaves at least about 610 px.
 - **Read around and search the document** (`document_reading: true` in `config/assistant.yaml`;
   [ADR 0015](../decisions/0015-read-around-a-source.md)): touching the origin unfolds the sheet with the whole section and the
   passage marked. "↑" and "↓" add the previous and next sections, and the box below searches words in that document, ignoring

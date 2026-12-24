@@ -1129,6 +1129,7 @@ def test_varias_preguntas_se_muestran_en_grupos_con_indice_y_sin_desborde(navega
     # Las no buscadas se ofrecen como botón.
     expect(page.locator(".rw-sin-buscar")).to_contain_text("I only searched the first 3 questions")
     expect(page.locator(".rw-sin-buscar button")).to_have_text("¿Dónde queda la sucursal?")
+    page.wait_for_timeout(700)  # la hoja elegida termina de pasar al frente
     assert page.evaluate("""() => { const r = document.querySelector('ipsis-chat').shadowRoot.querySelector('.rw-mensajes');
         return r.scrollWidth <= r.clientWidth + 1; }""")
     expect(grupos.nth(0).locator(".rw-resultado").nth(1)).to_be_visible()
@@ -1198,7 +1199,8 @@ def test_una_hoja_abierta_y_las_demas_asoman_detras(navegador, servidor_widget, 
     assert titulos.evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))") == ["true", "false", "false"]
     for i in (1, 2):
         caja = titulos.nth(i).bounding_box()
-        assert 44 <= caja["height"] <= 60                                        # poco alto y fácil de tocar
+        # Poco alto y fácil de tocar; al costado (escritorio) el nombre puede ocupar una línea más.
+        assert 44 <= caja["height"] <= (60 if ancho < 900 else 72)
     # El pasaje va antes que la procedencia, y el botón controla el cuerpo que abre.
     assert page.locator(".rw-resultado-cuerpo").first.evaluate("e => [...e.children].map(x => x.classList[0] || x.localName)") == [
         "rw-resultado-vista", "details"]

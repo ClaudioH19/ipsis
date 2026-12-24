@@ -17,9 +17,9 @@ def _publico(v):
     return v and {"section": v["seccion"], "offset_start": v["offset_inicio"]}
 
 
-def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, idioma="en"):  # noqa: F811
+def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, alto=700, idioma="en"):  # noqa: F811
     lector, pedidos = _lector()[2], []
-    page = navegador.new_page(viewport={"width": ancho, "height": 700}, reduced_motion="reduce")
+    page = navegador.new_page(viewport={"width": ancho, "height": alto}, reduced_motion="reduce")
     frase = "La defensa oral dura 45 minutos."
     a = TEXTO.index(frase)
     fuente = {"chunk_id": "u", "doc_id": "r", "doc_title": "Reglamento", "section": "Reglamento > Artículo 2. Defensa",
@@ -138,4 +138,29 @@ def test_apagada_no_pide_nada_y_abre_el_contexto(navegador, servidor_widget):  #
     page, pedidos = _abrir(navegador, servidor_widget, activa=False)
     expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
     assert pedidos == []
+    page.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("alto", [680, 900])
+def test_en_escritorio_las_otras_hojas_quedan_al_costado_y_todo_cabe(navegador, servidor_widget, alto):  # noqa: F811
+    """El panel flotante se ensancha con las fuentes: la abierta a la izquierda y las demás a su lado, sin desplazarse."""
+    page, _ = _abrir(navegador, servidor_widget, ancho=1366, alto=alto)
+    page.get_by_role("button", name="Back to the answers").click()
+    hojas = page.locator(".rw-resultado")
+    for elegida in (1, 0):
+        hojas.nth(elegida).locator(".rw-resultado-titulo").click()
+        abierta, otra = hojas.nth(elegida).bounding_box(), hojas.nth(1 - elegida).bounding_box()
+        assert otra["x"] > abierta["x"] + abierta["width"] - 30 and otra["y"] < abierta["y"] + abierta["height"]
+    assert page.locator(".rw-panel").bounding_box()["width"] == 720
+    assert page.locator(".rw-mensajes").evaluate("e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1")
+    page.close()
+
+
+@pytest.mark.browser
+def test_en_un_panel_angosto_las_otras_hojas_siguen_debajo(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, ancho=700)
+    page.get_by_role("button", name="Back to the answers").click()
+    a, b = (page.locator(".rw-resultado").nth(i).bounding_box() for i in (0, 1))
+    assert b["y"] > a["y"] + a["height"] - 40
     page.close()

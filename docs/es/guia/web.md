@@ -218,6 +218,9 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
   otras asoman detrás con su nombre completo. Tocar una la trae al frente. La hoja abierta muestra el pasaje literal y
   debajo su procedencia. Si el pasaje no cabe, el extracto empieza en el trozo que hizo coincidir la búsqueda
   (`excerpt_start` en la API), con «…» delante. Con `presentation.expand_context: true` todas llegan abiertas.
+- **En escritorio, las otras hojas van al costado:** con fuentes a la vista, el panel flotante se ensancha a 720 px (en ventanas
+  de 900 px o más) y todas quedan visibles junto a la abierta. Con `size: compact` conserva su ancho. Incrustado, se ordena
+  igual si su contenedor deja al menos unos 610 px.
 - **Leer alrededor y buscar en el documento** (`document_reading: true` en `config/assistant.yaml`;
   [ADR 0015](../../decisions/0015-read-around-a-source.md)): tocar la procedencia despliega la hoja con la sección completa y
   el pasaje marcado. «↑» y «↓» suman la sección anterior y la siguiente, y el campo de abajo busca palabras en ese

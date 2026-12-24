@@ -61,7 +61,7 @@ a minor change may break compatibility and is marked as such.
   with a short phrase, one source is open and the others peek out behind it; touching one brings it to the front. The first
   is marked "Closest". The case shortcuts, numbers, skeleton cards, message bubbles and the "Show more results" button are
   gone; "None of these is mine" asks for the next page and keeps the earlier sources in one sheet. Folio flies off as a paper
-  plane while it searches and turns when you change sheets (new avatar event `source_opened`). Sources and their order do not
+  plane while it searches (on desktop the panel then widens to 720 px, with the other sheets beside the open one) and turns when you change sheets (new avatar event `source_opened`). Sources and their order do not
   change. New projects get a paper palette; an existing `config/styles.yaml` keeps its own colors.
 - The assistant-messages banks lose `opened_source`, and the included phrases are at most 70 characters.
 - **Upgrading needs no action.** A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index

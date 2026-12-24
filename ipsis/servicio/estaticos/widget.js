@@ -392,6 +392,9 @@
     "  border-radius:var(--rw-radio-panel);box-shadow:var(--rw-sombra-panel);display:flex;",
     "  flex-direction:column;overflow:hidden;border:1px solid var(--rw-borde);",
     "  animation:rw-entrar var(--rw-dur-panel) var(--rw-curva);}",
+    // Con fuentes a la vista, el panel flotante de escritorio se ensancha. «compact» lo pidió pequeño: se queda así.
+    "@media (min-width:900px) and (min-height:481px){.rw-raiz:not([data-tamano='compacto']):not([data-posicion='incrustado']) .rw-panel[data-ancho]{",
+    "  width:max(var(--rw-ancho-panel),720px);}}",
     ".rw-raiz[data-posicion$='derecha'] .rw-panel{right:var(--rw-margen-x);}",
     ".rw-raiz[data-posicion$='izquierda'] .rw-panel{left:var(--rw-margen-x);}",
     ".rw-raiz[data-posicion^='abajo'] .rw-panel{bottom:calc(var(--rw-margen-y) + var(--rw-tamano-boton) + 16px);",
@@ -479,7 +482,7 @@
     ".rw-cerrar svg{width:17px;height:17px;}",
     ".rw-cerrar:hover,.rw-cerrar:focus-visible{background:var(--rw-fondo);color:var(--rw-texto);}",
 
-    ".rw-mensajes{flex:1 1 auto;overflow-y:auto;padding:var(--rw-relleno);display:flex;",
+    ".rw-mensajes{flex:1 1 auto;overflow:hidden auto;padding:var(--rw-relleno);display:flex;",
     "  flex-direction:column;gap:var(--rw-separacion);background:var(--rw-fondo);",
     "  min-height:0;scrollbar-gutter:stable;}",
     ".rw-mensajes,.rw-tabla-scroll,.rw-faq-lista{scrollbar-width:thin;",
@@ -552,6 +555,15 @@
     ".rw-anteriores{width:88%;min-height:60px;margin:-14px auto 0;padding-top:16px;border-radius:0 0 var(--rw-radio-resultado) var(--rw-radio-resultado);",
     "  background:var(--rw-hoja-atras);filter:drop-shadow(0 5px 9px rgba(30,40,70,.14));color:var(--rw-texto);}",
     ".rw-busqueda-ayuda{margin:12px 4px;font-size:var(--rw-tamano-mensaje);color:var(--rw-texto-suave);text-align:center;}",
+    // Con ancho de sobra (escritorio), las demás hojas asoman por el costado de la abierta: todas a la vista sin desplazarse.
+    ".rw-mensajes{container-type:inline-size;}",
+    "@container (min-width:580px){.rw-pila{position:relative;}[data-fase='fuentes'] .rw-voz-avatar{width:calc(var(--rw-avatar-tamano,56px)*1.2);height:calc(var(--rw-avatar-tamano,56px)*1.2);}",
+    "  .rw-resultados:has(>:not([data-abierta]):not([hidden])):not(:has(>[data-abierta]~[data-abierta]:not([hidden]))){display:grid;gap:0;",
+    "    grid-template:repeat(var(--rw-n),auto) minmax(calc(var(--rw-a)*60px),1fr)/minmax(0,1fr) 34%;min-height:250px;}",
+    "  .rw-resultados:has(>:not([data-abierta]):not([hidden]))+.rw-busqueda-acciones{position:absolute;bottom:0;inset-inline-end:0;width:calc(34% - 14px);}",
+    "  .rw-resultado[data-abierta]{grid-area:1/1/-1/2;padding-bottom:14px;}.rw-resultado:not([data-abierta]) .rw-resultado-titulo{padding-inline-end:40px;}",
+    "  .rw-resultado:not([data-abierta]) .rw-resultado-cercana{display:block;}.rw-resultado:not([data-abierta]) .rw-resultado-cercana::before{content:none;}",
+    "  .rw-panel .rw-resultado:not([data-abierta]){grid-area:var(--rw-p)/2;align-self:start;margin:14px 0 0 -14px;padding:4px 0 4px 32px;}}",
     // Diseños «lines» y «editorial»: hojas planas, sin doblez ni sombra.
     ".rw-panel:not([data-diseno='cards']) .rw-resultado{background:none;filter:none;border-radius:0;border-bottom:1px solid var(--rw-borde-resultado);",
     "  margin-inline:0;padding-inline:2px;}",
@@ -559,7 +571,7 @@
     ".rw-panel:not([data-diseno='cards']) .rw-resultado::before{display:none;}",
     ".rw-panel[data-diseno='editorial'] .rw-resultado[data-abierta]{border-inline-start:3px solid var(--rw-acento);padding-inline-start:16px;}",
     ".rw-panel[data-preset='contrast']{--rw-hoja-mezcla:var(--rw-hoja);}",
-    ".rw-panel[data-preset='contrast'] .rw-resultado{background:var(--rw-hoja);border:2px solid var(--rw-texto);padding-inline:14px;}",
+    ".rw-panel[data-preset='contrast'] .rw-resultado{background:var(--rw-hoja);border:2px solid var(--rw-texto);}",
     ".rw-panel[data-preset='contrast'] :is(.rw-resultado summary,.rw-seguir){text-decoration:underline;color:var(--rw-texto);}",
     ".rw-panel[data-preset='contrast'] .rw-busqueda :focus-visible,",
     ".rw-panel[data-preset='contrast'] .rw-form input:focus{outline:2px solid var(--rw-texto);outline-offset:3px;}",
@@ -707,7 +719,7 @@
     ".rw-voz-avatar{flex:none;width:calc(var(--rw-avatar-tamano,56px) * 1.5);height:calc(var(--rw-avatar-tamano,56px) * 1.5);}",
     ".rw-voz-texto{flex:1;min-width:0;margin:0;font:650 19px/1.28 var(--rw-fuente-titulo);letter-spacing:-.01em;overflow-wrap:anywhere;}",
     ".rw-voz-texto[data-larga]{font-size:calc(var(--rw-tamano-mensaje) + 1.5px);font-weight:500;line-height:1.45;}",
-    "[data-fase='inicio'] .rw-voz{flex-direction:column;gap:22px;padding:min(9vh,64px) 10px 22px;text-align:center;}",
+    "[data-fase='inicio'] .rw-voz{flex-direction:column;gap:22px;padding:min(4.5vh,64px) 10px 22px;text-align:center;}",
     "[data-fase='inicio'] .rw-voz-avatar{width:calc(var(--rw-avatar-tamano,56px) * 2.5);height:calc(var(--rw-avatar-tamano,56px) * 2.5);}",
     "[data-fase='inicio'] .rw-voz-texto{flex:none;max-width:100%;}",
     // El título es solo para lectores de pantalla; el menú de ayuda vive en el encabezado como un «?».
@@ -1292,7 +1304,17 @@
 
   // Al inicio y mientras se busca, el asistente va al centro y en grande; con fuentes a la vista, arriba y junto a su frase.
   function ponerFase(fase) {
-    if (panel.dataset.fase !== fase) mover([lugarAvatarVoz, textoVoz], function () { panel.dataset.fase = fase; });
+    if (panel.dataset.fase === fase) return;
+    var antes = panel.getBoundingClientRect();
+    mover([lugarAvatarVoz, textoVoz], function () {
+      panel.dataset.fase = fase;
+      if (fase === "fuentes") panel.dataset.ancho = "";   // y así se queda: no se encoge en cada búsqueda
+    });
+    var ahora = panel.getBoundingClientRect();
+    if (antes.width && ahora.width > antes.width + 1 && animacionesVoz && !sinMovimiento() && panel.animate) {
+      panel.animate([{ clipPath: "inset(0 " + (ahora.right - antes.right) + "px 0 " + (antes.left - ahora.left) + "px round 16px)" },
+                     { clipPath: "inset(-60px -60px -60px -60px round 16px)" }], { duration: 450, easing: "cubic-bezier(.3,.9,.3,1)" });
+    }
   }
 
   // Lo que hay bajo el asistente: la bienvenida o las fuentes.
@@ -1621,6 +1643,7 @@
       hoja.querySelector(".rw-resultado-titulo").setAttribute("aria-expanded", String(si));
       hoja.querySelector(".rw-resultado-cuerpo").hidden = !si;
     });
+    item.parentNode.style.setProperty("--rw-n", detras || 1);
   }
 
   function hojasVisibles(lista) {
@@ -1672,6 +1695,7 @@
       nota.textContent = texto(!hojas.length ? "multi_group_empty" : vista.indice ? "multi_group_exhausted" : "search_exhausted");
       vista.acciones.appendChild(nota);
     }
+    vista.lista.style.setProperty("--rw-a", vista.acciones.children.length);
     if (enfocar && hojas.length) hojas[0].querySelector("button").focus({ preventScroll: true });
   }
 
@@ -1931,11 +1955,13 @@
 
   // Pila vacía de una pregunta: sus fuentes, sus páginas y su propia continuación.
   function crearVista(seccion, pregunta, forma, indice) {
-    var lista = document.createElement("ol"), acciones = document.createElement("div");
+    var lista = document.createElement("ol"), acciones = document.createElement("div"), pila = document.createElement("div");
+    pila.className = "rw-pila";
     lista.className = "rw-resultados";
     lista.dataset.forma = forma || "neutral";
     acciones.className = "rw-busqueda-acciones";
-    seccion.append(lista, acciones);
+    pila.append(lista, acciones);
+    seccion.append(pila);
     return { seccion: seccion, lista: lista, acciones: acciones, pregunta: pregunta, forma: forma, indice: indice,
              vistos: new Set(), pagina: 0, paginas: 0 };
   }
