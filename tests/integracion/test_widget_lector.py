@@ -1,0 +1,141 @@
+"""La hoja se despliega para leer alrededor del pasaje y buscar en su documento (ADR 0015)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect
+
+from ipsis.aplicacion.proyecto import interfaz_del_idioma
+from tests.indice.test_lectura_documento import TEXTO, _lector
+from tests.integracion.test_widget_browser import navegador, servidor_widget  # noqa: F401
+
+READER = Path(__file__).resolve().parents[2] / "ipsis/servicio/estaticos/reader.js"
+
+
+def _publico(v):
+    return v and {"section": v["seccion"], "offset_start": v["offset_inicio"]}
+
+
+def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, idioma="en"):  # noqa: F811
+    lector, pedidos = _lector()[2], []
+    page = navegador.new_page(viewport={"width": ancho, "height": 700}, reduced_motion="reduce")
+    frase = "La defensa oral dura 45 minutos."
+    a = TEXTO.index(frase)
+    fuente = {"chunk_id": "u", "doc_id": "r", "doc_title": "Reglamento", "section": "Reglamento > Artículo 2. Defensa",
+              "version": "1", "rank": 1, "offset_start": a, "offset_end": a + len(frase), "text": frase,
+              "match_start": a, "match_end": a + len(frase)}
+    otra = {**fuente, "chunk_id": "v", "rank": 2, "section": "Reglamento > Artículo 3. Notas"}
+    page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources",
+               "document_reading": activa, "interface": interfaz_del_idioma(idioma)}))
+    page.route("**/ask", lambda r: r.fulfill(json={"status": "related", "response_mode": "ranked_sources", "fragments": [fuente, otra]}))
+    page.route("**/reader.js", lambda r: (pedidos.append("modulo"), r.fulfill(body=READER.read_text(encoding="utf-8"),
+                                                                              content_type="text/javascript")))
+
+    def leer(r):
+        cuerpo = r.request.post_data_json
+        pedidos.append(cuerpo)
+        if falla:
+            r.fulfill(status=404, json={})
+            return
+        t = lector.leer(cuerpo["doc_id"], cuerpo["version"], cuerpo["offset"])
+        r.fulfill(json={**_publico(t), "offset_end": t["offset_fin"], "text": t["texto"], "source_blocks": [],
+                        "previous": _publico(t["anterior"]), "next": _publico(t["siguiente"])})
+
+    def buscar(r):
+        cuerpo = r.request.post_data_json
+        h = lector.buscar(cuerpo["doc_id"], cuerpo["version"], cuerpo["query"])
+        r.fulfill(json={"terms": h["terminos"], "total": h["total"], "matches": [
+            {"offset_start": m["offset_inicio"], "offset_end": m["offset_fin"]} for m in h["lugares"]]})
+
+    page.route("**/document/read", leer)
+    page.route("**/document/find", buscar)
+    page.goto(base)
+    page.locator(".rw-boton").click()
+    page.locator("#rw-input").fill("defensa")
+    page.locator(".rw-enviar").click()
+    expect(page.locator(".rw-resultado")).to_have_count(2)
+    assert pedidos == []                                                         # nada se pide hasta abrir
+    page.locator(".rw-resultado summary").first.click()
+    return page, pedidos
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("ancho", [390, 1280])
+def test_la_hoja_se_despliega_con_el_pasaje_marcado_y_suma_las_vecinas(navegador, servidor_widget, ancho):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, ancho=ancho)
+    lector = page.get_by_role("region", name="Reglamento")
+    expect(lector).to_be_visible()
+    expect(page.locator(".rw-lector mark")).to_have_text("La defensa oral dura 45 minutos.")
+    expect(page.locator(".rw-lector-donde strong")).to_have_text("Artículo 2. Defensa")
+    expect(page.locator(".rw-resultado").first).to_be_hidden()
+    expect(page.get_by_role("button", name="Back to the answers")).to_be_focused()
+    page.get_by_role("button", name="Previous: Artículo 1. Inscripción").click()
+    page.get_by_role("button", name="Next: Artículo 3. Notas").click()
+    secciones = page.locator(".rw-lector-seccion")
+    expect(secciones).to_have_count(3)
+    # Todo el documento, literal y en orden (los blancos entre párrafos los pone el diseño).
+    assert "".join("".join(secciones.all_text_contents()).split()) == "".join(TEXTO.split())
+    expect(page.get_by_role("button", name="Start of the document")).to_be_disabled()
+    expect(page.get_by_role("button", name="End of the document")).to_be_disabled()
+    assert page.locator(".rw-mensajes").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    page.close()
+
+
+@pytest.mark.browser
+def test_el_campo_busca_en_el_documento_y_recorre_las_apariciones(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget)
+    entrada = page.locator("#rw-input")
+    expect(entrada).to_have_attribute("placeholder", "Search this document")
+    entrada.fill("nota minima")
+    entrada.press("Enter")
+    aviso = page.locator(".rw-lector-aviso")
+    expect(aviso).to_have_text("“nota minima”: 1 of 1")
+    expect(page.locator(".rw-lector-hallado")).to_have_text("nota mínima")       # sin tildes, pero marca el texto real
+    expect(page.locator(".rw-lector-donde strong")).not_to_be_empty()
+    entrada.fill("defensa oral")
+    for esperado, texto in (("1 of 2", "defensa oral"), ("2 of 2", "DEFENSA ORAL"), ("1 of 2", "defensa oral")):
+        entrada.press("Enter")
+        expect(aviso).to_have_text("“defensa oral”: " + esperado)
+        assert "".join(page.locator(".rw-lector-hallado").all_text_contents()) == texto
+    entrada.fill("beca")
+    entrada.press("Enter")
+    expect(aviso).to_have_text("“beca” does not appear in this document.")
+    expect(page.locator(".rw-lector-hallado")).to_have_count(0)
+    page.close()
+
+
+@pytest.mark.browser
+def test_volver_o_escape_dejan_las_respuestas_como_estaban(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, idioma="es")
+    expect(page.locator(".rw-lector")).to_be_visible()
+    page.keyboard.press("Escape")                                                # cierra la lectura, no el widget
+    expect(page.locator(".rw-lector")).to_have_count(0)
+    expect(page.get_by_role("dialog")).to_be_visible()
+    procedencia = page.locator(".rw-resultado summary").first
+    expect(procedencia).to_be_focused()
+    expect(page.locator("#rw-input")).to_have_attribute("placeholder", "Haz otra pregunta")
+    page.keyboard.press("Enter")
+    page.get_by_role("button", name="Volver a las respuestas").click()
+    expect(page.locator(".rw-resultado-vista").first).to_be_visible()
+    # Con la lectura cerrada, el campo vuelve a preguntar a todos los documentos.
+    page.locator("#rw-input").fill("plazo")
+    page.locator(".rw-enviar").click()
+    expect(page.locator(".rw-voz-pregunta")).to_have_text("plazo")
+    page.close()
+
+
+@pytest.mark.browser
+def test_si_no_se_puede_leer_se_abre_el_contexto_de_la_fuente(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, falla=True)
+    expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
+    expect(page.locator(".rw-lector")).to_have_count(0)
+    page.close()
+
+
+@pytest.mark.browser
+def test_apagada_no_pide_nada_y_abre_el_contexto(navegador, servidor_widget):  # noqa: F811
+    page, pedidos = _abrir(navegador, servidor_widget, activa=False)
+    expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
+    assert pedidos == []
+    page.close()

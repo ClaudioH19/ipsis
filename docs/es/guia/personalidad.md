@@ -201,6 +201,7 @@ reducido; no alteran el estado del chat ni producen mensajes.
 | `sleepy` | sin actividad durante `avatar.idle_minutes` minutos | persistente |
 | `greeting` · `farewell` | cada apertura · al cerrar | transitorio |
 | `sent` | al enviar la pregunta | transitorio |
+| `source_opened` | se abre otra fuente o su documento | transitorio |
 | `answer_ok` · `answer_related` · `no_answer` · `conversational` | según el estado de la respuesta | transitorio |
 | `error` | falla de red o del servicio | transitorio |
 | `wake_up` | primera actividad tras `sleepy` | transitorio |

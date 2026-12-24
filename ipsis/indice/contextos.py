@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from ipsis.configuracion import rutas
+from ipsis.indice.lectura_documento import LectorDeDocumentos
 from ipsis.nucleo.documentos import DocumentoPreparado
 from ipsis.nucleo.esquemas import ChunkRecord
 
@@ -77,6 +78,8 @@ class RecuperadorConContextos:
             unidades.sort(key=lambda p: (p.offset_inicio, p.offset_fin, p.chunk_id))
         for doc_id, doc in self.documentos.items():
             self._unidades.setdefault(doc_id, list(getattr(doc, "bloques", [])))
+
+        self.lector_documentos = LectorDeDocumentos(self.documentos, self._unidades)
 
     def __getattr__(self, nombre):
         return getattr(self.recuperador, nombre)

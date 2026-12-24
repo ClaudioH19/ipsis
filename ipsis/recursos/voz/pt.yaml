@@ -1,6 +1,5 @@
 interface:
   voice_menu: Ajuda
-  voice_show_less: Recolher
   faq_title: Perguntas frequentes
   faq_topic: Tema
   faq_all: Todos os temas
@@ -13,22 +12,17 @@ interface:
   voice_label: Orientação do ipsis
   voice_help: Como pesquisar
   voice_options: O que posso fazer
-  voice_show_all: Mostrar mensagem completa
   voice_results: Abra uma fonte para conferir seu contexto.
   voice_continuation: Confira as fontes adicionadas recentemente.
   voice_no_results: Tente outras palavras-chave ou confira as informações carregadas.
 messages:
   welcome:
-    - Olá. Escreva uma pergunta e confira as fontes ordenadas por relevância.
-    - Bem-vindo. Você pode pesquisar por pergunta, nome, código ou palavras-chave.
-    - De qual informação você precisa? Comece com uma pergunta.
-    - Busque o que precisa. Abra os resultados para ler o contexto.
-    - Olá. Ajudo a encontrar trechos para que você possa verificar as informações.
-    - Comece com o que procura. Reformule a consulta se precisar de outras opções.
-    - Bem-vindo. Aqui você encontra fontes com referências e contexto para conferir.
-    - Procura um valor ou uma explicação? Escreva o tema e o que precisa saber.
-    - Olá. Tente uma pergunta específica ou o identificador de um produto.
-    - Aqui você encontra informações para consultar. Escreva o que procura e confira as fontes.
+    - "O que você precisa saber?"
+    - "O que você quer encontrar?"
+    - "O que você procura nos documentos?"
+    - "Em que posso ajudar a procurar?"
+    - "Qual dado falta para você?"
+    - "Pergunte sobre os seus documentos."
   greeting:
     - Olá, como posso ajudar hoje?
     - Bom dia. Você pode começar com uma pergunta ou palavras-chave.
@@ -80,78 +74,59 @@ messages:
     - Se faltarem opções, tente um termo mais geral e leia o contexto.
     - Abra cada resultado para ler o trecho completo e conferir sua relação com a pergunta.
     - Mude as palavras-chave se os primeiros resultados não forem úteis.
-    - Use Mostrar mais resultados quando disponível para conferir outras opções da mesma lista.
+    - Use Nenhuma é a minha quando disponível para ver outras fontes.
     - Em uma tabela, leia os cabeçalhos junto à linha que contém o dado.
     - Acrescente o nome do manual, produto ou tema se a consulta for muito ampla.
     - Confira a referência e a versão do documento antes de usar um dado.
   searching:
-    - Buscando a informação de que você precisa…
-    - Conferindo opções para esta consulta…
-    - Recuperando trechos relacionados…
-    - Consultando o índice do projeto…
-    - Ordenando os resultados da pesquisa…
-    - Pesquisando o tema que você indicou…
-    - Preparando as fontes para consulta…
-    - Localizando possíveis correspondências…
-    - Pesquisando nas fontes carregadas…
-    - Recuperando opções com seu contexto…
+    - "Vou procurar."
+    - "Vou olhar nos documentos."
+    - "Já volto com o que encontrar."
+    - "Deixe-me procurar."
+    - "Saio para procurar."
+    - "Confiro os documentos."
   results:
-    - "{count} para conferir. Abra cada fonte para verificar se responde à pergunta."
-    - "{count}. As fontes estão ordenadas por relevância e a primeira também precisa ser verificada."
-    - "Você já pode ler {count}. O contexto ajuda a distinguir dados semelhantes."
-    - "{count}. Abra o trecho que interessa e confira seu documento de origem."
-    - Compare as opções antes de escolher qual informação utilizar.
-    - Estas são possíveis fontes. Reformule a consulta para procurar outras opções.
-    - Se o dado estiver em uma tabela, confira também os cabeçalhos das colunas.
-    - Os resultados preservam o texto da fonte. Leia o contexto da correspondência.
-    - Continue lendo as fontes ou escreva uma consulta mais específica.
-    - Confira o documento e sua versão ao verificar a informação encontrada.
+    - "Esta é a fonte mais próxima."
+    - "Isto é o mais próximo que encontrei."
+    - "Comece pela fonte mais próxima."
+    - "Veja esta primeiro e confira as demais."
+    - "A mais próxima vai na frente."
+    - "Encontrei isto. Veja se é o que você procura."
   results_variants:
-    - "{count}. Depende do seu caso: as primeiras fontes são variantes da mesma coisa, confira qual corresponde ao seu."
-    - "{count}. Há variantes deste tema; abra cada uma e confira qual se aplica à sua situação."
-    - Depende do seu caso. Estas fontes tratam do mesmo assunto com diferenças; compare o contexto de cada uma.
-    - "{count}. As primeiras opções se parecem, mas mudam conforme o caso. Confira qual é o seu."
-    - Várias fontes falam do mesmo assunto com nuances diferentes. Abra as que interessam e compare-as.
-    - "{count}. O que você procura pode variar conforme o caso; veja o título e o contexto de cada fonte."
+    - "Muda conforme o seu caso. Qual é o seu?"
+    - "Depende do seu caso. Qual é?"
+    - "Há mais de um caso. Qual é o seu?"
+    - "A resposta muda conforme o caso. Qual é o seu?"
+    - "Há vários casos parecidos. Qual é o seu?"
+    - "Escolha o seu caso para ver o trecho."
   results_documents:
-    - "{count}. Encontrei isto em {n_docs} documentos diferentes; abra cada um para ver qual se aplica."
-    - "{count}, distribuídos em {n_docs} documentos. Confira de qual você precisa da informação."
-    - Há fontes em {n_docs} documentos. Veja o documento de origem de cada uma antes de escolher.
-    - "{count}. Este tema aparece em {n_docs} documentos; confira qual é o que você usa."
-    - Encontrei em mais de um documento. Compare os títulos e as versões para saber qual se aplica.
-    - "{count}. As primeiras fontes vêm de {n_docs} documentos diferentes; abra a que ajudar."
+    - "Aparece em {n_docs} documentos. Qual é o seu?"
+    - "Encontrei em {n_docs} documentos."
+    - "Há fontes em {n_docs} documentos. Qual você usa?"
+    - "Está em {n_docs} documentos diferentes."
+    - "{n_docs} documentos falam disso. Qual você usa?"
+    - "Escolha entre {n_docs} documentos."
   results_multi:
-    - "{questions}, {count}. Cada uma tem a sua seção; abra as fontes de que precisar."
-    - "Busquei {questions} separadamente: {count} no total. Revise as fontes de cada uma."
-    - "{count}, distribuídos entre {questions}. Use o índice acima para ir de uma a outra."
-    - "Separei a sua mensagem em {questions}. Cada grupo mostra as suas próprias fontes para revisar."
-    - "{questions} e {count} no total. Compare o contexto de cada fonte antes de decidir."
-    - "Cada pergunta tem as suas fontes. {count} no total; o índice leva você a cada uma."
+    - "São {questions}. Procurei cada uma separadamente."
+    - "Procurei as suas {questions} separadamente."
+    - "Separei a sua mensagem em {questions}."
+    - "Entendi {questions}. Cada uma tem as suas fontes."
+    - "São {questions}, cada uma com as suas fontes."
+    - "Encontrei fontes para {questions} em separado."
   continuation:
-    - "Agora há {count} na lista. Compare as novas opções com as anteriores."
-    - "A pesquisa continua: {count} até agora. Abra as novas opções para ler o contexto."
-    - A pesquisa continua. Abra as novas opções para ler o contexto.
-    - Confira os resultados adicionados; as opções anteriores continuam na lista.
-    - Compare estes trechos com as primeiras fontes mostradas.
-    - Há mais opções para a mesma consulta. Confira qual delas é útil.
-    - Adicionamos outros resultados sem repetir os já mostrados.
-    - Continue conferindo as fontes ou mude a consulta para tentar outra abordagem.
-    - As novas opções aparecem depois dos resultados anteriores.
-    - Confira estes trechos adicionais com suas referências.
+    - "Aqui há outras fontes."
+    - "Encontrei estas outras."
+    - "Há mais fontes para conferir."
+    - "Trouxe outras fontes."
+    - "Veja também estas."
+    - "Aqui vão outras."
   results_retry:
-    - "Então talvez você procurasse uma destas. Agora há {count} na lista."
-    - "Então talvez você procurasse outra coisa: acrescentei mais opções, {count} no total."
-    - "Então talvez você procurasse uma das novas opções, agora {count}. Abra a que mais se parece com o seu caso."
-    - "Então talvez você procurasse esta outra. Há {count} e as anteriores continuam na lista."
-    - "Vamos continuar procurando: acrescentei mais fontes, {count} no total. Veja se alguma é a que você precisa."
-    - "Então talvez você procurasse algo diferente. Deixo mais fontes, {count} no total."
-  opened_source:
-    - "Isto é de {doc}{scope_suffix}. Veja se é o que você procura."
-    - "Você abriu uma fonte de {doc}{scope_suffix}. Não é necessariamente a resposta; compare-a com as outras."
-    - "Esta fonte é de {doc}{scope_suffix}. Compare o contexto dela com as outras opções."
-    - "Você está lendo {doc}{scope_suffix}. Confira se corresponde ao seu caso."
-    - "Isto vem de {doc}{scope_suffix}. Se não for o que você queria, tente outra fonte."
-    - "Fonte de {doc}{scope_suffix}. Leia o contexto antes de usar a informação."
+    - "Talvez seja uma destas."
+    - "Então talvez você procurasse uma destas."
+    - "Tente com estas outras."
+    - "Vamos continuar. Veja estas."
+    - "Será alguma destas?"
+    - "Trouxe outras. A sua está aqui?"
   no_results:
     - Não há fontes para mostrar nesta pesquisa. Tente outras palavras-chave.
     - Nenhuma opção foi recuperada. Confira o nome ou código que escreveu.
@@ -168,7 +143,7 @@ messages:
   - Trabalho com as fontes carregadas aqui, como documentos e tabelas. Cada resultado mostra de onde vem.
   - Apresento trechos das fontes junto com o contexto para facilitar a leitura.
   - As mensagens de boas-vindas e ajuda são textos da interface, separados do conteúdo das fontes.
-  - Selecione o título para abrir o contexto. O caminho das seções mostra onde o trecho aparece.
+  - Abaixo de cada trecho está a sua origem; selecione-a para ler o contexto.
   - Você pode cumprimentar, agradecer ou se despedir; também posso ajudar a começar.
   limits:
   - Minhas informações vêm das fontes carregadas aqui.

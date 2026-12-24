@@ -62,6 +62,10 @@ Presentation is the point of the feature, so it is decided here and not left to 
   bank, by language), and never says that a source answers: it describes the page (ADR 0001).
 - A single question does not get a group, an index or a heading: its page is untouched.
 
+**Update (2026-12-24).** With the sheets of [ADR 0010](0010-presentation-by-result-shape.md), the sources of a group keep
+their order but no longer show a number or a count, the index appears from three questions on, "Show more results" is now
+"None of these is mine", and the assistant waiting in the center replaces the skeleton.
+
 ## Cost in the widget
 
 The widget budget moved from 41 to 44 KB gzip (it weighed 41.5 KB before and now weighs about 43.5 KB, with roughly 450

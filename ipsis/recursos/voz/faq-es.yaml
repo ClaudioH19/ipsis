@@ -50,7 +50,7 @@ questions:
   question: ¿Cómo reformulo una búsqueda?
   answer: Cambia las palabras, añade un nombre concreto o divide la consulta y envíala de nuevo.
 - topic: Buscar información
-  question: ¿Para qué sirve Mostrar más resultados?
+  question: ¿Para qué sirve Ninguna es la mía?
   answer: Añade otras fuentes del conjunto recuperado para la misma consulta, conservando las que ya ves.
 - topic: Buscar información
   question: ¿Qué pasa cuando envío otra consulta?
@@ -84,7 +84,7 @@ questions:
   answer: El extracto permite revisar la coincidencia rápidamente; el contexto muestra una ventana literal más amplia.
 - topic: Leer fuentes
   question: ¿Cómo abro el contexto de una fuente?
-  answer: Selecciona su título o el control Leer contexto completo; puedes cerrarlo con el mismo control.
+  answer: Selecciona la línea azul bajo el pasaje, la que dice de qué documento viene.
 - topic: Leer fuentes
   question: ¿Qué significa contexto recortado?
   answer: La ventana mostrada llegó al límite de tamaño; no representa todo el contenido del documento.

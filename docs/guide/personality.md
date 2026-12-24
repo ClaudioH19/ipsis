@@ -196,6 +196,7 @@ change the chat state or generate messages.
 | `sleepy` | no activity for `avatar.idle_minutes` minutes | persistent |
 | `greeting` · `farewell` | every opening · on closing | transient |
 | `sent` | when the question is sent | transient |
+| `source_opened` | another source, or its document, is opened | transient |
 | `answer_ok` · `answer_related` · `no_answer` · `conversational` | depending on the answer status | transient |
 | `error` | network or service failure | transient |
 | `wake_up` | first activity after `sleepy` | transient |

@@ -1,6 +1,5 @@
 interface:
   voice_menu: Help
-  voice_show_less: Show less
   faq_title: Frequently asked questions
   faq_topic: Topic
   faq_all: All topics
@@ -13,22 +12,17 @@ interface:
   voice_label: Guidance from ipsis
   voice_help: Search tips
   voice_options: What I can do
-  voice_show_all: Show full message
   voice_results: Open a source to check its context.
   voice_continuation: Review the newly added sources.
   voice_no_results: Try different keywords or check the loaded information.
 messages:
   welcome:
-    - Hello. Enter a question and review sources ranked by relevance.
-    - Welcome. You can search with a question, name, code or keywords.
-    - What information do you need? Start with a question.
-    - Search for what you need. Open results to read their context.
-    - Hello. I can help you find passages so you can check the information.
-    - Start with what you need. Rephrase the query if you want different options.
-    - Welcome. Find sources here with their origin and context.
-    - Looking for a value or an explanation? Enter the topic and what you need to know.
-    - Hello. Try a specific question or a product identifier.
-    - Here you will find information to look up. Type what you need and review the sources.
+    - "What do you need to know?"
+    - "What would you like to find?"
+    - "What are you looking for in the documents?"
+    - "What can I help you find?"
+    - "Which detail are you missing?"
+    - "Ask me about your documents."
   greeting:
     - Hello, how can I help you today?
     - Good morning. You can start with a question or keywords.
@@ -80,78 +74,59 @@ messages:
     - If options are missing, try a broader term and read the context.
     - Open each result to read the full passage and check its connection to your question.
     - Change the keywords if the first results are not useful.
-    - Use Show more results when available to review more options from the same ranking.
+    - Use None of these is mine to review more options from the same ranking.
     - For a table, read the headers along with the row containing the value.
     - Add the manual, product or topic name if your query is too broad.
     - Check the document reference and version before using a value.
   searching:
-    - Looking for the information you need…
-    - Reviewing options for this query…
-    - Retrieving related passages…
-    - Looking up the project index…
-    - Ranking the search results…
-    - Searching for the topic you entered…
-    - Preparing sources for review…
-    - Locating possible matches…
-    - Searching the loaded corpus…
-    - Retrieving options with their context…
+    - "Let me look for it."
+    - "I'll check the documents."
+    - "Back in a moment with what I find."
+    - "Let me find it."
+    - "Off to look for it."
+    - "Checking the documents."
   results:
-    - "{count} to review. Open each source to check whether it answers your question."
-    - "{count}, ranked by relevance. The first option still needs verification."
-    - "You can now read {count}. Context helps distinguish similar values."
-    - "{count}. Open the passage you need and check its source document."
-    - Compare the options before choosing which information to use.
-    - These are possible sources. Rephrase the query to look for different options.
-    - If the value is in a table, check the column headers too.
-    - Results preserve the source text. Review the context around the match.
-    - Keep reading the sources or enter a more specific query.
-    - Check the document and its version when verifying the information you found.
+    - "This is the closest source."
+    - "This is the closest I found."
+    - "Start with the closest source."
+    - "See this one first, then check the others."
+    - "The closest one is in front."
+    - "I found this. Check whether it is what you need."
   results_variants:
-    - "{count}. It depends on your case: the first sources are variants of the same thing, so check which one fits yours."
-    - "{count}. There are variants of this topic; open each one and check which applies to your situation."
-    - It depends on your case. These sources cover the same thing with differences; compare the context of each.
-    - "{count}. The first options look alike but change by case. Check which one is yours."
-    - Several sources cover the same thing with different nuances. Open the ones you need and compare them.
-    - "{count}. What you are looking for may vary by case; look at each source's heading and context."
+    - "It depends on your case. Which one is yours?"
+    - "This changes by case. Which is yours?"
+    - "There is more than one case. Which is yours?"
+    - "The answer changes by case. Which is yours?"
+    - "There are several similar cases. Which is yours?"
+    - "Choose your case to see its passage."
   results_documents:
-    - "{count}. I found this in {n_docs} different documents; open each one to see which applies."
-    - "{count}, spread across {n_docs} documents. Check which one you need the information from."
-    - There are sources in {n_docs} documents. Look at each source's document before choosing.
-    - "{count}. This topic appears in {n_docs} documents; check which one you use."
-    - I found it in more than one document. Compare their titles and versions to see which applies.
-    - "{count}. The first sources come from {n_docs} different documents; open the one that helps."
+    - "It appears in {n_docs} documents. Which one is yours?"
+    - "I found it in {n_docs} documents."
+    - "There are sources in {n_docs} documents. Which do you use?"
+    - "It is in {n_docs} different documents."
+    - "{n_docs} documents cover this. Which do you use?"
+    - "Choose between {n_docs} documents."
   results_multi:
-    - "{questions}, {count}. Each has its own section; open the sources you need."
-    - "I searched {questions} separately: {count} in total. Review the sources for each one."
-    - "{count}, split across {questions}. Use the index above to move from one to another."
-    - "I split your message into {questions}. Each group shows its own sources to review."
-    - "{questions} and {count} in total. Compare the context of each source before deciding."
-    - "Each question has its own sources. {count} in total; the index takes you to each one."
+    - "That is {questions}. I searched them separately."
+    - "I searched your {questions} separately."
+    - "I split your message into {questions}."
+    - "I found {questions}. Each has its own sources."
+    - "You have {questions}, each with its sources."
+    - "Sources for {questions}, kept separate."
   continuation:
-    - "{count} in the list now. Compare the new options with the earlier ones."
-    - "The search continues: {count} so far. Open the new options to read their context."
-    - The search continues. Open the new options to read their context.
-    - Review the added results; the earlier options remain in the list.
-    - Compare these passages with the first sources shown.
-    - More options for the same query are available. Check which one is useful.
-    - We added other results without repeating those already displayed.
-    - Keep reviewing sources or change the query if you need another approach.
-    - The new options appear after the earlier results.
-    - Review these additional passages with their references.
+    - "Here are other sources."
+    - "I found these others."
+    - "There are more sources to review."
+    - "I brought other sources."
+    - "See these too."
+    - "Here are some others."
   results_retry:
-    - "Then maybe you were looking for one of these. There are now {count} in the list."
-    - "Then maybe you were looking for something else: I added more options, {count} in all."
-    - "Then maybe you were looking for one of the new options, now {count}. Open the one closest to your case."
-    - "Then maybe you were looking for this other one. There are {count}, and the earlier ones stay in the list."
-    - "Let's keep looking: I added more sources, {count} in all. Check whether one is what you need."
-    - "Then maybe you were looking for something different. Here are more sources, {count} in all."
-  opened_source:
-    - "This is from {doc}{scope_suffix}. Check whether it is what you are looking for."
-    - "You opened a source from {doc}{scope_suffix}. It is not necessarily the answer; compare it with the others."
-    - "This source is from {doc}{scope_suffix}. Compare its context with the other options."
-    - "You are reading {doc}{scope_suffix}. Check whether it applies to your case."
-    - "This comes from {doc}{scope_suffix}. If it is not what you wanted, try another source."
-    - "Source from {doc}{scope_suffix}. Review the context before using the information."
+    - "Maybe it is one of these."
+    - "Then maybe you meant one of these."
+    - "Try these others."
+    - "Let's keep looking. See these."
+    - "Could it be one of these?"
+    - "I brought others. Is yours here?"
   no_results:
     - No sources are available for this search. Try different keywords.
     - No options were retrieved. Check the name or code you entered.
@@ -168,7 +143,7 @@ messages:
   - I work with the sources loaded here, such as documents and tables. Each result shows where it comes from.
   - I present source passages alongside their context to make them easier to read.
   - Welcome and help messages are interface text, separate from the content of the sources.
-  - Select a result title to open its context. The section path shows where the passage appears.
+  - Below each passage is its origin; select it to read the context.
   - You can say hello, thank me or say goodbye; I can also help you get started.
   limits:
   - My information comes from the sources loaded here.

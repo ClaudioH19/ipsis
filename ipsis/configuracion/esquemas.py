@@ -43,6 +43,9 @@ class AsistenteConfig(ConfiguracionEstricta):
     cors_origenes: list[str] = Field(default_factory=list)
     claves_widget: list[str] = Field(default_factory=list)
     registro: RegistroConfig = Field(default_factory=RegistroConfig)
+    # Leer las secciones vecinas y buscar dentro del documento desde el widget (ADR 0015). Publica el texto completo de
+    # los documentos indexados, así que se activa a propósito.
+    lectura_documento: bool = False
 
 
 class PreparacionConfig(ConfiguracionEstricta):

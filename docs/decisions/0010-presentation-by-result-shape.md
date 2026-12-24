@@ -29,15 +29,16 @@ answer).
   shape that hints "this is it". It stays off: `clear_margin` is unset and the widget has no `clear`
   layout.
 
-## Update (2026-12-23): one open source and a case selector
+## Update (2026-12-24): one open source, the others behind it
 
-The widget redesign keeps the shape contract above and changes the layout:
+The shape contract above stays; the layout changes:
 
-- Every page shows **one open source and the rest as one-line rows**. The first one comes open and marked "Closest", which is
-  what the ranking says, not that it answers.
-- In `variants`, the shortcuts become a selector ("This depends on your case. Which one is yours?") that **opens the passage**
-  of the chosen case instead of scrolling to it. The assistant message then only gives the count, not to say it twice.
-- "This isn't it" opens the first new source; the earlier ones stay as rows instead of "compacted" cards.
+- Every page shows **one open sheet and the rest behind it**, each with its full name. The first one comes open and marked
+  "Closest", which is what the ranking says, not that it answers.
+- The sheets themselves are the way to choose, so the "Choose your case" row, the numbers, the document marks and the
+  `opened_source` message are gone. The shape only changes what the assistant says.
+- "None of these is mine" replaces both "This isn't it" and "Show more results": it asks for the next page and opens its first
+  source. The earlier ones fold into one sheet that brings them back.
 
 Sources, order and texts do not change.
 

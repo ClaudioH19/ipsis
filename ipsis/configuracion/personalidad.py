@@ -88,6 +88,7 @@ EVENTOS: dict[str, tuple[str, str]] = {
     "answer_related": ("unsure", "idle"),
     "no_answer": ("sorry", "idle"),
     "conversational": ("kind", "answer_ok"),
+    "source_opened": ("nod", "attentive"),
     "farewell": ("goodbye", "idle"),
     "error": ("worried", "no_answer"),
     "sleepy": ("sleepy", "idle"),
@@ -99,7 +100,8 @@ EVENTOS_DEL_WIDGET = ("viewing_citations", "follow_pointer", "hidden", "reduced_
 # Folio incorpora movimientos de la hoja completa. Los demás avatares siguen
 # usando el mapa estándar; las asignaciones del proyecto siempre tienen prioridad.
 EVENTOS_FOLIO = {"idle": "float", "launcher": "float", "greeting": "wake-up",
-                 "sent": "paper-plane-out", "answer_ok": "paper-plane-in"}
+                 "sent": "paper-plane-out", "answer_ok": "paper-plane-in",
+                 "answer_related": "paper-plane-in", "source_opened": "flip"}
 
 
 def claves_sugeridas_avatar(nombre: str | None, disponibles: Iterable[str]) -> dict[str, str]:

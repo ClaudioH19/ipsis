@@ -190,6 +190,13 @@ PRESETS["cristal"] = {
     },
 }
 
+# El papel crema de las hojas es del tema clásico: en los demás son del color de su superficie, que contrasta con su texto.
+for _nombre, _preset in PRESETS.items():
+    if _nombre != "clasico":
+        for _seccion in ("colores", "colores_oscuro"):
+            _preset["tema"][_seccion] = {"superficie_resultado": "var(--rw-superficie)", "borde_resultado": "var(--rw-borde)",
+                                         **_preset["tema"].get(_seccion, {})}
+
 _SECCIONES = {"colores", "colores_oscuro", "tipografia", "forma", "sombras", "animaciones"}
 
 
@@ -425,7 +432,7 @@ def exportar_widget(
     (destino / "widget.js").write_bytes(estaticos.joinpath("widget.js").read_bytes())
     # El motor del avatar, su aviso de licencias y la definición activa (con los
     # colores del proyecto): el widget exportado los carga desde esta carpeta.
-    for nombre in ("avatar.js", "avatar.js.LICENSE.txt"):
+    for nombre in ("avatar.js", "avatar.js.LICENSE.txt", "reader.js"):
         (destino / nombre).write_bytes(estaticos.joinpath(nombre).read_bytes())
     avatar_attr = ""
     definicion = _definicion_para_exportar()

@@ -525,7 +525,7 @@ def test_flotacion_continua_en_reposo_atencion_y_mirada(navegador, servidor, red
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize(("estado_respuesta", "clave"), [("related", "unsure"), ("no_answer", "sorry"),
+@pytest.mark.parametrize(("estado_respuesta", "clave"), [("related", "paper-plane-in"), ("no_answer", "sorry"),
                                                          ("conversational", "kind")])
 def test_cada_estado_de_respuesta(navegador, servidor, estado_respuesta, clave):
     base, estado = servidor
@@ -534,7 +534,8 @@ def test_cada_estado_de_respuesta(navegador, servidor, estado_respuesta, clave):
     page.locator("ipsis-chat >> #rw-input").fill("pregunta")
     page.locator("ipsis-chat >> #rw-input").press("Enter")
     page.wait_for_selector("ipsis-chat >> text=Respuesta de prueba.")
-    assert _ultima(page) == ["play", clave]
+    page.clock.run_for(1200)                                    # la salida se alcanza a ver; la respuesta ya está
+    assert ["play", clave] in page.evaluate("window.__llamadas")
     page.close()
 
 

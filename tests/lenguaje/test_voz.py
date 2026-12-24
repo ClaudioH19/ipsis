@@ -103,12 +103,17 @@ def test_los_mensajes_de_correccion_existen_y_usan_los_marcadores_de_su_situacio
     import re
 
     mensajes = voz_del_widget(idioma)["messages"]
-    assert len(mensajes["results_retry"]) >= 6 and len(mensajes["opened_source"]) >= 6
-    # «No es esto» ya sabe cuántas fuentes hay: cada mensaje lo dice con {count}, para que no se le anteponga el conteo
-    assert all("{count}" in t for t in mensajes["results_retry"])
+    assert len(mensajes["results_retry"]) >= 6
     for t in mensajes["results_retry"]:
-        assert set(re.findall(r"\{(\w+)\}", t)) == {"count"}
-    # al abrir una fuente: el documento siempre, y el alcance detrás de él con su coma; nada más
-    for t in mensajes["opened_source"]:
-        assert "{doc}{scope_suffix}" in t and set(re.findall(r"\{(\w+)\}", t)) == {"doc", "scope_suffix"}
+        assert set(re.findall(r"\{(\w+)\}", t)) <= {"count", "n", "query"}
         assert not re.search(r"\b(correct\w*|respuesta correcta|resposta correta|right answer)\b", t, re.I)
+
+
+@pytest.mark.parametrize("idioma", ["es", "en", "pt"])
+def test_las_frases_de_la_busqueda_caben_como_titulo(idioma):
+    """El asistente las dice sin burbuja, en grande, junto a las fuentes: son cortas."""
+    mensajes = voz_del_widget(idioma)["messages"]
+    for categoria in ("welcome", "searching", "results", "results_variants", "results_documents", "results_multi",
+                      "continuation", "results_retry"):
+        for t in mensajes[categoria]:
+            assert len(t) <= 70, (categoria, t)

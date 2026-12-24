@@ -98,9 +98,8 @@ def test_cada_paquete_declara_interrogativas_y_enlaces_sin_tildes_ni_mayusculas(
             assert palabra == palabra.lower() and palabra.isascii(), (idioma, palabra)
 
 
-CLAVES_INTERFAZ = ("multi_sources", "multi_heading", "multi_jump_label", "multi_question_n", "multi_group_count",
-                   "multi_group_count_one", "multi_group_empty", "multi_group_exhausted", "multi_more_for",
-                   "multi_no_results_chip", "multi_unsearched", "multi_added", "voice_count_questions")
+CLAVES_INTERFAZ = ("multi_sources", "multi_heading", "multi_jump_label", "multi_question_n",
+                   "multi_group_empty", "multi_group_exhausted", "multi_no_results_chip", "multi_unsearched", "multi_added", "voice_count_questions")
 
 
 def _marcadores(texto):

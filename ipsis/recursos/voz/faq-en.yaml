@@ -50,7 +50,7 @@ questions:
   question: How do I rephrase a search?
   answer: Change the wording, add a specific name or split the query and submit it again.
 - topic: Searching
-  question: What is Show more results for?
+  question: What is None of these is mine for?
   answer: It adds other sources from the retrieved set for the same query while keeping the ones already displayed.
 - topic: Searching
   question: What happens when I submit another query?
@@ -84,7 +84,7 @@ questions:
   answer: The excerpt lets you review the match quickly; context shows a wider literal window.
 - topic: Reading sources
   question: How do I open a source's context?
-  answer: Select its title or Read full context; use the same control to close it.
+  answer: Select the blue line under the passage, the one that names its document.
 - topic: Reading sources
   question: What does truncated context mean?
   answer: The displayed window reached its size limit; it does not represent the entire document.

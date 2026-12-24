@@ -33,22 +33,18 @@ disponibles. Ejecuta `ipsis help serve` para ver todas las opciones.
 Con el motor v2, una sección de orientación se ubica sobre las fuentes
 ordenadas. Usa un catálogo fijo de 142 mensajes para cada uno de español,
 inglés y portugués, elegido según el idioma de los documentos del proyecto. Los
-demás idiomas usan la orientación en inglés como respaldo. Las diecisiete categorías
+demás idiomas usan la orientación en inglés como respaldo. Las categorías
 son `welcome`, `greeting`, `thanks`, `farewell`, `capability`, `tips`,
-`searching`, `results`, `results_variants`, `results_documents`, `results_retry`, `opened_source`, `continuation`,
+`searching`, `results`, `results_variants`, `results_documents`, `results_retry`, `continuation`,
 `no_results`, `about`, `limits` y `examples`. Los catálogos YAML están en `ipsis/recursos/voz/` y son
 independientes de los tonos y de las plantillas de fuentes existentes. Es texto
 de interfaz: nunca evidencia documental ni respuestas generadas.
 
 Las plantillas `results` y `continuation` pueden usar `{count}` (el número con
 su sustantivo, ya en singular o plural del idioma: «3 resultados», «1
-resultado»), `{n}` (el número solo) y `{query}` (lo que se buscó). Una
-plantilla que no usa ninguno recibe el conteo al inicio («3 resultados. …»), de
-modo que el conteo siempre llega a quien lee sin ocupar una línea propia (el
-encabezado «N resultados para …» se conserva solo para lectores de pantalla). `results_variants` («depende de tu caso») y `results_documents` («lo encontré en varios documentos») reemplazan a `results` en la primera página cuando la API informa `result_shape: variants` o `documents` (tabla de `/ask`, más abajo, y `v2.presentation.enabled`); describen la página y nunca dicen cuál fuente responde. `results_documents` puede usar además `{n_docs}`, la cantidad de documentos distintos entre las fuentes que se ven. Con la forma `neutral`, o con un banco de mensajes sin estas dos categorías, se usa `results` como siempre. Los dos caminos de corrección de más abajo usan `opened_source` (`{doc}` y `{scope_suffix}`, este último ya con su coma inicial o vacío) y `results_retry` (con `{count}`). El
-menú de ayuda es un icono «?» en el encabezado del asistente. Mientras el
-asistente no está hablando, o aún no empezó, un punto aparece y se desvanece
-después de su mensaje para indicar que espera.
+resultado»), `{n}` (el número solo) y `{query}` (lo que se buscó). El
+encabezado «N resultados para …» llega solo a los lectores de pantalla. `results_variants` («depende de tu caso») y `results_documents` («lo encontré en varios documentos») reemplazan a `results` en la primera página cuando la API informa `result_shape: variants` o `documents` (tabla de `/ask`, más abajo, y `v2.presentation.enabled`); describen la página y nunca dicen cuál fuente responde. `results_documents` puede usar además `{n_docs}`, la cantidad de documentos distintos entre las fuentes que se ven. Con la forma `neutral`, o con un banco de mensajes sin estas dos categorías, se usa `results` como siempre. «Ninguna es la mía» usa `results_retry`. Las frases incluidas tienen 70 caracteres como máximo, porque son el título de la página. El
+menú de ayuda es un icono «?» en el encabezado del asistente.
 
 **Cómo buscar**, **Qué puedo hacer**, **Sobre el asistente**, **Alcance** y
 **Ejemplos** rotan entre sus mensajes de forma local, sin enviar una consulta
@@ -59,15 +55,14 @@ una consulta mixta como «hola, ¿cuál es el stock del producto A?» sigue
 consultando el corpus.
 
 **Varias preguntas en un mensaje.** Si el mensaje trae más de una pregunta, el widget muestra una sección por pregunta,
-bajo un índice fijo: cada sección tiene la pregunta como título, su cantidad de resultados, sus propias fuentes (numeradas
-desde 1 en el ranking de esa pregunta), su propio **Mostrar más resultados** y, si no encontró nada, su propio aviso. Una
+con un índice fijo desde tres: cada sección tiene la pregunta como título, su propio grupo de hojas
+(en el orden del ranking de esa pregunta), su propio **Ninguna es la mía** y, si no encontró nada, su propio aviso. Una
 fuente que es la mejor para dos preguntas aparece en las dos. Las preguntas que pasan del tope
 (`v2.multi_question.max_questions`) se listan como botones que buscan cada una por separado. Un mensaje con una sola
 pregunta se ve igual que antes.
 
 La orientación se revela carácter por carácter, sin retrasar las peticiones de
-red ni mostrar las fuentes carácter por carácter. **Mostrar completo** termina
-la animación de inmediato. Un mensaje nuevo cancela la animación anterior. Las
+red ni mostrar las fuentes carácter por carácter. Un mensaje nuevo cancela la animación anterior. Las
 preferencias de movimiento reducido, incluso si cambian mientras se escribe,
 muestran el texto completo; `ipsis widget style set animations.enabled=false`
 también desactiva la escritura. Los lectores de pantalla reciben el mensaje
@@ -175,6 +170,8 @@ El widget usa tres endpoints públicos; también puedes llamarlos tú:
 | Endpoint | Qué devuelve |
 |---|---|
 | `POST /ask` con `{"question": "...", "session_id": "..."}` | `status` (`ok`, `related`, `no_answer`, `conversational`, `degraded`, `saturated`), `answer`, `answer_blocks` (`answer` por párrafo: `type` es `lead`, `passage` o `message`, con `text`, `connector`, `citation` y `chunk_id`; el texto de `passage` es literal del documento), `fragments` (`doc_title`, `section`, `offset_start`, `offset_end`, `text`, `score`…), `plan` (`clarification` cuando la pregunta no tiene tema: el asistente lo pide), `confidence_level` (`high`: respuesta directa leída por el lector QA, 96,6 % correcta en los bancos medidos; `medium`: respuesta directa sin lector, 85 %; `low`: pasaje relacionado; ausente si no hay respuesta), `confidence`, `latency_ms`, `exact_answer` cuando el lector marcó un tramo, `alternatives` (solo en `no_answer` con la postura proactiva: pasajes literales parecidos, con los campos de `fragments`; no responden la pregunta) y `conversational_category` Con el motor v2 y `v2.presentation.enabled`, la primera página trae además `result_shape`: `variants` (las dos primeras fuentes son variantes de lo mismo), `documents` (vienen de documentos distintos) o `neutral`. Describe la página, no si la primera fuente responde; `clear` solo aparece con un `clear_margin` explícito, que no se recomienda. Las páginas siguientes (`continuation`) nunca la traen. También en la primera página, con el carril multimedia encendido (`media.enabled` y un `media.min_score`), `media`: fichas de audio y video escritas por una persona (`media_id`, `title`, `kind`, `url`, `start_seconds`, `chapter_title`, `chapter_description`, `description`, `duration`, `version`). Nunca cambia `fragments`; por ahora solo se publican las fichas con enlace web. |
+| `POST /document/read` con `{"doc_id", "version", "offset"}` | Solo con `document_reading: true` (si no, 404). La sección literal que contiene ese punto: `section`, `offset_start`, `offset_end`, `text`, `source_blocks`, y `previous` / `next` (`section`, `offset_start`) |
+| `POST /document/find` con `{"doc_id", "version", "query"}` | Solo con `document_reading: true`. Dónde aparecen esas palabras: `terms` (lo que se buscó), `total` y `matches` (`offset_start`, `offset_end`), en el orden del documento |
 | `GET /config` | Lo que necesita el widget: `assistant_name`, `greeting`, `response_mode`, `preset`, `density`, `citations`, los textos de `interface`, la `microcopy` del tono, `assistant_messages`, `animations_enabled`, `placement` y `avatar` |
 | `GET /health`, `GET /ready` | Vida y preparación (con el mismo diagnóstico que `ipsis doctor` en `project`) |
 
@@ -212,38 +209,33 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
 
 - **Buscador abajo**, como un chat: los resultados se desplazan encima, en escritorio y en teléfono. El
   campo tiene un botón para borrar.
-- **Mensaje del asistente sobre el buscador**, donde está la atención: dice cuántos resultados hay (ver las
-  plantillas con `{count}` más arriba). Con `avatar.placement: message` (el valor por defecto de los
-  proyectos nuevos) el avatar queda a su derecha; `header`, `top-corner` y `bottom-corner` siguen
-  disponibles ([personalidad.md](personalidad.md)). Mientras el teclado del teléfono está abierto, el
-  avatar se oculta para ahorrar espacio.
-- **Carga:** mientras se busca, tarjetas grises de esqueleto van cayendo una tras otra, con una línea de
-  estado que pasa por «Leyendo los documentos…», «Comparando fuentes…» y «Ordenando por relevancia…»;
-  luego los resultados entran de a uno. «Mostrar más resultados» agrega una sola tarjeta de esqueleto bajo
-  la lista. Respeta `prefers-reduced-motion` y `animations.enabled: false`.
-- **Una fuente abierta y las demás en filas:** la primera llega abierta y marcada «La más cercana» (nunca como la respuesta);
-  las otras son filas de una línea con su número, su alcance o sección y su documento. Cada fila es un botón: abrir una cierra
-  las demás de su lista. La fuente abierta muestra primero el pasaje literal y debajo su procedencia en una línea (documento,
-  versión y ruta de secciones); el archivo, los términos distintivos y la posición están dentro de «Leer contexto completo».
-  Si el pasaje no cabe, el extracto empieza en el trozo que hizo coincidir la búsqueda (`excerpt_start` en la API), con «…» delante.
-  Con `presentation.expand_context: true` todas llegan abiertas y abrir una no cierra las otras.
-- **Etiqueta de alcance:** la fila empieza por lo que distingue a la unidad de sus hermanas (por ejemplo «Práctica
-  Profesional II»). La API la devuelve como `scope` y los términos que distinguen unidades parecidas como `distinctive_terms`.
-- **Forma de la página** (`v2.presentation.enabled`, encendido por defecto, hace que la API devuelva `result_shape`; [ADR 0010](../../decisions/0010-presentation-by-result-shape.md)): cuando las
-  primeras fuentes son `variants` de lo mismo (por ejemplo la tabla de cada práctica), un selector sobre
-  la lista, «Cambia según tu caso. ¿Cuál es el tuyo?», abre el pasaje del caso elegido y el mensaje del asistente da solo el conteo; cuando vienen de varios `documents`, la primera tarjeta de cada
-  documento lleva un borde superior más grueso. También cambia el mensaje del asistente (`results_variants`,
-  `results_documents`). Ni las fuentes que se muestran ni su orden cambian, y una página `neutral` se ve igual que
-  sin la opción.
+- **El asistente encabeza la página:** su frase es el título, sin burbuja, con tu pregunta en pequeño encima. Con
+  `avatar.placement: message` (el valor por defecto de los proyectos nuevos) el avatar queda a su lado; `header`,
+  `top-corner` y `bottom-corner` siguen disponibles ([personalidad.md](personalidad.md)).
+- **Carga:** mientras se busca, el asistente queda solo al centro; al llegar las fuentes sube a su lugar. Con Folio, sale
+  volando como avión de papel y vuelve con la respuesta. Respeta `prefers-reduced-motion` y `animations.enabled: false`.
+- **Una hoja abierta y las demás detrás:** la primera llega abierta y marcada «La más cercana» (nunca como la respuesta); las
+  otras asoman detrás con su nombre completo. Tocar una la trae al frente. La hoja abierta muestra el pasaje literal y
+  debajo su procedencia. Si el pasaje no cabe, el extracto empieza en el trozo que hizo coincidir la búsqueda
+  (`excerpt_start` en la API), con «…» delante. Con `presentation.expand_context: true` todas llegan abiertas.
+- **Leer alrededor y buscar en el documento** (`document_reading: true` en `config/assistant.yaml`;
+  [ADR 0015](../../decisions/0015-read-around-a-source.md)): tocar la procedencia despliega la hoja con la sección completa y
+  el pasaje marcado. «↑» y «↓» suman la sección anterior y la siguiente, y el campo de abajo busca palabras en ese
+  documento, sin distinguir tildes ni mayúsculas; cada envío pasa a la siguiente aparición. «Volver a las respuestas» o
+  Escape regresan. **Quien pueda usar el widget podrá leer el texto completo de los documentos indexados.** Los proyectos
+  nuevos lo traen encendido y los anteriores, apagado: `ipsis configure document_reading=true` y reiniciar el servicio.
+  Apagado, la procedencia abre el contexto que ya venía con la fuente, dentro de la misma hoja.
+- **Nombre de cada hoja:** lo que distingue a la unidad de sus hermanas (por ejemplo «Práctica Profesional II»). La API lo
+  devuelve como `scope` y los términos que distinguen unidades parecidas como `distinctive_terms`.
+- **Forma de la página** (`v2.presentation.enabled`, encendido por defecto, hace que la API devuelva `result_shape`;
+  [ADR 0010](../../decisions/0010-presentation-by-result-shape.md)): cambia lo que dice el asistente, según las fuentes sean
+  `variants` de lo mismo («¿Cuál es el tuyo?») o vengan de varios `documents`. Ni las fuentes ni su orden cambian.
+- **«Ninguna es la mía»:** bajo las hojas, pide la página siguiente y abre su primera fuente. Las anteriores se pliegan en una
+  sola hoja, «Volver a las N anteriores»: no se pierde ninguna. No aparece si no hay más resultados.
 - **Carril multimedia** (solo con `media.enabled`): tras las fuentes, un bloque aparte «También hay un video sobre esto» muestra el
   texto de la propia ficha (tipo, duración, capítulo y minuto, descripción, «Según la descripción del video») y un botón que abre el
   enlace en otra pestaña. En YouTube y Vimeo el enlace incluye el minuto del capítulo. No hay reproductor incrustado (ni iframe) y los
   enlaces que no son `http`/`https` nunca se muestran.
-- **Caminos de corrección** (solo cuando la API informa `result_shape`): al abrir una fuente que no es la
-  primera, el asistente dice de dónde es («Esto es de *Reglamento*, Práctica Profesional II»), una vez por tarjeta, sin afirmar
-  que sea la respuesta y sin enviar nada al servidor. Bajo la lista, junto a «Mostrar más resultados», un botón «No es esto»
-  pide la misma página siguiente, el asistente responde «Entonces quizás buscabas…» y se abre la primera fuente nueva,
-  mientras las anteriores quedan en filas (no se borra nada). No aparece si no hay más resultados.
 - **Página de prueba:** `/widget/demo.html` ocupa toda la pantalla en teléfonos (sin encabezado de página;
   el formulario de la clave de acceso está en `#clave-acceso`) y se ajusta a la ventana en escritorio.
 
@@ -386,6 +378,7 @@ Genera, para servirlos desde otro servidor:
 
 - `widget.js` y `snippet.html`;
 - `avatar.js` y `avatar.js.LICENSE.txt` (el motor y sus licencias);
+- `reader.js` (leer alrededor de una fuente, solo se pide al usarlo);
 - `avatars/<nombre>.avatar.json`: el avatar activo, con los colores del
   proyecto. Si hay avatar, el snippet lleva `avatar-base="."`: el widget
   carga el motor y la definición desde esa carpeta, no desde el servicio.

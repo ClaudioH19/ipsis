@@ -40,6 +40,7 @@ cors_origins: []          # orígenes que pueden insertar el widget
 widget_keys: []           # claves públicas opcionales del widget
 query_log:
   enabled: false          # .ipsis/logs/queries.jsonl, para `ipsis audit`
+document_reading: true    # leer alrededor y buscar en el documento; publica su texto completo (si falta: false)
 ```
 
 ## Versionado

@@ -354,6 +354,48 @@ def _grupo_publico(grupo: dict, fragmento) -> dict:
     return salida
 
 
+class PeticionLectura(BaseModel):
+    """Un punto de un documento publicado: ``doc_id``, ``version`` y un offset, como vienen en ``fragments``."""
+
+    doc_id: str = Field(min_length=1, max_length=300)
+    version: str = Field(max_length=100)
+    offset: int = Field(ge=0)
+
+
+class PeticionBusquedaDocumento(BaseModel):
+    doc_id: str = Field(min_length=1, max_length=300)
+    version: str = Field(max_length=100)
+    query: str = Field(min_length=1, max_length=200)
+
+
+class SeccionVecina(BaseModel):
+    section: str
+    offset_start: int
+
+
+class SeccionDocumento(SeccionVecina):
+    """Una sección literal del documento y el nombre de sus vecinas (``None`` en los extremos)."""
+
+    offset_end: int
+    text: str
+    source_blocks: list[BloqueFuente] = Field(default_factory=list)
+    previous: Optional[SeccionVecina] = None
+    next: Optional[SeccionVecina] = None
+
+
+class LugarDocumento(BaseModel):
+    offset_start: int
+    offset_end: int
+
+
+class BusquedaDocumento(BaseModel):
+    """Dónde aparecen las palabras, tal cual. ``terms``: la frase o, si no está, las palabras que se buscaron."""
+
+    terms: list[str]
+    total: int
+    matches: list[LugarDocumento]
+
+
 class ConfigWidget(BaseModel):
     assistant_name: str
     domain_description: str
@@ -379,6 +421,8 @@ class ConfigWidget(BaseModel):
     microcopy: dict[str, list[str]] = {}
     assistant_messages: dict[str, list[str]] = {}
     animations_enabled: bool = True
+    # assistant.yaml::document_reading: el widget ofrece leer alrededor y buscar en el documento (/document/*).
+    document_reading: bool = False
     # styles.yaml::placement: position, offset_x, offset_y, z_index, size y launcher.
     placement: dict[str, str | int] = {}
     # personality.yaml::avatar efectivo; enabled=false si falta (el widget usa el ícono).
@@ -465,7 +509,7 @@ class _CORSSinAdmin(CORSMiddleware):
         await super().__call__(scope, receive, send)
 
 
-_ESTATICOS = ("/widget.js", "/styles.css", "/avatar.js")
+_ESTATICOS = ("/widget.js", "/styles.css", "/avatar.js", "/reader.js")
 
 
 _TTL_DIAGNOSTICO_S = 30.0
@@ -711,6 +755,7 @@ def crear_app(
             microcopy=microcopy,
             assistant_messages=voz["messages"] if es_enrutador else {},
             animations_enabled=estilos.get("animaciones", {}).get("activadas", True),
+            document_reading=bool(dominio.get("lectura_documento")),
             placement=ubicacion_publica(ubicacion_widget(estilos)),
             avatar=config_avatar_publica(),
         )
@@ -732,6 +777,45 @@ def crear_app(
     def avatar_js():
         """Motor del avatar (ESM, bajo demanda). Licencias en /avatar.js.LICENSE.txt."""
         return FileResponse(_DIR_ESTATICOS / "avatar.js", media_type="text/javascript; charset=utf-8")
+
+    @aplicacion.get("/reader.js")
+    def reader_js():
+        """Lectura del documento dentro del widget (ESM, solo se pide al abrir una fuente)."""
+        return FileResponse(_DIR_ESTATICOS / "reader.js", media_type="text/javascript; charset=utf-8")
+
+    def _lector(request: Request):
+        # 404 también con la lectura apagada: el ajuste es del dueño del proyecto y no depende del widget.
+        lector = None
+        if configuracion_asistente().get("lectura_documento"):
+            try:
+                lector = getattr(_estado(request).motor, "lector_documentos", None)
+            except MotorNoListo as exc:
+                raise HTTPException(status_code=503, detail="service not ready, see /ready") from exc
+        if lector is None:
+            raise HTTPException(status_code=404, detail="document reading is not available")
+        return lector
+
+    @aplicacion.post("/document/read", response_model=SeccionDocumento, dependencies=[Depends(_verificar_seguridad)])
+    def leer_documento(peticion: PeticionLectura, request: Request):
+        """La sección que contiene ``offset``, literal, con el nombre de la anterior y la siguiente."""
+        tramo = _lector(request).leer(peticion.doc_id, peticion.version, peticion.offset)
+        if tramo is None:
+            raise HTTPException(status_code=404, detail="document, version or offset not found")
+
+        def ficha(v):
+            return v and {"section": v["seccion"], "offset_start": v["offset_inicio"]}
+
+        return {**ficha(tramo), "offset_end": tramo["offset_fin"], "text": tramo["texto"],
+                "source_blocks": tramo["bloques"], "previous": ficha(tramo["anterior"]), "next": ficha(tramo["siguiente"])}
+
+    @aplicacion.post("/document/find", response_model=BusquedaDocumento, dependencies=[Depends(_verificar_seguridad)])
+    def buscar_en_documento(peticion: PeticionBusquedaDocumento, request: Request):
+        """Dónde aparecen esas palabras en el documento, sin modelos ni puntajes."""
+        hallado = _lector(request).buscar(peticion.doc_id, peticion.version, peticion.query)
+        if hallado is None:
+            raise HTTPException(status_code=404, detail="document or version not found")
+        return {"terms": hallado["terminos"], "total": hallado["total"], "matches": [
+            {"offset_start": m["offset_inicio"], "offset_end": m["offset_fin"]} for m in hallado["lugares"]]}
 
     @aplicacion.get("/avatar.js.LICENSE.txt")
     def avatar_licencia():

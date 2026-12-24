@@ -59,33 +59,16 @@
   background:color-mix(in srgb,var(--rw-texto) 22%,transparent);color:var(--rw-superficie);}
 .rw-panel[data-preset=glass] .rw-limpiar svg{width:11px;height:11px;}
 .rw-panel[data-preset=glass] :is(.rw-voz,.rw-fuente){background:transparent;}
-.rw-panel[data-preset=glass] .rw-voz{border-top:.5px solid var(--rw-linea);}
-.rw-panel[data-preset=glass] .rw-voz-burbuja{border:0;border-radius:20px;background:var(--rw-relleno-suave);box-shadow:none;}
-.rw-panel[data-preset=glass] .rw-voz[data-avatar=si] .rw-voz-burbuja::after{display:none;}
 
 /* Sugerencias y acciones: píldoras tonales con rebote al pulsar. */
 .rw-panel[data-preset=glass] .rw-sugerencias button{border:0;border-radius:99px;background:var(--rw-relleno-suave);
   box-shadow:none;font-size:13px;transition:background .2s ease,transform .35s var(--rw-resorte);}
 .rw-panel[data-preset=glass] .rw-sugerencias button:hover{background:color-mix(in srgb,var(--rw-acento) 14%,transparent);transform:none;box-shadow:none;}
 .rw-panel[data-preset=glass] .rw-sugerencias button:active{transform:scale(.95);}
-.rw-panel[data-preset=glass] .rw-seguir{border:0;border-radius:14px;color:var(--rw-acento);font-weight:600;
-  background:color-mix(in srgb,var(--rw-acento) 12%,transparent);}
-.rw-panel[data-preset=glass] .rw-seguir:hover:not(:disabled){background:color-mix(in srgb,var(--rw-acento) 20%,transparent);}
-.rw-panel[data-preset=glass] .rw-seguir:active:not(:disabled){transform:scale(.97);}
 .rw-panel[data-preset=glass] .rw-faq{border:.5px solid var(--rw-linea);border-radius:16px;background:transparent;}
 
-/* Resultados: tarjetas de vidrio con sombra suave que se elevan al pasar el puntero. */
-.rw-panel[data-preset=glass] .rw-busqueda .rw-resultado{background:color-mix(in srgb,var(--rw-superficie) 82%,transparent);
-  border:.5px solid var(--rw-linea);border-radius:18px;padding:4px 16px;
-  box-shadow:0 1px 1px rgba(0,0,0,.04),0 10px 26px -14px rgba(0,0,0,.28);
-  animation:rw-vidrio-burbuja .5s var(--rw-resorte) both;
-  transition:transform .35s var(--rw-resorte),box-shadow .35s ease,border-color .2s ease;}
-.rw-panel[data-preset=glass] .rw-busqueda .rw-resultado:hover{transform:translateY(-2px);
-  border-color:var(--rw-linea);box-shadow:0 1px 1px rgba(0,0,0,.05),0 16px 34px -14px rgba(0,0,0,.34);}
-.rw-panel[data-preset=glass] .rw-busqueda .rw-resultado-titulo{font-weight:600;letter-spacing:-.02em;}
-.rw-panel[data-preset=glass] .rw-busqueda .rw-resultado-numero{background:var(--rw-relleno-suave);color:var(--rw-texto-suave);}
-.rw-panel[data-preset=glass] .rw-busqueda details > summary{color:var(--rw-acento);font-weight:600;}
-.rw-panel[data-preset=glass] .rw-busqueda details[open]{border-left:0;padding-left:0;}
+/* Resultados: las hojas del tema, con resorte. */
+.rw-panel[data-preset=glass] .rw-resultado{animation-timing-function:var(--rw-resorte);}
 .rw-panel[data-preset=glass] .rw-tabla-scroll{border:.5px solid var(--rw-linea);border-radius:14px;}
 .rw-panel[data-preset=glass] .rw-tabla :is(td,th){border-color:var(--rw-linea);border-width:0 .5px .5px 0;}
 .rw-panel[data-preset=glass] .rw-tabla th{background:var(--rw-relleno-suave);}
@@ -106,8 +89,7 @@
 .rw-raiz:has(.rw-panel[data-preset=glass]) .rw-boton:active{transform:scale(.92);}
 
 @media (prefers-reduced-motion:reduce){
-  .rw-panel[data-preset=glass],.rw-panel[data-preset=glass] .rw-msg,.rw-panel[data-preset=glass] .rw-busqueda .rw-resultado{animation:none;}
-  .rw-panel[data-preset=glass] *{transition-duration:.01ms !important;}
-  .rw-panel[data-preset=glass] .rw-busqueda .rw-resultado:hover{transform:none;}}
+  .rw-panel[data-preset=glass],.rw-panel[data-preset=glass] .rw-msg{animation:none;}
+  .rw-panel[data-preset=glass] *{transition-duration:.01ms !important;}}
 .rw-panel[data-preset=glass][data-animaciones=false],
-.rw-panel[data-preset=glass][data-animaciones=false] :is(.rw-msg,.rw-busqueda .rw-resultado){animation:none;}
+.rw-panel[data-preset=glass][data-animaciones=false] .rw-msg{animation:none;}

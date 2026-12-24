@@ -122,16 +122,12 @@ def test_voz_separada_escribe_sin_retrasar_fuentes_y_conserva_resultados(navegad
     parcial = page.locator(".rw-voz-texto").inner_text()
     completo = page.locator(".rw-voz .rw-sr-solo").inner_text()
     assert len(parcial) < len(completo)
-    page.get_by_role("button", name="Mostrar completo").click()
-    expect(page.locator(".rw-voz-texto")).to_have_text(completo)
-    # el botón pasa a «Mostrar menos» y conserva el foco: quien lo activó con el teclado puede volver a contraer
-    expect(page.locator(".rw-voz-mas")).to_be_focused()
+    expect(page.locator(".rw-voz-texto")).to_have_text(completo, timeout=8000)
     page.locator("#rw-input").fill("stock")
     page.locator(".rw-enviar").click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-voz")).to_have_attribute("data-category", "results")
     expect(page.locator(".rw-voz")).to_have_attribute("data-typing", "true")
-    assert page.locator(".rw-mensajes .rw-voz").count() == 0
     expect(page.locator(".rw-resultado-vista").first).to_have_text("Stock 10")
     page.locator(".rw-resultado summary").first.click()
     expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
@@ -144,7 +140,6 @@ def test_voz_separada_escribe_sin_retrasar_fuentes_y_conserva_resultados(navegad
     expect(page.locator(".rw-resultado")).to_have_count(6)
     assert peticiones[-1]["question"] == "stock" and peticiones[-1]["continuation"] == "pagina-2"
     expect(page.locator(".rw-voz")).to_have_attribute("data-category", "continuation")
-    page.get_by_role("button", name="Mostrar completo").click()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     captura = Path(__file__).resolve().parents[2] / ".cache/voz-widget" / f"demo-voz-{ancho}.png"
     captura.parent.mkdir(parents=True, exist_ok=True)
@@ -168,7 +163,6 @@ def test_voz_sin_movimiento_y_error_no_reemplaza_fuentes(navegador, demo, reduci
     page.goto(url)
     expect(page.locator(".rw-voz-texto")).not_to_be_empty()
     expect(page.locator(".rw-voz")).to_have_attribute("data-typing", "false")
-    expect(page.get_by_role("button", name="Mostrar completo")).to_be_hidden()
     _pedir_ayuda(page, "Qué puedo hacer")
     expect(page.locator(".rw-voz")).to_have_attribute("data-category", "capability")
     assert page.locator(".rw-voz-texto").inner_text() == page.locator(".rw-voz .rw-sr-solo").inner_text()

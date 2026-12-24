@@ -99,6 +99,12 @@ class MotorV2:
         self._validar_listo()
         return self.retriever.inventario_entidades()
 
+    @property
+    def lector_documentos(self):
+        """Lectura literal de los documentos del índice (ADR 0015); ``None`` si el índice no guarda su texto."""
+        self._validar_listo()
+        return getattr(self.retriever, "lector_documentos", None)
+
     def respuesta_conversacional(self, categoria, pregunta=""):
         respuestas = self.plantillas.get("conversacional", {}).get("respuestas", {})
         valor = respuestas.get(categoria, "")

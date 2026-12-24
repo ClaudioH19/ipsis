@@ -33,15 +33,13 @@ fixed catalog of 142 messages for each of Spanish, English and Portuguese,
 selected using the project's document language. Other languages use English
 guidance as a fallback. The seventeen categories are `welcome`, `greeting`, `thanks`,
 `farewell`, `capability`, `tips`, `searching`, `results`, `results_variants`,
-`results_documents`, `results_retry`, `opened_source`, `continuation`, `no_results`, `about`, `limits` and `examples`. The YAML catalogs live in `ipsis/recursos/voz/`, independently
+`results_documents`, `results_retry`, `continuation`, `no_results`, `about`, `limits` and `examples`. The YAML catalogs live in `ipsis/recursos/voz/`, independently
 of the existing tones and source templates. This is interface text, never
 documentary evidence or generated answers.
 
 The `results` and `continuation` templates can use `{count}` (the number with its noun, already singular or plural in the
-language: "3 resultados", "1 result"), `{n}` (the bare number) and `{query}` (what was searched). A template that uses none
-of them gets the count prepended ("3 resultados. …"), so the count always reaches the reader without taking a line of its own
-(the "N results for …" heading is kept only for screen readers). `results_variants` ("it depends on your case") and `results_documents` ("I found it in several documents") replace `results` on the first page when the API reports `result_shape: variants` or `documents` (see the `/ask` table below, and `v2.presentation.enabled`); they describe the page and never say which source answers. `results_documents` can also use `{n_docs}`, the number of distinct documents among the sources shown. With a `neutral` shape, or an assistant-messages bank without these two categories, `results` is used as always. The two correction paths below use `opened_source` (`{doc}` and `{scope_suffix}`, the latter already with its leading comma or empty) and `results_retry` (with `{count}`). The help menu is a "?" icon in the assistant's header. While
-the assistant is not speaking, or has not started yet, a dot fades in and out after its message to show it is waiting.
+language: "3 resultados", "1 result"), `{n}` (the bare number) and `{query}` (what was searched). The
+"N results for …" heading reaches only screen readers. `results_variants` ("it depends on your case") and `results_documents` ("I found it in several documents") replace `results` on the first page when the API reports `result_shape: variants` or `documents` (see the `/ask` table below, and `v2.presentation.enabled`); they describe the page and never say which source answers. `results_documents` can also use `{n_docs}`, the number of distinct documents among the sources shown. With a `neutral` shape, or an assistant-messages bank without these two categories, `results` is used as always. "None of these is mine" uses `results_retry`. The included phrases have 70 characters at most, because they are the title of the page. The help menu is a "?" icon in the assistant's header.
 
 **Search tips**, **What I can do**, **About the assistant**, **Scope** and
 **Examples** rotate through their messages locally,
@@ -51,14 +49,13 @@ Only complete courtesy expressions bypass document retrieval; a mixed query
 such as “hello, what is the stock of product A?” still searches the corpus.
 
 **Several questions in one message.** When the message holds more than one question, the widget shows one section per
-question under a fixed index: each section has the question as its title, its result count, its own sources (numbered from
-1 in that question's ranking), its own **Show more results** and, if nothing was found, its own notice. A source that is
+question, with a fixed index from three on: each section has the question as its title, its own pile of sheets (in the order
+of that question's ranking), its own **None of these is mine** and, if nothing was found, its own notice. A source that is
 the best for two questions appears under both. Questions beyond the limit (`v2.multi_question.max_questions`) are listed as
 buttons that search each one alone. A message with one question looks exactly as before.
 
 Guidance is revealed character by character, without delaying network requests
-or displaying sources character by character. **Show full message** finishes
-the animation immediately. A newer message cancels the previous animation.
+or displaying sources character by character. A newer message cancels the previous animation.
 Reduced motion preferences, including changes while typing, reveal the complete
 text; `ipsis widget style set animations.enabled=false` also disables typing.
 Screen readers receive the complete message once instead of character updates.
@@ -161,6 +158,8 @@ The widget uses three public endpoints; you can call them too:
 | Endpoint | What it returns |
 |---|---|
 | `POST /ask` with `{"question": "...", "session_id": "..."}` | `status` (`ok`, `related`, `no_answer`, `conversational`, `degraded`, `saturated`), `answer`, `answer_blocks` (`answer` by paragraph: `type` is `lead`, `passage` or `message`, with `text`, `connector`, `citation` and `chunk_id`; `passage` text is literal from the document), `fragments` (`doc_title`, `section`, `offset_start`, `offset_end`, `text`, `score`…), `plan` (`clarification` when the question has no topic: the assistant asks for it), `confidence_level` (`high`: direct answer read by the QA reader, 96.6 % correct on the measured banks; `medium`: direct answer without a reader, 85 %; `low`: related passage; absent when there is no answer), `confidence`, `latency_ms`, `exact_answer` when the reader marked a span, `alternatives` (only in `no_answer` with the proactive posture: similar literal passages, same fields as `fragments`; they do not answer the question) and `conversational_category` With engine v2 and `v2.presentation.enabled` the first page also carries `result_shape`: `variants` (the first two sources are variants of the same thing), `documents` (they come from different documents) or `neutral`. It describes the page, not whether the first source answers; `clear` only appears with an explicit `clear_margin`, which is not recommended. Further pages (`continuation`) never carry it. Also on the first page, with the multimedia lane on (`media.enabled` and a `media.min_score`), `media`: audio and video records written by a person (`media_id`, `title`, `kind`, `url`, `start_seconds`, `chapter_title`, `chapter_description`, `description`, `duration`, `version`). It never changes `fragments`; only records with a web link are published for now. |
+| `POST /document/read` with `{"doc_id", "version", "offset"}` | Only with `document_reading: true` (otherwise 404). The literal section that holds that point: `section`, `offset_start`, `offset_end`, `text`, `source_blocks`, and `previous` / `next` (`section`, `offset_start`) |
+| `POST /document/find` with `{"doc_id", "version", "query"}` | Only with `document_reading: true`. Where those words appear: `terms` (what was searched), `total` and `matches` (`offset_start`, `offset_end`), in document order |
 | `GET /config` | What the widget needs: `assistant_name`, `greeting`, `response_mode`, `preset`, `density`, `citations`, `interface` texts, `microcopy` of the tone, `assistant_messages`, `animations_enabled`, `placement` and `avatar` |
 | `GET /health`, `GET /ready` | Liveness and readiness (with the same diagnosis as `ipsis doctor` under `project`) |
 
@@ -198,36 +197,35 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
 
 - **Search box at the bottom**, like a chat: the results scroll above it, on desktop and on phones. The
   box has a clear button.
-- **Assistant message above the box**, where attention is: it says how many results there are (see the
-  `{count}` templates above). With `avatar.placement: message` (the default for new projects) the avatar
-  sits to its right; `header`, `top-corner` and `bottom-corner` still work
-  ([personality.md](personality.md)). While the phone keyboard is open the avatar is hidden to save space.
-- **Loading:** while a search runs, grey skeleton cards fall into place one after another, with a status
-  line that moves through "Reading the documents…", "Comparing sources…" and "Sorting by relevance…"; the
-  results then enter one at a time. "Show more results" adds a single skeleton card below the list. It
-  respects `prefers-reduced-motion` and `animations.enabled: false`.
-- **One open source, the rest as rows:** the first source comes open and marked "Closest" (never as the answer); the others
-  are one-line rows with their number, scope or section, and document. Each row is a button: opening one closes the others in
-  its list. The open source shows the literal passage first and its origin in one line below it (document, version and
-  section path); the file name, distinctive terms and character positions are inside "Read full context". When the passage does not fit, the excerpt starts at the
-  piece that made the search match (`excerpt_start` in the API), with "…" before it. With
-  `presentation.expand_context: true` every source comes open and opening one does not close the others.
-- **Scope label:** a row starts with what tells the unit apart from its siblings (for example "Práctica Profesional II").
-  The API returns it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.
-- **Page shape** (`v2.presentation.enabled`, on by default, makes the API return `result_shape`; [ADR 0010](../decisions/0010-presentation-by-result-shape.md)): when the first sources
-  are `variants` of the same thing (for example the table of each internship), a "This depends on your case. Which one is yours?"
-  selector above the list opens the passage of the case you pick, and the assistant message only gives the count; when they come from several `documents`, the first card of each document gets a
-  heavier top border. The assistant message changes too (`results_variants`, `results_documents`). Neither the sources
-  shown nor their order change, and a `neutral` page looks as without the setting.
+- **The assistant heads the page:** its phrase is the title, with no bubble, and your question is above it in small type. With
+  `avatar.placement: message` (the default for new projects) the avatar sits beside it; `header`, `top-corner` and
+  `bottom-corner` still work ([personality.md](personality.md)).
+- **Loading:** while a search runs the assistant stays alone in the center; when the sources arrive it moves up to its place.
+  Folio flies off as a paper plane and comes back with the answer. It respects `prefers-reduced-motion` and
+  `animations.enabled: false`.
+- **One open sheet, the rest behind it:** the first source comes open and marked "Closest" (never as the answer); the others
+  peek out behind it with their full name. Touching one brings it to the front. The open sheet shows the literal passage and
+  its origin below. When the passage does not fit, the excerpt starts at the piece that made the search match (`excerpt_start`
+  in the API), with "…" before it. With `presentation.expand_context: true` every source comes open.
+- **Read around and search the document** (`document_reading: true` in `config/assistant.yaml`;
+  [ADR 0015](../decisions/0015-read-around-a-source.md)): touching the origin unfolds the sheet with the whole section and the
+  passage marked. "↑" and "↓" add the previous and next sections, and the box below searches words in that document, ignoring
+  accents and case; each submit goes to the next match. "Back to the answers" or Escape return. **Anyone who can use the
+  widget will be able to read the full text of the indexed documents.** New projects come with it on and existing ones with it
+  off: `ipsis configure document_reading=true` and restart the service. When off, the origin opens the context that came with
+  the source, inside the same sheet.
+- **Name of each sheet:** what tells the unit apart from its siblings (for example "Práctica Profesional II"). The API returns
+  it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.
+- **Page shape** (`v2.presentation.enabled`, on by default, makes the API return `result_shape`;
+  [ADR 0010](../decisions/0010-presentation-by-result-shape.md)): it changes what the assistant says, depending on whether the
+  sources are `variants` of the same thing ("Which one is yours?") or come from several `documents`. Neither the sources nor
+  their order change.
+- **"None of these is mine":** under the sheets, it asks for the next page and opens its first source. The earlier ones fold
+  into a single sheet, "Back to the N previous": none is lost. It does not appear when there are no more results.
 - **Multimedia lane** (only with `media.enabled`): after the sources, a separate block "There is also a video about this" shows the
   record's own text (type, duration, chapter and minute, description, "According to the video description") and a button that opens
   the link in a new tab. For YouTube and Vimeo the link includes the chapter's minute. There is no embedded player (no iframe), and
   links that are not `http`/`https` are never shown.
-- **Correction paths** (only when the API reports `result_shape`): opening a source that is not the first
-  makes the assistant say where it is from ("This is from *Rules*, Internship II"), once per card, without claiming it is
-  the answer and without sending anything to the server. Under the list, next to "Show more results", a "This isn't it" button
-  requests the same next page, the assistant answers "Then maybe you were looking for…" and the first new source opens
-  while the earlier ones stay as rows (nothing is removed). It does not appear when there are no more results.
 - **Test page:** `/widget/demo.html` takes the whole screen on phones (no page header; the access-key
   form is at `#clave-acceso`) and fits the window on desktop.
 
@@ -369,6 +367,7 @@ It generates, to serve them from another server:
 
 - `widget.js` and `snippet.html`;
 - `avatar.js` and `avatar.js.LICENSE.txt` (the engine and its licenses);
+- `reader.js` (read around a source, only requested when used);
 - `avatars/<name>.avatar.json`: the active avatar, with the project's
   colors. When there is an avatar, the snippet carries `avatar-base="."`:
   the widget loads the engine and the definition from that folder, not from

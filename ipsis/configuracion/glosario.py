@@ -50,6 +50,7 @@ ASISTENTE = {
     "descripcion_dominio": _c("domain_description"), "idioma": _c("language"), "perfil": _c("profile"),
     "cors_origenes": _c("cors_origins"), "claves_widget": _c("widget_keys"),
     "registro": _c("query_log", {"activo": _c("enabled")}),
+    "lectura_documento": _c("document_reading"),
 }
 
 MOTOR = {

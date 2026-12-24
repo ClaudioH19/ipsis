@@ -8,6 +8,12 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **Read around a source and search inside its document** ([ADR 0015](docs/decisions/0015-read-around-a-source.md)). Touching
+  the origin of a source unfolds its sheet: the whole section with the passage marked, the previous and next sections on
+  demand, and a box that searches words in that document. New endpoints `POST /document/read` and `POST /document/find`, with
+  the same key, origin and rate limits as `/ask`. **With it on, anyone who can use the widget can read the full text of the
+  indexed documents:** `document_reading` in `config/assistant.yaml` comes on in new projects and is off in existing ones
+  until you run `ipsis configure document_reading=true`. Indexes do not need rebuilding.
 - **The excerpt starts where the search matched.** The search finds small pieces and publishes the section that holds them;
   the card used to show the first 400 characters of the section, even when the match was further down. `/ask` adds an optional
   `excerpt_start` to each fragment (the start of the sentence of the first retrieved piece) and the widget starts there when
@@ -51,11 +57,13 @@ a minor change may break compatibility and is marked as such.
 
 ### Changed
 
-- **Results: one open source, the rest as one-line rows** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md)).
-  The literal passage goes first and its origin takes one line below it; the file name, distinctive terms and positions moved
-  inside "Read full context". For `variants`, the "Choose your case" shortcuts are now a selector, "This depends on your case.
-  Which one is yours?", that opens the passage of the chosen case instead of scrolling. The first source is marked "Closest".
-  Sources and their order do not change. The question index now marks the first visible question when several fit on screen.
+- **Results as sheets of paper** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md)). The assistant heads the page
+  with a short phrase, one source is open and the others peek out behind it; touching one brings it to the front. The first
+  is marked "Closest". The case shortcuts, numbers, skeleton cards, message bubbles and the "Show more results" button are
+  gone; "None of these is mine" asks for the next page and keeps the earlier sources in one sheet. Folio flies off as a paper
+  plane while it searches and turns when you change sheets (new avatar event `source_opened`). Sources and their order do not
+  change. New projects get a paper palette; an existing `config/styles.yaml` keeps its own colors.
+- The assistant-messages banks lose `opened_source`, and the included phrases are at most 70 characters.
 - **Upgrading needs no action.** A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
   is not rebuilt. The v1 components, the `rendering`, `abstention` and `acceptance_criteria` sections, the v1
   `profile_overrides`, `posture` in `assistant.yaml` and an old `config/calibration.yaml` are ignored; delete them when
