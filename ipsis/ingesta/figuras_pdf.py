@@ -19,6 +19,7 @@ _JUNTA = 10           # puntos entre dos partes de una misma figura
 _JUNTA_FOTOS = 4      # las tiras en que algunos programas cortan una foto
 _ROTULO = 8           # puntos entre un dibujo y el rótulo de un eje
 _CERCA_PIE = 60
+_ENTRE_PANELES = 24   # puntos entre los paneles de una figura, de izquierda a derecha
 _PARRAFO = 40         # letras de un renglón de texto corrido; un rótulo es más corto
 _MAX_OBJETOS = 200_000
 _MUCHOS = 4000        # con más objetos, los diminutos se juntan por zona antes de comparar
@@ -345,9 +346,34 @@ def _tablas(objetos: list[Objeto], renglones) -> list[_Grupo]:
             if len(g.objetos) >= 4 and all(o.clase in (CAJA, REGLA) for o in g.objetos) and _densidad(g.caja, renglones) > 3]
 
 
+def encierran_texto(cajas: list[Caja], renglones, pie: Caja | None = None) -> bool:
+    """Unir dos figuras de columnas distintas deja dentro un párrafo o un pie que no era de ninguna."""
+    union = _abarcar(cajas)
+    return any(_comun(r.caja, union) > .5 * area(r.caja) and all(_comun(r.caja, c) < .5 * area(r.caja) for c in cajas)
+               for r in renglones if (r.corrido or r.es_pie) and r.caja != pie)
+
+
+def _de_otro_pie(g: _Grupo, pie: Caja, pies: list[Caja], corridos: list[Caja]) -> bool:
+    """Si en la columna del grupo hay otro pie, sin texto entre los dos: es la figura de al lado, no un panel de esta."""
+    def comparten(a: Caja, b: Caja) -> float:
+        return min(a[2], b[2]) - max(a[0], b[0])
+
+    def seguidos(p: Caja) -> bool:
+        abajo, arriba = sorted((g.caja, p), key=lambda c: c[1])
+        return not any(abajo[3] - 2 < (c[1] + c[3]) / 2 < arriba[1] + 2 and comparten(c, g.caja) > 0 for c in corridos if c != p)
+
+    return any(comparten(g.caja, p) > max(0, comparten(g.caja, pie)) and seguidos(p) for p in pies if p != pie)
+
+
 def _junto_al_pie(pie: Caja, grupos: list[_Grupo], tablas: list[_Grupo], renglones) -> list[_Grupo]:
     """Los grupos que van entre un pie y el párrafo o la tabla más cercanos, arriba o debajo: los paneles de su figura."""
-    barreras = [r.caja for r in renglones if (r.corrido or r.es_pie) and r.caja != pie] + [g.caja for g in tablas]
+    corridos = [r.caja for r in renglones if (r.corrido or r.es_pie) and r.caja != pie]
+    barreras = corridos + [g.caja for g in tablas]
+    pies = [r.caja for r in renglones if r.es_pie]
+    grupos = [g for g in grupos if len(g.objetos) > 2 or any(o.clase != REGLA for o in g.objetos)]  # la raya de una fracción
+    grupos = sorted((g for g in grupos if not _de_otro_pie(g, pie, pies, corridos)),
+                    key=lambda g: max(g.caja[0] - pie[2], pie[0] - g.caja[2], 0))
+
     for arriba in (True, False):
         tope = 1e6
         for b in barreras:
@@ -361,7 +387,7 @@ def _junto_al_pie(pie: Caja, grupos: list[_Grupo], tablas: list[_Grupo], renglon
             for g in grupos:
                 if g in propios or g.caja[1] < zona[1] or g.caja[3] > zona[3]:
                     continue
-                if g.caja[0] < zona[2] + 24 and zona[0] - 24 < g.caja[2]:
+                if g.caja[0] < zona[2] + _ENTRE_PANELES and zona[0] - _ENTRE_PANELES < g.caja[2] and not encierran_texto([*(p.caja for p in propios), g.caja], renglones, pie):
                     propios.append(g)
                     zona, cambio = (min(zona[0], g.caja[0]), zona[1], max(zona[2], g.caja[2]), zona[3]), True
         if propios:

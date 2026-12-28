@@ -11,7 +11,7 @@ a minor change may break compatibility and is marked as such.
 - **The images of the documents, next to their passage** ([ADR 0016](docs/decisions/0016-images-of-the-documents.md)). If the
   section of a source had a photo or a diagram, the widget shows it in its place with its caption, and touching it enlarges it.
   Word, Markdown and PDF. In a PDF, also the diagrams and plots drawn with lines, which are not stored as images: they are found
-  by rules, without a model, and in the measurement they went from 32 % to 74 % of the figures found, with 96 % of the crops right.
+  by rules, without a model, and in the measurement the figures well cropped went from 40 % to 84 %, with 93 % of the crops right.
   The labels of a drawing are read in it instead of loose in the passage.
   Images are not searched or described: the sources, their order and their text do not change. `/ask`
   adds an optional `images` to each fragment and `GET /document/image/{image_id}` serves them, with the same key and origin.

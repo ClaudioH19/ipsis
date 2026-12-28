@@ -100,6 +100,30 @@ def test_los_paneles_de_un_mismo_pie_son_una_figura():
     assert _cerca(caja, (90, 390, 390, 500))
 
 
+def _panel(x, y, ancho=200, alto=100):
+    puntos = " ".join(f"{x + ancho * i / 10} {y + 10 + (i * 37) % (alto - 20)} {'l' if i else 'm'}" for i in range(11))
+    return f"{puntos} S {_linea(x, y, x, y + alto)} {_linea(x, y, x + ancho, y)} {_linea(x, y + 30, x + ancho, y + 50)}"
+
+
+def test_dos_figuras_juntas_con_su_propio_pie_son_dos():
+    # A la misma altura y a menos distancia que los paneles de una sola figura.
+    izq, der = _cajas(f"{_panel(80, 500)} {_panel(295, 500)} {_texto(80, 480, 'Figura 1. Ingreso.')} {_texto(295, 480, 'Figura 2. Salida.')}")
+    assert _cerca(izq, (80, 500, 280, 600)) and _cerca(der, (295, 500, 495, 600))
+
+
+def test_las_figuras_de_dos_columnas_no_se_llevan_el_texto_de_en_medio():
+    columna = " ".join(_texto(295, 560 - 14 * i, "El comite revisa cada solicitud en un plazo de diez dias", 8) for i in range(6))
+    izq, der = sorted(_cajas(f"{_panel(80, 400, 200, 300)} {_texto(80, 380, 'Figura 1. Ingreso.')} "
+                             f"{_panel(295, 600)} {_texto(295, 580, 'Figura 2. Salida.')} {columna}"))
+    assert _cerca(izq, (80, 400, 280, 700)) and _cerca(der, (295, 600, 495, 700))
+
+
+def test_los_paneles_siguen_juntos_aunque_al_lado_haya_otra_figura():
+    paneles = f"{_panel(60, 500, 110)} {_panel(185, 500, 110)} {_texto(60, 480, 'Figura 1. Antes y despues del cambio.')}"
+    izq, der = _cajas(f"{paneles} {_panel(315, 500)} {_texto(315, 480, 'Figura 2. Salida.')}")
+    assert _cerca(izq, (60, 500, 295, 600)) and _cerca(der, (315, 500, 515, 600))
+
+
 def test_con_pie_basta_un_dibujo_de_lineas_rectas():
     rejilla = " ".join(_caja(100 + 60 * i, 400 + 50 * j, 40, 30) for i in range(5) for j in range(2))
     assert _cajas(rejilla) == []
@@ -202,3 +226,35 @@ def test_dos_figuras_no_se_tapan_en_el_texto(tmp_path):
                      _flecha(310, 270, 360, 270), _caja(360, 250, 90, 40, "Salida")])
     _, imagenes = _extraer(tmp_path, _texto(72, 700, PARRAFO), FLUJO, _texto(72, 400, PARRAFO + " otra vez"), otro)
     assert len(imagenes) == 2 and imagenes[0].offset_fin <= imagenes[1].offset_inicio
+
+
+def _pies(tmp_path, *operadores):
+    texto, imagenes = _extraer(tmp_path, *operadores)
+    return [texto[i.pie_inicio:i.pie_fin] if i.pie_inicio is not None else None for i in imagenes]
+
+
+def test_cada_figura_de_dos_columnas_lleva_su_pie(tmp_path):
+    # El de la derecha queda más alto que el de la izquierda, y más cerca de la figura que no es suya.
+    pies = _pies(tmp_path, _panel(80, 480, 200, 120), _texto(80, 462, "Figura 1. Ingreso."),
+                 _panel(295, 500), _texto(295, 484, "Figura 2. Salida."))
+    assert sorted(pies) == ["Figura 1. Ingreso.", "Figura 2. Salida."]
+
+
+def test_el_pie_de_la_figura_de_arriba_no_sirve_a_la_de_debajo(tmp_path):
+    # La segunda tiene una tabla entre ella y su pie: sin pie es mejor que con uno ajeno.
+    filas = " ".join(_texto(80, 400 - 14 * i, f"Dato {i}: {i * 7} mm") for i in range(6))
+    pies = _pies(tmp_path, _panel(80, 600), _texto(80, 585, "Figura 1. Cinta de poliester."),
+                 _panel(80, 420, 200, 150), filas, _texto(80, 300, "Figura 2. Cinta de nailon."))
+    assert pies.count("Figura 1. Cinta de poliester.") == 1 and len(pies) == 2
+
+
+def test_si_el_documento_pone_los_pies_encima_cada_figura_toma_el_de_encima(tmp_path):
+    pies = _pies(tmp_path, _texto(80, 715, "Figura 1. Ingreso."), _panel(80, 600),
+                 _texto(80, 580, "Figura 2. Salida."), _panel(80, 465))
+    assert pies == ["Figura 1. Ingreso.", "Figura 2. Salida."]
+
+
+def test_el_pie_no_se_confunde_con_su_mencion_en_el_texto(tmp_path):
+    pies = _pies(tmp_path, _texto(80, 740, "El tramite tiene tres pasos. [Figura 1] Ingresos y egresos van aparte."),
+                 _panel(80, 500), _texto(80, 480, "Figura 1. Ingreso."))
+    assert pies == ["Figura 1. Ingreso."]

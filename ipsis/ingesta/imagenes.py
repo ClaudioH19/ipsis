@@ -23,7 +23,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from ipsis.configuracion import rutas
-from ipsis.ingesta.figuras_pdf import FONDO, LADO_MINIMO as PUNTOS_MINIMOS, figuras_de, objetos_de, plantilla, renglones_de, renglones_en
+from ipsis.ingesta.figuras_pdf import (
+    FONDO, LADO_MINIMO as PUNTOS_MINIMOS, encierran_texto, figuras_de, objetos_de, plantilla, renglones_de, renglones_en,
+)
 from ipsis.nucleo.documentos import DocumentoPreparado, ImagenDocumento
 
 FORMATOS = {".docx", ".md", ".markdown", ".pdf"}
@@ -474,8 +476,22 @@ class _TextoPDF(_Texto):
         ini, fin = self.paginas[pagina]
         if len(clave) < 6 or self.plegado.count(clave) >= REPETIDA:
             return None
-        p = self.plegado.find(clave, max(0, ini - 80), fin + 80)
-        return self.offsets[p] if p >= 0 else None
+        mejor, p = None, self.plegado.find(clave, max(0, ini - 80), fin + 80)
+        while p >= 0:
+            offset, hasta = self.offsets[p], self.offsets[p + len(clave) - 1] + 1
+            rango = self.fuente[hasta:hasta + 1].isalnum(), self._es_mencion(offset)
+            if mejor is None or rango < mejor[0]:
+                mejor = rango, offset
+            p = self.plegado.find(clave, p + 1, fin + 80)
+        return mejor[1] if mejor else None
+
+    def _es_mencion(self, offset: int) -> int:
+        """Cuánto parece nombrar el pie («ver [Figura 3] Esquemas…») en vez de serlo: un pie empieza su párrafo, su renglón o
+        al menos una frase."""
+        elemento, antes = self.elemento_en(offset), self.fuente[max(0, offset - 2):offset]
+        if offset == 0 or antes.endswith("\n") or (elemento is not None and elemento.offset_inicio == offset):
+            return 0
+        return 1 if antes.rstrip().endswith((".", ":", ";")) else 3 if antes.endswith(("(", "[")) else 2
 
     def elemento_en(self, offset: int):
         i = bisect.bisect_right(self._fines, offset)
@@ -497,16 +513,20 @@ def _de_pdf(ruta: Path, preparado: DocumentoPreparado, salida: Extraccion):
         fijas = plantilla(objetos)
         textos = [pagina.get_textpage() for pagina in pdf]
         texto = _TextoPDF(preparado, [t.get_text_range() for t in textos])
+        paginas = []
         for n, propios in enumerate(objetos):
-            if not propios or not textos[n].count_chars():
-                continue  # sin capa de texto la página entera es un escaneo
+            if propios and textos[n].count_chars():  # sin capa de texto la página entera es un escaneo
+                renglones = renglones_de(textos[n], _PIE.match)
+                if cajas := figuras_de(propios, renglones, tuple(pdf[n].get_cropbox()), fijas):
+                    paginas.append((n, cajas, renglones))
+        encima = _pies_encima(paginas)
+        for n, cajas, renglones in paginas:
             pagina = pdf[n]
-            renglones = renglones_de(textos[n], _PIE.match)
-            cajas = figuras_de(propios, renglones, tuple(pagina.get_cropbox()), fijas)
             figuras: list[tuple[list[float], _Lugar | None]] = []
             for caja in map(list, cajas):
-                lugar = _lugar_pdf(caja, textos[n], texto, n)
-                gemela = next((f for f in figuras if lugar and lugar.pie and f[1] and f[1].pie == lugar.pie), None)
+                lugar = _lugar_pdf(caja, _pies_de(caja, cajas, renglones, encima), textos[n], texto, n)
+                gemela = next((f for f in figuras if lugar and lugar.pie and f[1] and f[1].pie == lugar.pie
+                               and not encierran_texto([f[0], caja], renglones)), None)
                 if gemela is not None:  # partes de una figura con un solo pie
                     gemela[0][:] = _union(gemela[0], caja)
                 else:
@@ -526,21 +546,60 @@ def _union(a, b) -> list[float]:
     return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
 
 
-def _lugar_pdf(caja, hoja, texto: _TextoPDF, n: int) -> _Lugar | None:
+def _distancia(caja, pie) -> float:
+    return max(caja[1] - pie[3], pie[1] - caja[3])
+
+
+def _misma_columna(a, b) -> bool:
+    return min(a[2], b[2]) > max(a[0], b[0])
+
+
+def _con_figura(pie, cajas, arriba: bool, salvo=None, cerca=2 * _CERCA_PIE) -> bool:
+    """Si el pie tiene en su columna una figura justo arriba, o justo debajo. Entre los dos puede haber una tabla corta."""
+    return any(_misma_columna(c, pie) and -4 <= (c[1] - pie[3] if arriba else pie[1] - c[3]) <= cerca
+               for c in cajas if salvo is None or tuple(c) != tuple(salvo))
+
+
+def _pies_encima(paginas) -> bool:
+    """Si este documento pone los pies encima de sus figuras. Solo lo dicen los pies que tienen figura de un único lado, y
+    encima tiene que estar cerca: un renglón que empieza «La figura 3 muestra…» también parece un pie."""
+    lados = [(_con_figura(r.caja, cajas, True), _con_figura(r.caja, cajas, False, cerca=_CERCA_PIE))
+             for _, cajas, renglones in paginas for r in renglones if r.es_pie]
+    return lados.count((False, True)) > lados.count((True, False))
+
+
+def _pies_de(caja, cajas, renglones, encima: bool) -> list[tuple[tuple, bool]]:
+    """Los pies que pueden ser de esta figura, del más probable al menos, y si están debajo. El que ya acompaña a otra figura,
+    en otra columna o del lado en que este documento pone los pies, no es de esta."""
+    salida = []
+    for pie in (r.caja for r in renglones if r.es_pie):
+        lejos, suya, debajo = _distancia(caja, pie), _misma_columna(caja, pie), pie[1] < caja[1]
+        if not -4 <= lejos <= _CERCA_PIE:
+            continue
+        if suya:
+            ajeno = debajo == encima and _con_figura(pie, cajas, not encima, caja)
+        else:
+            ajeno = _con_figura(pie, cajas, True, caja) or _con_figura(pie, cajas, False, caja)
+        if not ajeno:
+            salida.append(((not suya, lejos > _CERCA_PIE / 2, debajo == encima, lejos), pie, debajo))
+    return [(pie, debajo) for _, pie, debajo in sorted(salida)]
+
+
+def _lugar_pdf(caja, pies, hoja, texto: _TextoPDF, n: int) -> _Lugar | None:
     izq, inf, der, sup = caja
 
     def lineas(a, b, c, d):
         return [x for x in hoja.get_text_bounded(a, b, c, d).splitlines() if x.strip()] if d > b else []
 
-    # El pie: la línea con forma de pie más cercana; a igual distancia, la de abajo.
-    for cerca in (_CERCA_PIE / 2, _CERCA_PIE):
-        for candidatas, debajo in ((lineas(0, inf - cerca, 1e5, inf + 2), True), (lineas(0, sup - 2, 1e5, sup + cerca)[::-1], False)):
-            for linea in candidatas:
-                offset = texto.buscar(linea, n) if _PIE.match(linea) else None
-                elemento = texto.elemento_en(offset) if offset is not None else None
-                if elemento is not None:
-                    punto = elemento.offset_inicio if debajo and offset - elemento.offset_inicio < 4 else elemento.offset_fin
-                    return _Lugar(punto, punto, elemento, texto.pie_en(elemento, offset))
+    for pie, debajo in pies:
+        # El renglón entero: la caja del pie puede traer solo «FIG. 1:» si después cambia la letra.
+        renglon = lineas(pie[0] - 1, pie[1], 1e5, pie[3])
+        for linea in [*renglon, " ".join(renglon)]:  # justificado, puede venir una palabra por línea
+            offset = texto.buscar(linea, n) if _PIE.match(linea) else None
+            elemento = texto.elemento_en(offset) if offset is not None else None
+            if elemento is not None:
+                punto = elemento.offset_inicio if debajo and offset - elemento.offset_inicio < 4 else elemento.offset_fin
+                return _Lugar(punto, punto, elemento, texto.pie_en(elemento, offset))
     # Sin pie: el texto de su columna, primero el que la precede.
     for candidatas, antes in ((lineas(izq - 20, sup - 2, der + 20, sup + _CERCA_TEXTO)[::-1], True),
                               (lineas(izq - 20, inf - _CERCA_TEXTO, der + 20, inf + 2), False)):
