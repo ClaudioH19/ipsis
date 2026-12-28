@@ -77,6 +77,7 @@ load:
   added: '  + {file}: doc_id={doc_id!r}, title={title!r}'
   warning: '      [!] {warning}'
   homonym: '      [!] there was already a document with that name ({doc_id!r}) and different content: this one was added separately and both are indexed. If it replaces it, remove the old file from documents/ and run ''ipsis sync'', which retires it and rebuilds the index.'
+  image_conflict: 'there is already a different image at documents/{file}: it was not replaced, and it is the one that will be shown'
   done: '{n} new document(s) added to the catalog (documents/catalog.yaml).'
   rejected: '  x {file}: not loaded. {reason}'
   rejected_summary: '{n} file(s) were not loaded (see above); the rest were.'
@@ -104,6 +105,8 @@ sync:
   failed: 'Could not update: {error}'
   lock_hint: 'If ''ipsis serve'' (or another process) is using the index, stop it and run ''ipsis sync'' again.'
   media_changed: 'The media cards changed since the last index: the index will be rebuilt.'
+  images_pending: 'The images of the documents are missing or one changed: they will be saved without indexing the text again.'
+  images_restart: 'If ''ipsis serve'' is running, restart it to show them.'
 index:
   help: Parse, chunk, embed and store the index.
   opt_corpus: 'Folder with the documents to index (default: ''documents'').'
@@ -120,6 +123,8 @@ index:
   time: 'Total time: {seconds:.1f}s'
   next: 'Next step: ''ipsis serve'' (or ''ipsis ask "..."'' if it is already serving).'
   media_indexed: 'Media: {cards} card(s) and {chapters} chapter(s) indexed in {collection}.'
+  images_saved: '  Document images: {n} saved.'
+  images_skipped: '  [!] {doc_id}: {n} image(s) that cannot be shown: {files} (unsupported format, missing file or on the network).'
   media_error: '  [!] media/{id}.yaml: {error}'
   media_none: 'Media: no usable card found, so nothing was indexed for the media lane.'
 demo:
@@ -621,6 +626,7 @@ check:
   index_incompatible: 'incompatible: {reason}'
   index_corpus_changed: the documents changed since the last indexing
   index_ok: compatible ({model}, {n} chunks, corpus unchanged)
+  index_images_pending: 'the index works, but the images of the documents are missing or one changed (document_images)'
   golden_import: ipsis golden import <file>
   golden_none: none (optional)
   golden_stale: '{reason}: do not use it to evaluate until you update it'
@@ -1035,6 +1041,7 @@ progress:
   stage_vectores: "Computing vectors for {total} passage(s)"
   stage_indice: "Saving {total} passage(s) to the index"
   stage_guardado: Saving vocabulary and corpus references
+  stage_imagenes: Saving the images of the documents
   stage_cortesia: Checking whether it is a greeting or a question
   stage_preparacion: Preparing the question
   stage_recuperacion: Finding the most relevant passages

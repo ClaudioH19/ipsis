@@ -40,6 +40,7 @@ widget_keys: []           # optional public keys for the widget
 query_log:
   enabled: false          # .ipsis/logs/queries.jsonl, for `ipsis audit`
 document_reading: true    # read around and search the document; publishes its full text (if missing: false)
+document_images: true     # show the images of the documents next to their passage (if missing: false)
 ```
 
 ## Versioning

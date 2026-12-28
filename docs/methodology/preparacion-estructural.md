@@ -198,7 +198,8 @@ costos de embeddings, búsqueda, cross-encoder y lector se miden por separado.
 | DOCX: párrafos, títulos declarados, listas textuales | Conservados en orden; sin reproducir numeración automática de Word |
 | DOCX: tablas, filas, celdas vacías/omitidas y combinaciones | Geometría y referencias conservadas; vista previa tabular |
 | DOCX: tablas anidadas | Texto conservado; relaciones internas no soportadas, con aviso |
-| Imágenes, formas y ecuaciones | Sin extracción visual/matemática, con aviso |
+| Imágenes de Word, Markdown y PDF | Fuera del texto y de la búsqueda; con `document_images` se guardan aparte, ligadas a su lugar ([ADR 0016](../decisions/0016-images-of-the-documents.md)) |
+| Formas, gráficos y ecuaciones | Sin extracción visual/matemática, con aviso |
 | Encabezados, pies y notas fuera del cuerpo | No extraídos, con aviso cuando existen partes correspondientes |
 | Control de cambios | No resuelto; aviso y revisión de vista previa |
 | Markdown (`.md`, `.markdown`) | Títulos `#`, párrafos y listas con sección y offsets literales; parser `markdown-estructura-1`, que reutiliza el de `parsear.py`. Las tablas Markdown quedan como párrafos (una fila por párrafo, sin celdas ni encabezados), con aviso |

@@ -159,6 +159,7 @@ The widget uses three public endpoints; you can call them too:
 |---|---|
 | `POST /ask` with `{"question": "...", "session_id": "..."}` | `status` (`ok`, `related`, `no_answer`, `conversational`, `degraded`, `saturated`), `answer`, `answer_blocks` (`answer` by paragraph: `type` is `lead`, `passage` or `message`, with `text`, `connector`, `citation` and `chunk_id`; `passage` text is literal from the document), `fragments` (`doc_title`, `section`, `offset_start`, `offset_end`, `text`, `score`…), `plan` (`clarification` when the question has no topic: the assistant asks for it), `confidence_level` (`high`: direct answer read by the QA reader, 96.6 % correct on the measured banks; `medium`: direct answer without a reader, 85 %; `low`: related passage; absent when there is no answer), `confidence`, `latency_ms`, `exact_answer` when the reader marked a span, `alternatives` (only in `no_answer` with the proactive posture: similar literal passages, same fields as `fragments`; they do not answer the question) and `conversational_category` With engine v2 and `v2.presentation.enabled` the first page also carries `result_shape`: `variants` (the first two sources are variants of the same thing), `documents` (they come from different documents) or `neutral`. It describes the page, not whether the first source answers; `clear` only appears with an explicit `clear_margin`, which is not recommended. Further pages (`continuation`) never carry it. Also on the first page, with the multimedia lane on (`media.enabled` and a `media.min_score`), `media`: audio and video records written by a person (`media_id`, `title`, `kind`, `url`, `start_seconds`, `chapter_title`, `chapter_description`, `description`, `duration`, `version`). It never changes `fragments`; only records with a web link are published for now. |
 | `POST /document/read` with `{"doc_id", "version", "offset"}` | Only with `document_reading: true` (otherwise 404). The literal section that holds that point: `section`, `offset_start`, `offset_end`, `text`, `source_blocks`, and `previous` / `next` (`section`, `offset_start`) |
+| `GET /document/image/{image_id}` | Only with `document_images: true` (otherwise 404). An image of the indexed documents, as WebP. Its `image_id` comes in `images`, which `fragments` and `/document/read` then carry when the text has any: `offset_start`, `offset_end`, `width`, `height`, `alt` (written by the author), `caption` (literal) and `page` |
 | `POST /document/find` with `{"doc_id", "version", "query"}` | Only with `document_reading: true`. Where those words appear: `terms` (what was searched), `total` and `matches` (`offset_start`, `offset_end`), in document order |
 | `GET /config` | What the widget needs: `assistant_name`, `greeting`, `response_mode`, `preset`, `density`, `citations`, `interface` texts, `microcopy` of the tone, `assistant_messages`, `animations_enabled`, `placement` and `avatar` |
 | `GET /health`, `GET /ready` | Liveness and readiness (with the same diagnosis as `ipsis doctor` under `project`) |
@@ -217,6 +218,12 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
   widget will be able to read the full text of the indexed documents.** New projects come with it on and existing ones with it
   off: `ipsis configure document_reading=true` and restart the service. When off, the origin opens the context that came with
   the source, inside the same sheet.
+- **Images of the documents** (`document_images: true` in `config/assistant.yaml`;
+  [ADR 0016](../decisions/0016-images-of-the-documents.md)): if the section of a source had a photo or a diagram, the sheet shows
+  it in its place, with its caption. Touching it enlarges it. If the section has more, a button opens them with the whole text.
+  Word, Markdown and PDF. **Anyone who can use the widget will see them, signatures and photos of people included.** New projects
+  come with it on and existing ones with it off: `ipsis configure document_images=true`, `ipsis sync` (it does not index the text
+  again) and restart the service.
 - **Name of each sheet:** what tells the unit apart from its siblings (for example "Práctica Profesional II"). The API returns
   it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.
 - **Page shape** (`v2.presentation.enabled`, on by default, makes the API return `result_shape`;
@@ -338,10 +345,12 @@ If your site uses a Content Security Policy, allow the assistant's domain:
 script-src  'self' https://assistant.your-domain.com;
 connect-src 'self' https://assistant.your-domain.com;
 style-src   'self' https://assistant.your-domain.com 'unsafe-inline';
+img-src     'self' data:;
 ```
 
 - `style-src` allows the `/styles.css` sheet and the widget's own style,
   which lives isolated in its Shadow DOM.
+- `img-src data:` is for the images of the documents. Without it, the text is shown without them.
 - The animated avatar also needs `'unsafe-eval'` in `script-src`, because
   its library validates the definition with ajv, which compiles the schema
   in the browser. Without it, the widget shows the icon and the chat works

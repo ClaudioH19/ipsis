@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -624,9 +624,11 @@ dependencies = [
     { name = "huggingface-hub" },
     { name = "onnxruntime" },
     { name = "openpyxl" },
+    { name = "pillow" },
     { name = "prompt-toolkit" },
     { name = "pydantic" },
     { name = "pypdf" },
+    { name = "pypdfium2" },
     { name = "python-docx" },
     { name = "pyyaml" },
     { name = "qdrant-client" },
@@ -647,12 +649,9 @@ export = [
     { name = "torch" },
 ]
 ocr = [
-    { name = "pypdfium2" },
     { name = "pytesseract" },
 ]
 test = [
-    { name = "pillow" },
-    { name = "pypdfium2" },
     { name = "pytest" },
 ]
 
@@ -664,13 +663,12 @@ requires-dist = [
     { name = "onnxruntime", specifier = ">=1.18,<2" },
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
     { name = "optimum-onnx", extras = ["onnxruntime"], marker = "extra == 'export'", specifier = ">=0.1,<0.2" },
-    { name = "pillow", marker = "extra == 'test'", specifier = ">=10,<13" },
+    { name = "pillow", specifier = ">=10,<13" },
     { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.55,<2" },
     { name = "prompt-toolkit", specifier = ">=3.0.43,<4" },
     { name = "pydantic", specifier = ">=2.8,<3" },
     { name = "pypdf", specifier = ">=5,<7" },
-    { name = "pypdfium2", marker = "extra == 'ocr'", specifier = ">=4.30,<6" },
-    { name = "pypdfium2", marker = "extra == 'test'", specifier = ">=4.30,<6" },
+    { name = "pypdfium2", specifier = ">=4.30,<6" },
     { name = "pytesseract", marker = "extra == 'ocr'", specifier = ">=0.3.13,<0.4" },
     { name = "pytest", marker = "extra == 'browser'", specifier = ">=8,<10" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8,<10" },

@@ -96,7 +96,8 @@ export async function abrir(ctx) {
     const e = nodo("div", "rw-lector-seccion"), letras = Array.from(datos.text);
     const u16 = (offset) => letras.slice(0, Math.max(0, offset - datos.offset_start)).join("").length;
     const toca = ctx.desde < datos.offset_end && datos.offset_start < ctx.hasta;
-    ctx.documentoVisual(e, datos.text, datos.source_blocks, datos.offset_start, toca ? [u16(ctx.desde), u16(ctx.hasta)] : null);
+    ctx.documentoVisual(e, datos.text, datos.source_blocks, datos.offset_start, toca ? [u16(ctx.desde), u16(ctx.hasta)] : null,
+      undefined, undefined, datos.images);
     return { datos, e };
   }
 
@@ -144,7 +145,9 @@ export async function abrir(ctx) {
 
   // Marca la aparición número ``k`` de los términos dentro de una sección, aunque cruce varios nodos.
   function marcar(seccion, k) {
-    const partes = [], paseo = document.createTreeWalker(seccion.e, NodeFilter.SHOW_TEXT);
+    // El pie de una figura no es texto de la sección: ya está en ella, o es la descripción de su autor.
+    const partes = [], paseo = document.createTreeWalker(seccion.e, NodeFilter.SHOW_TEXT,
+      (n) => (n.parentNode.closest(".rw-figura") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
     let todo = "";
     while (paseo.nextNode()) { partes.push([paseo.currentNode, todo.length]); todo += paseo.currentNode.data; }
     const terminos = ultima.terms.map((t) => t.split(" ").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\p{L}\\p{N}_]+"));
@@ -189,8 +192,10 @@ export async function abrir(ctx) {
       rotular();
     }
     desmarcar();
-    const previos = ultima.matches.filter((m, j) => j < i && m.offset_start >= seccion.datos.offset_start).length;
-    const marca = marcar(seccion, previos);
+    // Una imagen de Markdown reemplaza a su marca: lo que se halló en ella se señala con la figura.
+    const figura = (m) => (seccion.datos.images || []).findIndex((x) => x.offset_start <= m.offset_start && m.offset_start < x.offset_end);
+    const previos = ultima.matches.filter((m, j) => j < i && m.offset_start >= seccion.datos.offset_start && figura(m) < 0).length;
+    const marca = figura(lugar) < 0 ? marcar(seccion, previos) : seccion.e.querySelectorAll(".rw-figura")[figura(lugar)];
     decir(texto("reader_match", { query: ultima.consulta, n: i + 1, total: ultima.total }), true);
     const libre = mensajes.clientHeight - cab.offsetHeight;
     const y = (marca || seccion.e).getBoundingClientRect().top - mensajes.getBoundingClientRect().top - cab.offsetHeight - libre / 3;

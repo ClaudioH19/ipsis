@@ -46,8 +46,8 @@ def tramos(documento, unidades, max_caracteres: int = MAX_TRAMO) -> list[dict]:
 
 
 class LectorDeDocumentos:
-    def __init__(self, documentos: dict, unidades: dict):
-        self._documentos, self._unidades, self._cache = documentos, unidades, {}
+    def __init__(self, documentos: dict, unidades: dict, imagenes=None):
+        self._documentos, self._unidades, self._imagenes, self._cache = documentos, unidades, imagenes, {}
 
     def _abrir(self, doc_id: str, version: str):
         doc = self._documentos.get(doc_id)
@@ -69,6 +69,7 @@ class LectorDeDocumentos:
         tramo = lista[i]
         return {**self._ficha(doc, tramo), "texto": doc.texto_completo[tramo["inicio"]:tramo["fin"]],
                 "offset_fin": tramo["fin"], "bloques": bloques_fuente(doc, tramo["inicio"], tramo["fin"]),
+                "imagenes": self._imagenes.en(doc, tramo["inicio"], tramo["fin"]) if self._imagenes is not None else [],
                 "anterior": self._ficha(doc, lista[i - 1]) if i else None,
                 "siguiente": self._ficha(doc, lista[i + 1]) if i + 1 < len(lista) else None}
 

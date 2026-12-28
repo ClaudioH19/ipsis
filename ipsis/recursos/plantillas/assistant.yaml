@@ -17,3 +17,7 @@ query_log:
 # document. Anyone who can use the widget can then read the full text of every
 # indexed document, not just the published passages. false turns it off.
 document_reading: true
+# Show the images of the documents (Word, Markdown and PDF) next to the passage
+# they go with. Anyone who can use the widget can then see them, signatures and
+# photos of people included. `ipsis index` and `ipsis sync` save them.
+document_images: true

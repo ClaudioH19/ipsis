@@ -105,6 +105,12 @@ class MotorV2:
         self._validar_listo()
         return getattr(self.retriever, "lector_documentos", None)
 
+    @property
+    def imagenes_documentos(self):
+        """Las imágenes de los documentos del índice (ADR 0016); ``None`` si no se guardaron."""
+        self._validar_listo()
+        return getattr(self.retriever, "imagenes", None)
+
     def respuesta_conversacional(self, categoria, pregunta=""):
         respuestas = self.plantillas.get("conversacional", {}).get("respuestas", {})
         valor = respuestas.get(categoria, "")
@@ -633,6 +639,8 @@ class MotorV2:
             extracto = inicio_extracto(por_chunk[fragmento["chunk_id"]])
             if extracto is not None:
                 fragmento["offset_extracto_inicio"] = extracto
+            if por_chunk[fragmento["chunk_id"]].metadata.get("imagenes"):
+                fragmento["imagenes"] = por_chunk[fragmento["chunk_id"]].metadata["imagenes"]
         diagnostico = QueryDiagnostic(backend=self.backend, pipeline=self.pipeline,
                                      perfil=perfil.perfil if perfil else None, **ctx.diagnostico).model_dump(mode="python")
         return construir_resultado(estado=estado, motivo=ctx.diagnostico["regla"], mensaje=mensaje,

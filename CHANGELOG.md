@@ -8,6 +8,14 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **The images of the documents, next to their passage** ([ADR 0016](docs/decisions/0016-images-of-the-documents.md)). If the
+  section of a source had a photo or a diagram, the widget shows it in its place with its caption, and touching it enlarges it.
+  Word, Markdown and PDF. Images are not searched or described: the sources, their order and their text do not change. `/ask`
+  adds an optional `images` to each fragment and `GET /document/image/{image_id}` serves them, with the same key and origin.
+  **Anyone who can use the widget can then see them, signatures and photos of people included:** `document_images` in
+  `config/assistant.yaml` comes on in new projects and is off in existing ones until you run
+  `ipsis configure document_images=true` and `ipsis sync`, which saves them without indexing the text again. `Pillow` and
+  `pypdfium2` are now dependencies (about 29 MB). If your site has a CSP, add `img-src data:`.
 - **Read around a source and search inside its document** ([ADR 0015](docs/decisions/0015-read-around-a-source.md)). Touching
   the origin of a source unfolds its sheet: the whole section with the passage marked, the previous and next sections on
   demand, and a box that searches words in that document. New endpoints `POST /document/read` and `POST /document/find`, with
@@ -90,6 +98,11 @@ a minor change may break compatibility and is marked as such.
   classic layout. Palettes have light and dark variants and use system font stacks. The preset names are unchanged.
   The structure is scoped by `data-preset`, so `classic`, `minimal`, `contrast`, `search` and `search_compact` look the same.
   README and guide screenshots were regenerated.
+
+### Fixed
+
+- **A Word file with an XML comment, or without default styles, stopped the indexing of every document.** Other programs write
+  such files. The comment is now ignored: it is not content.
 
 ## [1.1.0] - 2026-10-17
 

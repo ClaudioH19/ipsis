@@ -156,6 +156,12 @@
     search_results_count_one: "1 result for “{query}”",
     search_read_document: "Read full context",
     search_close_document: "Close context",
+    image_alt: "Image from the document",
+    image_open: "Enlarge",
+    image_close: "Close image",
+    image_error: "Could not load the image.",
+    image_more: "See {n} more images",
+    image_more_one: "See 1 more image",
     result_distinguished: "Distinguished by",
     voice_count_phrase: "{n} results",
     voice_count_phrase_one: "1 result",
@@ -503,9 +509,20 @@
     ".rw-resultado-cercana{white-space:nowrap;}.rw-resultado-cercana::before{content:' \\00b7  ';}",
     ".rw-resultado-detalle{display:none;}[data-detalle] .rw-resultado-detalle{display:block;}",
     ".rw-resultado-vista,.rw-resultado-contexto{overflow-wrap:anywhere;}",
-    ".rw-panel .rw-resultado-vista{margin-top:8px;font-size:calc(var(--rw-tamano-mensaje) + 3px);line-height:1.56;}",
+    ".rw-panel .rw-resultado-vista{--rw-alto:180px;margin-top:8px;font-size:calc(var(--rw-tamano-mensaje) + 3px);line-height:1.56;}",
     ".rw-resultado-vista strong{font-weight:inherit;background:linear-gradient(transparent 58%,var(--rw-marca) 58% 94%,transparent 94%);}",
     ".rw-resultado-contexto{font-size:calc(var(--rw-tamano-mensaje) + 1px);margin:10px 0;}",
+    ".rw-figura{margin:12px 0;}.rw-figura button,.rw-visor button{border:0;background:none;font:inherit;color:inherit;cursor:zoom-in;}",
+    ".rw-figura button{display:block;max-width:100%;padding:0;border-radius:6px;overflow:hidden;background:var(--rw-hoja-atras);}",
+    ".rw-figura button:disabled{cursor:default;}.rw-figura img{display:block;max-width:100%;height:auto;}",
+    ".rw-figura figcaption{margin-top:6px;font-size:var(--rw-tamano-cita);line-height:1.4;color:var(--rw-texto-suave);}",
+    ".rw-mas-imagenes{display:block;min-height:36px;padding:4px 0;border:0;background:none;font:inherit;font-size:calc(var(--rw-tamano-cita) + 1.5px);color:var(--rw-acento);cursor:pointer;}",
+    ".rw-visor{box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border:0;overflow:auto;background:rgba(12,16,24,.92);color:#fff;font:15px/1.5 var(--rw-fuente);text-align:center;}",
+    ".rw-visor[open]{display:flex;flex-direction:column;align-items:safe center;}.rw-visor::backdrop{background:none;}",
+    ".rw-visor button{position:fixed;top:12px;right:12px;width:44px;height:44px;font-size:20px;border-radius:50%;background:rgba(12,16,24,.8);cursor:pointer;}",
+    ".rw-visor img{max-width:100%;max-height:calc(100% - 110px);margin:auto;object-fit:contain;background:#fff;cursor:zoom-in;}",
+    ".rw-visor[data-real] img{max-width:none;max-height:none;flex:none;cursor:zoom-out;}.rw-visor[data-real]{align-items:flex-start;}",
+    ".rw-visor p{margin:10px auto 0;max-width:70ch;}",
     ".rw-resultado summary{list-style:none;cursor:pointer;padding:8px 0;margin-top:6px;color:var(--rw-acento);font-size:calc(var(--rw-tamano-cita) + 1.5px);",
     "  font-weight:550;overflow-wrap:anywhere;}",
     ".rw-resultado summary::-webkit-details-marker{display:none;}",
@@ -955,6 +972,7 @@
              offset_inicio: f.offset_start, offset_fin: f.offset_end, version: f.version,
              rango: f.rank, coincidencia_inicio: f.match_start, coincidencia_fin: f.match_end, extracto: f.excerpt_start,
              truncado: f.truncated, archivo: f.source_name, alcance: f.scope, rasgos: f.distinctive_terms, bloques_fuente: f.source_blocks,
+             imagenes: f.images || [],
              linea_clave: f.key_line ? [f.key_line.offset_start, f.key_line.offset_end] : null };
   }
   function respuestaInterna(r) {
@@ -1287,16 +1305,89 @@
     return bloques;
   }
 
-  function documentoVisual(contenedor, fuente, bloques, base, rango, pregunta, linea) {
+  // Imágenes del documento (ADR 0016). Se piden con la clave del widget al quedar a la vista, una sola vez cada una.
+  var imagenesPedidas = {}, vigia = window.IntersectionObserver && new IntersectionObserver(function (vistas) {
+    vistas.forEach(function (v) { if (v.isIntersecting) { vigia.unobserve(v.target); cargarImagen(v.target); } });
+  });
+  function cargarImagen(boton) {
+    var id = boton.dataset.imagen;
+    (imagenesPedidas[id] = imagenesPedidas[id] || fetch(API_BASE + "/document/image/" + encodeURIComponent(id), { headers: cabecerasComunes() })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
+      .then(function (b) {
+        return new Promise(function (listo, fallo) {
+          var lector = new FileReader();
+          lector.onload = function () { listo(lector.result); };
+          lector.onerror = fallo;
+          lector.readAsDataURL(b);
+        });
+      })).then(function (url) { boton.firstChild.src = url; boton.disabled = false; }).catch(function () {
+        delete imagenesPedidas[id];
+        boton.replaceWith(texto("image_error"));
+      });
+  }
+
+  // El pie es texto del documento o la descripción de su autor; no se repite si ya se lee en ``alLado``.
+  function figura(imagen, alLado) {
+    var f = document.createElement("figure"), b = document.createElement("button"), img = document.createElement("img");
+    var pie = imagen.caption && alLado.includes(imagen.caption) ? "" : imagen.caption || imagen.alt;
+    f.className = "rw-figura";
+    b.type = "button";
+    b.disabled = true;
+    b.dataset.imagen = imagen.image_id;
+    img.alt = imagen.alt || texto("image_alt");
+    b.setAttribute("aria-label", img.alt + ". " + texto("image_open"));
+    img.style.aspectRatio = imagen.width + "/" + imagen.height;
+    img.style.width = "min(" + imagen.width + "px,var(--rw-alto,320px)*" + imagen.width / imagen.height + ")";
+    b.appendChild(img);
+    b.addEventListener("click", function () { ampliar(img, imagen.caption || imagen.alt); });
+    f.appendChild(b);
+    if (pie) f.appendChild(document.createElement("figcaption")).textContent = pie;
+    if (vigia) vigia.observe(b); else cargarImagen(b);
+    return f;
+  }
+
+  function ampliar(img, pie) {
+    var visor = document.createElement("dialog"), cerrar = document.createElement("button"), grande = img.cloneNode();
+    visor.className = "rw-visor";
+    visor.setAttribute("aria-label", img.alt);
+    grande.removeAttribute("style");
+    cerrar.type = "button";
+    cerrar.textContent = "\u2715";
+    cerrar.setAttribute("aria-label", texto("image_close"));
+    visor.append(cerrar, grande);
+    if (pie) visor.appendChild(document.createElement("p")).textContent = pie;
+    // Tocar la imagen la muestra a su tamaño real; tocar fuera, o Escape, la cierra sin cerrar el panel.
+    visor.addEventListener("click", function (ev) {
+      if (ev.target === grande) visor.toggleAttribute("data-real"); else visor.close();
+    });
+    visor.addEventListener("close", function () { visor.remove(); });
+    panel.appendChild(visor);
+    visor.showModal();
+  }
+
+  function documentoVisual(contenedor, fuente, bloques, base, rango, pregunta, linea, imagenes) {
     contenedor.classList.add("rw-documento");
     var caracteres = Array.from(fuente);
-    function indice(offset) { return caracteres.slice(0, offset - base).join("").length; }
+    function indice(offset) { return caracteres.slice(0, Math.max(0, offset - base)).join("").length; }
     function escribir(e, contenido, inicio) {
       if (rango) {
         var desde = Math.max(0, rango[0] - inicio), hasta = Math.min(contenido.length, rango[1] - inicio);
         textoConTramo(e, contenido, hasta > desde ? [desde, hasta] : null);
       } else textoDestacado(e, contenido, pregunta);
     }
+    // Cada imagen va en su lugar del texto y, en Markdown, reemplaza a su marca.
+    var pendientes = (imagenes || []).map(function (i) { return [indice(i.offset_start), indice(i.offset_end), i]; });
+    function cortado(padre, desde, hasta, limite, alEscribir) {
+      pendientes = pendientes.filter(function (m) {
+        if (m[0] < desde || m[0] >= limite) return true;
+        alEscribir(fuente.slice(desde, m[0]), desde);
+        padre.appendChild(figura(m[2], fuente));
+        desde = m[1];
+        while (/\s/.test(fuente.charAt(desde))) desde++;
+      });
+      alEscribir(fuente.slice(desde, Math.max(desde, hasta)), desde);
+    }
+    function entre(desde, hasta) { cortado(contenedor, desde, hasta, hasta, parrafos); }
     function parrafos(textoFuente, inicio) {
       var partes = textoFuente.split(/(\n\s*\n)/), posicion = inicio;
       partes.forEach(function (parte) {
@@ -1310,10 +1401,10 @@
       });
     }
     var validos = bloquesVerificados(bloques, fuente, base), posicion = 0;
-    if (!validos.length) { parrafos(fuente, 0); return false; }
+    if (!validos.length) { cortado(contenedor, 0, fuente.length, Infinity, parrafos); return false; }
     validos.forEach(function (b) {
       var inicio = indice(b.offset_start), fin = indice(b.offset_end);
-      parrafos(fuente.slice(posicion, inicio), posicion);
+      entre(posicion, inicio);
       if (b.kind === "table") {
         var scroll = document.createElement("div");
         scroll.className = "rw-tabla-scroll";
@@ -1336,7 +1427,8 @@
               td.colSpan = c.column_span; td.rowSpan = c.row_span;
               if (c.locator) td.title = c.locator;
               if (fila.header) td.setAttribute("scope", c.column_span > 1 ? "colgroup" : "col");
-              escribir(td, c.text, indice(c.offset_start));
+              var finCelda = indice(c.offset_end);
+              cortado(td, indice(c.offset_start), finCelda, finCelda + 1, escribir.bind(null, td));
               for (var j = y; j < y + c.row_span; j++) for (var k = x; k < x + c.column_span; k++) {
                 ocupadas[j] = ocupadas[j] || []; ocupadas[j][k] = true;
               }
@@ -1347,12 +1439,15 @@
         });
         tabla.appendChild(cuerpo); scroll.appendChild(tabla); contenedor.appendChild(scroll);
       } else {
-        var p = document.createElement(b.kind === "heading" ? "h5" : "p");
-        escribir(p, b.text, inicio); contenedor.appendChild(p);
+        cortado(contenedor, inicio, fin, fin + 1, function (contenido, desde) {
+          if (!contenido.trim()) return;
+          var p = document.createElement(b.kind === "heading" ? "h5" : "p");
+          escribir(p, contenido, desde); contenedor.appendChild(p);
+        });
       }
       posicion = fin;
     });
-    parrafos(fuente.slice(posicion), posicion);
+    cortado(contenedor, posicion, fuente.length, Infinity, parrafos);
     return validos.some(function (b) { return b.kind === "table"; });
   }
 
@@ -1540,14 +1635,23 @@
       }
       var pasaje = document.createElement("div");
       pasaje.className = "rw-resultado-vista";
-      var caracteresVista = Array.from(coincidencia), desdeVista = 0, hastaVista = caracteresVista.length;
+      var caracteresVista = Array.from(coincidencia), desdeVista = 0, hastaVista = caracteresVista.length, mostradas = 0;
+      // Las imágenes que caen en lo que se muestra van en su lugar; si no cae ninguna, se agrega la más cercana.
+      var inicioVista = frag.offset_inicio + inicioFuente;
+      function lejos(i) { return Math.max(inicioVista + desdeVista - i.offset_end, i.offset_start - inicioVista - hastaVista); }
+      function visibles(desde, hasta) {
+        var lista = frag.imagenes.filter(function (i) { return i.offset_end >= desde && i.offset_start <= hasta; });
+        mostradas = lista.length;
+        return lista;
+      }
       var tablaCoincidente = bloquesVerificados(frag.bloques_fuente, completo, frag.offset_inicio).find(function (b) {
         return b.kind === "table" && b.offset_start < frag.offset_inicio + finFuente &&
           frag.offset_inicio + inicioFuente < b.offset_end;
       });
       // Una tabla corta se muestra con sus columnas; el contexto completo conserva las grandes.
       if (tablaCoincidente && Array.from(tablaCoincidente.text).length <= 1600) {
-        documentoVisual(pasaje, tablaCoincidente.text, [tablaCoincidente], tablaCoincidente.offset_start, null, pregunta, lineaClave);
+        documentoVisual(pasaje, tablaCoincidente.text, [tablaCoincidente], tablaCoincidente.offset_start, null, pregunta, lineaClave,
+          visibles(tablaCoincidente.offset_start, tablaCoincidente.offset_end));
       } else if (tablaCoincidente) pasaje.textContent = texto("source_table_hint");
       else {
         // Si no cabe entera, empieza en el trozo que hizo coincidir la búsqueda.
@@ -1556,7 +1660,12 @@
         desdeVista = salto;
         hastaVista = Math.min(total, salto + 500);
         documentoVisual(pasaje, (salto ? "\u2026 " : "") + caracteresVista.slice(salto, salto + 500).join("") +
-          (salto + 500 < total ? "\u2026" : ""), [], 0, null, pregunta);
+          (salto + 500 < total ? "\u2026" : ""), [], inicioVista + desdeVista - (salto ? 2 : 0), null, pregunta, undefined,
+          visibles(inicioVista + desdeVista, inicioVista + hastaVista));
+      }
+      if (!mostradas && frag.imagenes.length) {
+        mostradas = 1;
+        pasaje.appendChild(figura(frag.imagenes.slice().sort(function (a, b) { return lejos(a) - lejos(b); })[0], pasaje.textContent));
       }
       cuerpo.appendChild(pasaje);
       // Procedencia: una línea que es también el enlace al contexto; la ruta completa se lee dentro.
@@ -1575,8 +1684,16 @@
       resumen.addEventListener("click", function (ev) {
         if (!PRESENTACION.lectura || !frag.doc_id || detalles.open) return;
         ev.preventDefault();
-        abrirLector(frag, item, frag.offset_inicio + inicioFuente + desdeVista, frag.offset_inicio + inicioFuente + hastaVista, detalles);
+        abrirLector(frag, item, inicioVista + desdeVista, inicioVista + hastaVista, detalles);
       });
+      if (frag.imagenes.length > mostradas) {
+        var masImagenes = document.createElement("button"), faltan = frag.imagenes.length - mostradas;
+        masImagenes.type = "button";
+        masImagenes.className = "rw-mas-imagenes";
+        masImagenes.textContent = texto(faltan > 1 ? "image_more" : "image_more_one", { n: faltan });
+        masImagenes.addEventListener("click", function () { resumen.click(); });
+        cuerpo.appendChild(masImagenes);
+      }
       var posicion = document.createElement("p");
       posicion.className = "rw-resultado-datos";
       posicion.textContent = [[nombreDoc + (frag.version ? " \u00b7 v" + frag.version : "")].concat(secciones, PRESENTACION.mostrarRuta
@@ -1587,7 +1704,7 @@
       var contexto = document.createElement("div");
       contexto.className = "rw-resultado-contexto";
       var conTabla = documentoVisual(contexto, completo, frag.bloques_fuente, frag.offset_inicio,
-        fin > inicio && fin - inicio < completo.length ? [inicio, fin] : null, undefined, lineaClave);
+        fin > inicio && fin - inicio < completo.length ? [inicio, fin] : null, undefined, lineaClave, frag.imagenes);
       detalles.appendChild(contexto);
       if (conTabla) {
         var original = document.createElement("details"), etiquetaOriginal = document.createElement("summary");
@@ -2162,6 +2279,7 @@
   }
 
   function manejarTeclado(ev) {
+    if (panel.querySelector(".rw-visor")) return;  // la imagen ampliada es un diálogo nativo: se cierra sola con Escape
     if (ev.key === "Escape") {
       ev.preventDefault();
       if (menuVoz.open) { menuVoz.open = false; resumenMenuVoz.focus(); return; }

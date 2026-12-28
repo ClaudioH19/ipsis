@@ -18,6 +18,8 @@ class ResultadoSync:
     podadas: list[str] = field(default_factory=list)
     indexado: bool = False
     media_cambio: bool = False  # las fichas de media/ cambiaron desde el último índice
+    imagenes_pendientes: bool = False  # faltan las imágenes de los documentos, o cambió alguna de un Markdown
+    resumen_imagenes: object | None = None  # si solo hubo que guardar las imágenes, sin reindexar
 
 
 def subir_version_coleccion(ruta_motor: str = rutas.MOTOR) -> tuple[int, int]:
@@ -66,7 +68,7 @@ def sincronizar(*, solo_plan: bool = False, indexar: bool = True, forzar: bool =
 
     Con la preparación estructural un índice existente no se sobrescribe: se crea uno nuevo en la versión
     siguiente de la colección (``collection_version``) y, con ``podar``, se borran las anteriores."""
-    from ipsis.aplicacion.corpus import indexar_proyecto
+    from ipsis.aplicacion.corpus import imagenes_pendientes, indexar_imagenes_del_proyecto, indexar_proyecto
     from ipsis.configuracion.carga import config_recuperacion
     from ipsis.indice.qdrant import ColeccionExistente
     from ipsis.ingesta import sincronizar as nucleo
@@ -76,11 +78,16 @@ def sincronizar(*, solo_plan: bool = False, indexar: bool = True, forzar: bool =
     resultado = ResultadoSync(plan=plan)
     # Sin media/ no se lee configuración alguna: ``sync`` sigue funcionando como antes en un proyecto mínimo.
     resultado.media_cambio = huella_fichas() is not None and media_desactualizado(config_recuperacion())
+    resultado.imagenes_pendientes = imagenes_pendientes(carpeta)
     if solo_plan:
         return resultado
     if plan.hay_cambios:
         resultado.agregados = nucleo.aplicar(plan, carpeta).agregados
-    if not indexar or not (plan.hay_cambios or forzar or resultado.media_cambio):
+    if not indexar:
+        return resultado
+    if not (plan.hay_cambios or forzar or resultado.media_cambio):
+        if resultado.imagenes_pendientes:
+            resultado.resumen_imagenes = indexar_imagenes_del_proyecto(carpeta)
         return resultado
     try:
         resultado.resumen_indice = indexar_proyecto(carpeta)

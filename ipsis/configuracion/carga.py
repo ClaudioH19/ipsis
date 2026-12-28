@@ -154,6 +154,7 @@ CLAVES_DOMINIO = {
     "assistant_name": "nombre_asistente", "domain_description": "descripcion_dominio", "language": "idioma",
     "profile": "perfil", "cors_origins": "cors_origenes", "widget_keys": "claves_widget",
     "query_log.enabled": "registro.activo", "document_reading": "lectura_documento",
+    "document_images": "imagenes_documento",
 }
 CLAVES_DOMINIO_VALIDAS = set(CLAVES_DOMINIO)
 _CLAVES_LISTA_SEPARADA_POR_COMA = {"cors_origenes", "claves_widget"}

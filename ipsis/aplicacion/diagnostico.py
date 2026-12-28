@@ -333,6 +333,10 @@ def _indice(ctx: _Contexto) -> ChequeoDoctor:
     if _corpus_cambio(indice, config_recuperacion(ctx.motor, perfil=perfil)):
         return _chequeo("indice", Estado.ERROR, t("check.index_corpus_changed"),
                         ["ipsis index"], estado="corpus_cambiado")
+    from ipsis.aplicacion.corpus import imagenes_pendientes
+
+    if imagenes_pendientes(rutas.DOCUMENTOS):
+        return _chequeo("indice", Estado.AVISO, t("check.index_images_pending"), ["ipsis sync"], estado="compatible")
     return _chequeo("indice", Estado.OK, t("check.index_ok", model=indice.modelo_indice, n=indice.n_chunks),
                     estado="compatible")
 

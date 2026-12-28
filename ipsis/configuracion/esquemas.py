@@ -46,6 +46,8 @@ class AsistenteConfig(ConfiguracionEstricta):
     # Leer las secciones vecinas y buscar dentro del documento desde el widget (ADR 0015). Publica el texto completo de
     # los documentos indexados, así que se activa a propósito.
     lectura_documento: bool = False
+    # Mostrar las imágenes de los documentos junto al pasaje al que acompañan (ADR 0016). Se guardan al indexar.
+    imagenes_documento: bool = False
 
 
 class PreparacionConfig(ConfiguracionEstricta):

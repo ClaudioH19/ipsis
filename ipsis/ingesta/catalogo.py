@@ -201,6 +201,31 @@ class DocumentoCargado:
     rechazo: str | None = None
 
 
+_EXTENSIONES_IMAGEN = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
+
+
+def _copiar_imagenes(ruta_origen: Path, carpeta_corpus: Path, contenido: bytes) -> list[str]:
+    """Copia con un Markdown las imágenes que nombra, en la misma ruta relativa. Solo las que están junto a él o en una
+    subcarpeta. Nunca reemplaza otra distinta: esa se avisa."""
+    if ruta_origen.suffix.lower() not in (".md", ".markdown"):
+        return []
+    from ipsis.ingesta.imagenes import archivo_local, referencias_markdown
+
+    avisos = []
+    texto = contenido.decode("utf-8", errors="replace")
+    for destino in dict.fromkeys(destino for _, _, destino, _ in referencias_markdown(texto)):
+        origen = archivo_local(ruta_origen.parent, destino)
+        if origen is None or not origen.is_file() or origen.suffix.lower() not in _EXTENSIONES_IMAGEN:
+            continue
+        copia = carpeta_corpus / origen.relative_to(ruta_origen.parent.resolve())
+        if not copia.exists():
+            copia.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(origen, copia)
+        elif copia.read_bytes() != origen.read_bytes():
+            avisos.append(t("load.image_conflict", file=copia.relative_to(carpeta_corpus).as_posix()))
+    return avisos
+
+
 def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas.DOCUMENTOS,
                                     ruta_catalogo: str = CATALOGO_PATH) -> list[DocumentoCargado]:
     """Copia cada archivo de ``rutas`` a ``carpeta_corpus`` (si no está ya
@@ -257,6 +282,7 @@ def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas
                 hash_contenido=hash_contenido, rechazo=str(e)))
             continue
         titulo = inferir_titulo(doc_parseado, ruta_origen.name)
+        advertencias = list(doc_parseado.advertencias)
 
         destino = Path(carpeta_corpus) / ruta_origen.name
         homonimo = next((e["doc_id"] for e in catalogo_actual
@@ -267,6 +293,7 @@ def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas
             )
         if destino.resolve() != ruta_origen.resolve():
             shutil.copy2(ruta_origen, destino)
+            advertencias.extend(_copiar_imagenes(ruta_origen, Path(carpeta_corpus), contenido))
         ids_existentes.add(doc_id)
 
         entrada = {
@@ -279,7 +306,7 @@ def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas
 
         resultado.append(DocumentoCargado(
             archivo=entrada["archivo"], doc_id=doc_id, doc_titulo=titulo, version="1",
-            vigente=True, hash_contenido=hash_contenido, advertencias=list(doc_parseado.advertencias),
+            vigente=True, hash_contenido=hash_contenido, advertencias=advertencias,
             homonimo_de=homonimo,
         ))
     return resultado

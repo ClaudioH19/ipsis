@@ -45,6 +45,25 @@ class TablaPreparada(EsquemaEstricto):
     referencia: ReferenciaFuente
 
 
+class ImagenDocumento(EsquemaEstricto):
+    """Una imagen del documento y el texto al que acompaña (ADR 0016). La imagen no se describe ni se interpreta: solo se
+    sabe dónde va. ``descripcion`` es el texto alternativo que escribió el autor y el pie es un tramo del documento."""
+
+    imagen_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    # Dónde va en el texto. En Markdown cubre su marca (``![…](…)``); en los demás formatos es un punto.
+    offset_inicio: int = Field(ge=0)
+    offset_fin: int = Field(ge=0)
+    # El elemento al que acompaña: se muestra con la fuente que lo contenga.
+    ancla_inicio: int = Field(ge=0)
+    ancla_fin: int = Field(ge=0)
+    ancho: int = Field(ge=1)
+    alto: int = Field(ge=1)
+    descripcion: str | None = None
+    pie_inicio: int | None = Field(default=None, ge=0)
+    pie_fin: int | None = Field(default=None, ge=0)
+    pagina: int | None = Field(default=None, ge=1)
+
+
 class DocumentoPreparado(DocumentRecord):
     preparation_version: Literal["estructura-1"] = "estructura-1"
     parser_version: str

@@ -74,6 +74,16 @@ def _imprimir_media(media) -> None:
         print(t("index.media_none"))
 
 
+def _imprimir_imagenes(imagenes) -> None:
+    """Cuántas imágenes de los documentos se guardaron y cuáles no (``ResumenImagenes``)."""
+    if imagenes is None:
+        return
+    for doc_id, omitidas in sorted(imagenes.omitidas.items()):
+        mostradas = ", ".join(omitidas[:5]) + ("…" if len(omitidas) > 5 else "")
+        print(t("index.images_skipped", doc_id=doc_id, n=len(omitidas), files=mostradas))
+    print(t("index.images_saved", n=imagenes.total))
+
+
 class ComandoIndexar(Comando):
     nombre = "index"
     ayuda = "index.help"
@@ -106,6 +116,7 @@ class ComandoIndexar(Comando):
         print(t("index.indexed", collection=resumen.nombre_coleccion, terms=resumen.n_vocab_bm25,
                 entities=resumen.n_entidades_inventario))
         _imprimir_media(resumen.media)
+        _imprimir_imagenes(resumen.imagenes)
         print(t("index.time", seconds=resumen.tiempo_seg))
         print(t("index.next"))
         return 0
@@ -155,6 +166,8 @@ class ComandoSincronizar(Comando):
         print(t("sync.unchanged", n=plan.sin_cambios))
         if r.media_cambio:
             print(t("sync.media_changed"))
+        if r.imagenes_pendientes and not r.indexado:
+            print(t("sync.images_pending"))
         for d in r.agregados:
             if d.rechazo:
                 print(t("load.rejected", file=d.archivo, reason=d.rechazo))
@@ -171,6 +184,10 @@ class ComandoSincronizar(Comando):
             for a in resumen.advertencias:
                 print(t("index.warning", warning=a))
             _imprimir_media(resumen.media)
+            _imprimir_imagenes(resumen.imagenes)
+        elif r.resumen_imagenes is not None:
+            _imprimir_imagenes(r.resumen_imagenes)
+            print(t("sync.images_restart"))
         elif not plan.hay_cambios and not args.force and not r.media_cambio:
             print(t("sync.nothing"))
         elif args.no_index:

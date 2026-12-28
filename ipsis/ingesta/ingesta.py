@@ -133,6 +133,7 @@ class ResumenIngesta:
     n_vocab_bm25: int = 0
     n_entidades_inventario: int = 0
     media: object | None = None  # ResumenMedia del carril multimedia; None si no hay media/
+    imagenes: object | None = None  # ResumenImagenes de los documentos; None si el proyecto no las muestra
 
     @property
     def n_documentos(self) -> int:
@@ -202,7 +203,7 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
                       coleccion: str | None = None, qdrant_path: str | None = None,
                       version_coleccion: int | None = None, sufijo_coleccion: str | None = None,
                       solo_validar: bool = False, cfg_rec: dict | None = None,
-                      carpeta_media: str = rutas.MEDIA) -> ResumenIngesta:
+                      carpeta_media: str = rutas.MEDIA, con_imagenes: bool = False) -> ResumenIngesta:
     """Ingesta completa: parsea el catálogo (con el despacho por extensión
     de `ipsis/ingesta/parsear.py`, cualquier mezcla de `.docx`/`.pdf`/`.md`/`.txt`),
     fragmenta, valida y (salvo `solo_validar`) indexa en Qdrant + persiste
@@ -279,7 +280,7 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
         n_version=version_coleccion, sufijo_coleccion=sufijo_coleccion,
         **({"permitir_recrear": False, "modo": "local"} if estructural else {}),
     )
-    resumen_media = None
+    resumen_media = resumen_imagenes = None
     try:
         informar("guardado")
         huella = hash_corpus(payloads)
@@ -289,7 +290,7 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
         metadata_preparacion = None
         if estructural:
             from ipsis.indice.contextos import guardar_contextos
-            from ipsis.ingesta.preparacion import PARSER_VERSION
+            from ipsis.ingesta.preparacion import AVISO_VISUAL, PARSER_VERSION
             from ipsis.ingesta.unidades import CHUNKER_VERSION
 
             metadata_preparacion = {**opciones, "parser_version": PARSER_VERSION, "chunker_version": CHUNKER_VERSION,
@@ -304,6 +305,12 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
             inventario_entidades=inventario,
             preparacion=metadata_preparacion,
         ))
+        # Las imágenes van aparte (ADR 0016): lo que se busca es igual con ellas o sin ellas.
+        if estructural and con_imagenes:
+            from ipsis.ingesta.imagenes import indexar_imagenes
+
+            resumen_imagenes = indexar_imagenes(nombre_col, preparados, metadata_preparacion["contextos_sha256"], carpeta_corpus)
+            advertencias = [a for a in advertencias if not a.endswith(AVISO_VISUAL)]  # ahora sí se leen
         # El carril multimedia (fichas de media/) va en su propia colección, con el mismo cliente y modelo;
         # sin media/ no hace nada y el índice de documentos no cambia.
         from ipsis.ingesta.indice_media import indexar_fichas
@@ -319,5 +326,5 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
     return ResumenIngesta(
         documentos=resumen_docs, n_chunks=len(chunks), errores_validacion=errores, advertencias=advertencias,
         tiempo_seg=time.perf_counter() - t0, nombre_coleccion=nombre_col, n_vocab_bm25=len(estadisticas_lexicas.df),
-        n_entidades_inventario=len(inventario), media=resumen_media,
+        n_entidades_inventario=len(inventario), media=resumen_media, imagenes=resumen_imagenes,
     )

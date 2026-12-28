@@ -100,6 +100,20 @@ class LineaClave(BaseModel):
     method: Literal["dense"]
 
 
+class ImagenFuente(BaseModel):
+    """Una imagen del documento que acompaña a ese texto (``document_images``). Se pide a ``/document/image/{image_id}``."""
+
+    image_id: str
+    # Dónde va en el texto; en Markdown cubre su marca (``![…](…)``) y en los demás formatos es un punto.
+    offset_start: int
+    offset_end: int
+    width: int
+    height: int
+    alt: Optional[str] = None  # texto alternativo que escribió el autor
+    caption: Optional[str] = None  # pie literal del documento
+    page: Optional[int] = None
+
+
 class Fragmento(BaseModel):
     chunk_id: str
     doc_title: str
@@ -122,6 +136,7 @@ class Fragmento(BaseModel):
     excerpt_start: Optional[int] = None
     truncated: Optional[bool] = None
     source_blocks: list[BloqueFuente] = Field(default_factory=list)
+    images: Optional[list[ImagenFuente]] = None
     key_line: Optional[LineaClave] = None
     # Solo con varias preguntas en un mensaje: a cuál de ellas (``question_groups[].index``) pertenece esta fuente.
     question_index: Optional[int] = None
@@ -261,8 +276,16 @@ _CAMPOS_MEDIA = ("media_id", "title", "kind", "url", "start_seconds", "chapter_t
 _BLOQUES = {"encabezado": "lead", "pasaje": "passage", "mensaje": "message"}
 
 
-def respuesta_publica(contrato: dict) -> dict:
-    """``diagnostico["contrato_http"]`` del motor con los nombres del contrato público."""
+def _imagenes_publicas(imagenes: list[dict]) -> list[dict]:
+    return [{"image_id": i["imagen_id"], "offset_start": i["offset_inicio"], "offset_end": i["offset_fin"],
+             "width": i["ancho"], "height": i["alto"], "alt": i["descripcion"], "caption": i["pie"], "page": i["pagina"]}
+            for i in imagenes]
+
+
+def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
+    """``diagnostico["contrato_http"]`` del motor con los nombres del contrato público.
+
+    ``imagenes``: el proyecto las muestra (``document_images``); si no, la respuesta no dice que existen."""
     def fragmento(f: dict) -> dict:
         salida = {"chunk_id": f["chunk_id"], "doc_title": f["doc_titulo"], "section": f["seccion"],
                 "version": f["version"], "page": f.get("pagina"), "offset_start": f["offset_inicio"],
@@ -277,6 +300,8 @@ def respuesta_publica(contrato: dict) -> dict:
                 ("indice_pregunta", "question_index")):
             if interno in f:
                 salida[externo] = f[interno]
+        if imagenes and f.get("imagenes"):
+            salida["images"] = _imagenes_publicas(f["imagenes"])
         if f.get("linea_clave"):
             linea = f["linea_clave"]
             salida["key_line"] = {"offset_start": linea["offset_inicio"], "offset_end": linea["offset_fin"],
@@ -379,6 +404,7 @@ class SeccionDocumento(SeccionVecina):
     offset_end: int
     text: str
     source_blocks: list[BloqueFuente] = Field(default_factory=list)
+    images: Optional[list[ImagenFuente]] = None
     previous: Optional[SeccionVecina] = None
     next: Optional[SeccionVecina] = None
 
@@ -435,6 +461,7 @@ class EstadoAplicacion:
     constructor_motor: ConstructorMotor | None
     claves_widget: list[str]
     limitador: LimitadorPeticiones
+    limitador_imagenes: LimitadorPeticiones
     listo: bool = False
     error_arranque: str | None = None
     abstencion_calibrada: bool = False
@@ -483,15 +510,26 @@ def _estado(request: Request) -> EstadoAplicacion:
     return request.app.state.servicio
 
 
+def _verificar_imagen(
+    peticion: Request,
+    x_rag_widget_key: Optional[str] = Header(default=None, alias=NOMBRE_CABECERA_CLAVE_WIDGET),
+) -> None:
+    _verificar_acceso(peticion, x_rag_widget_key, _estado(peticion).limitador_imagenes)
+
+
 def _verificar_seguridad(
     peticion: Request,
     x_rag_widget_key: Optional[str] = Header(default=None, alias=NOMBRE_CABECERA_CLAVE_WIDGET),
 ) -> None:
+    _verificar_acceso(peticion, x_rag_widget_key, _estado(peticion).limitador)
+
+
+def _verificar_acceso(peticion: Request, x_rag_widget_key: Optional[str], limitador: LimitadorPeticiones) -> None:
     estado = _estado(peticion)
     verificar_clave_widget(x_rag_widget_key, estado.claves_widget)
     ip_cliente = peticion.client.host if peticion.client else None
     identificador = identificador_limitador(x_rag_widget_key, ip_cliente)
-    if not estado.limitador.permitir(identificador):
+    if not limitador.permitir(identificador):
         raise HTTPException(
             status_code=429,
             detail="rate limit exceeded, retry in a few seconds",
@@ -574,6 +612,9 @@ def crear_app(
             capacidad=cfg_limite["capacidad"],
             tasa_por_segundo=cfg_limite["tasa_por_segundo"],
         ),
+        # Aparte: ver las imágenes de una respuesta no debe gastar las preguntas del visitante.
+        limitador_imagenes=LimitadorPeticiones(
+            capacidad=cfg_limite["capacidad"] * 5, tasa_por_segundo=cfg_limite["tasa_por_segundo"] * 5),
         registro=registro_del_proyecto(cfg_dominio),
     )
 
@@ -791,7 +832,8 @@ def crear_app(
             raise HTTPException(status_code=404, detail="document reading is not available")
         return lector
 
-    @aplicacion.post("/document/read", response_model=SeccionDocumento, dependencies=[Depends(_verificar_seguridad)])
+    @aplicacion.post("/document/read", response_model=SeccionDocumento, response_model_exclude_unset=True,
+                     dependencies=[Depends(_verificar_seguridad)])
     def leer_documento(peticion: PeticionLectura, request: Request):
         """La sección que contiene ``offset``, literal, con el nombre de la anterior y la siguiente."""
         tramo = _lector(request).leer(peticion.doc_id, peticion.version, peticion.offset)
@@ -801,7 +843,9 @@ def crear_app(
         def ficha(v):
             return v and {"section": v["seccion"], "offset_start": v["offset_inicio"]}
 
+        con_imagenes = configuracion_asistente().get("imagenes_documento") and tramo.get("imagenes")
         return {**ficha(tramo), "offset_end": tramo["offset_fin"], "text": tramo["texto"],
+                **({"images": _imagenes_publicas(tramo["imagenes"])} if con_imagenes else {}),
                 "source_blocks": tramo["bloques"], "previous": ficha(tramo["anterior"]), "next": ficha(tramo["siguiente"])}
 
     @aplicacion.post("/document/find", response_model=BusquedaDocumento, dependencies=[Depends(_verificar_seguridad)])
@@ -812,6 +856,22 @@ def crear_app(
             raise HTTPException(status_code=404, detail="document or version not found")
         return {"terms": hallado["terminos"], "total": hallado["total"], "matches": [
             {"offset_start": m["offset_inicio"], "offset_end": m["offset_fin"]} for m in hallado["lugares"]]}
+
+    @aplicacion.get("/document/image/{imagen_id}", dependencies=[Depends(_verificar_imagen)], response_class=Response,
+                    responses={200: {"content": {"image/webp": {}}}})
+    def imagen_documento(imagen_id: str, request: Request):
+        """Una imagen de los documentos indexados, por el ``image_id`` que publicó ``/ask`` o ``/document/read``."""
+        contenido = None
+        if configuracion_asistente().get("imagenes_documento"):  # apagado: 404, también para quien guardó el identificador
+            try:
+                almacen = getattr(_estado(request).motor, "imagenes_documentos", None)
+            except MotorNoListo as exc:
+                raise HTTPException(status_code=503, detail="service not ready, see /ready") from exc
+            contenido = almacen.leer(imagen_id) if almacen is not None else None
+        if contenido is None:
+            raise HTTPException(status_code=404, detail="image not available")
+        return Response(content=contenido, media_type="image/webp",
+                        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
     @aplicacion.get("/avatar.js.LICENSE.txt")
     def avatar_licencia():
@@ -875,7 +935,8 @@ def crear_app(
                     else:
                         resultado = servicio.motor.consultar(peticion.question, peticion.session_id)
                 contrato = resultado.contrato_http or resultado.diagnostico["contrato_http"]
-                respuesta = RespuestaConsulta.model_validate(respuesta_publica(contrato))
+                respuesta = RespuestaConsulta.model_validate(respuesta_publica(
+                    contrato, imagenes=bool(configuracion_asistente().get("imagenes_documento"))))
             except Exception as exc:
                 if servicio.registro is not None:
                     try:

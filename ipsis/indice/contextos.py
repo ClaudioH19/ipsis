@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from ipsis.configuracion import rutas
+from ipsis.indice.imagenes import cargar_imagenes
 from ipsis.indice.lectura_documento import LectorDeDocumentos
 from ipsis.nucleo.documentos import DocumentoPreparado
 from ipsis.nucleo.esquemas import ChunkRecord
@@ -68,9 +69,10 @@ def cargar_contextos(manifiesto, directorio=rutas.INDICE, *, incluir_documentos=
 class RecuperadorConContextos:
     """Delega búsqueda; amplía solo las relaciones declaradas por la ingesta."""
 
-    def __init__(self, recuperador, padres, documentos=None):
+    def __init__(self, recuperador, padres, documentos=None, imagenes=None):
         self.recuperador, self.padres = recuperador, padres
         self.documentos = documentos or {}
+        self.imagenes = imagenes  # AlmacenImagenes del índice, si se guardaron (ADR 0016)
         self._unidades = {}
         for padre in padres.values():
             self._unidades.setdefault(padre.doc_id, []).append(padre)
@@ -79,7 +81,7 @@ class RecuperadorConContextos:
         for doc_id, doc in self.documentos.items():
             self._unidades.setdefault(doc_id, list(getattr(doc, "bloques", [])))
 
-        self.lector_documentos = LectorDeDocumentos(self.documentos, self._unidades)
+        self.lector_documentos = LectorDeDocumentos(self.documentos, self._unidades, imagenes)
 
     def __getattr__(self, nombre):
         return getattr(self.recuperador, nombre)
@@ -171,6 +173,8 @@ class RecuperadorConContextos:
         from ipsis.indice.presentacion import bloques_fuente
 
         nuevo.metadata["bloques_presentacion"] = bloques_fuente(doc, ini, fin)
+        if self.imagenes is not None:
+            nuevo.metadata["imagenes"] = self.imagenes.en(doc, ini, fin)
         nuevo.metadata["ventana_resultado"] = {
             "coincidencia_inicio": max(ini, ch.offset_inicio),
             "coincidencia_fin": min(fin, ch.offset_fin),
@@ -192,6 +196,7 @@ def envolver_contextos(recuperador):
     if not manifiesto.preparacion:
         return recuperador
     padres, documentos = cargar_contextos(manifiesto, incluir_documentos=True)
-    ampliado = RecuperadorConContextos(recuperador, padres, documentos)
+    imagenes = cargar_imagenes(nombre, manifiesto.preparacion.get("contextos_sha256"))
+    ampliado = RecuperadorConContextos(recuperador, padres, documentos, imagenes)
     ampliado.preparacion_indice = dict(manifiesto.preparacion)
     return ampliado

@@ -13,6 +13,7 @@ PARSER_VERSION_MARKDOWN = "markdown-estructura-1"
 PARSER_VERSION_TEXTO = "texto-estructura-1"
 PARSER_VERSION_PDF = "pdf-estructura-1"
 PARSER_VERSION_LATEX = "latex-estructura-1"
+AVISO_VISUAL = "imágenes o formas: contenido visual no extraído"
 
 
 def preparar_documento(ruta, *, doc_id, doc_titulo, version="1"):
@@ -73,6 +74,8 @@ def preparar_docx(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPreparad
         return "\n".join(textos)
 
     for posicion, xml in enumerate(documento.element.body.iterchildren()):
+        if not isinstance(xml.tag, str):
+            continue  # comentario o instrucción de proceso que dejó otro programa en el XML: no es contenido
         eid = f"{doc_id}__e{posicion:04d}"
         localizador = f"word/document.xml/body/*[{posicion + 1}]"
         if xml.tag == qn("w:p"):
@@ -107,7 +110,7 @@ def preparar_docx(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPreparad
             e = agregar(texto, eid, tipo, {"parent_id": padre, "nivel": nivel,
                 "estilo": estilo.style_id if estilo else None, "localizador": localizador,
                 "enfasis_parrafo": bool(parrafo.runs) and all(
-                    r.bold is True or (r.bold is None and r.style.font.bold is True)
+                    r.bold is True or (r.bold is None and r.style is not None and r.style.font.bold is True)
                     for r in parrafo.runs if r.text.strip())})
             if texto.strip():
                 previo = e
@@ -187,7 +190,7 @@ def preparar_docx(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPreparad
     if not pila:
         avisos.append("sin títulos estructurales declarados: no se infieren por palabras del documento")
     if documento.element.body.xpath(".//w:drawing | .//w:pict"):
-        avisos.append("imágenes o formas: contenido visual no extraído")
+        avisos.append(AVISO_VISUAL)
     if documento.element.body.xpath(".//w:ins | .//w:del"):
         avisos.append("control de cambios: revisar la vista previa; revisiones no resueltas")
     if documento.element.body.xpath(".//m:oMath"):

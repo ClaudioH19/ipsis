@@ -77,6 +77,7 @@ load:
   added: '  + {file}: doc_id={doc_id!r}, título={title!r}'
   warning: '      [!] {warning}'
   homonym: '      [!] ya había un documento con ese nombre ({doc_id!r}) y otro contenido: este se agregó aparte y ambos se indexan. Si lo reemplaza, borra el archivo antiguo de documents/ y ejecuta ''ipsis sync'', que lo retira y reconstruye el índice.'
+  image_conflict: 'ya hay otra imagen distinta en documents/{file}: no se reemplazó, y es la que se mostrará'
   done: '{n} documento(s) nuevo(s) agregado(s) al catálogo (documents/catalog.yaml).'
   rejected: '  x {file}: no se cargó. {reason}'
   rejected_summary: '{n} archivo(s) no se cargaron (ver arriba); el resto sí.'
@@ -104,6 +105,8 @@ sync:
   failed: 'No se pudo actualizar: {error}'
   lock_hint: 'Si ''ipsis serve'' (u otro proceso) está usando el índice, deténlo y vuelve a ejecutar ''ipsis sync''.'
   media_changed: 'Las fichas multimedia cambiaron desde el último índice: se reconstruirá el índice.'
+  images_pending: 'Faltan las imágenes de los documentos o cambió alguna: se guardarán sin volver a indexar el texto.'
+  images_restart: 'Si ''ipsis serve'' está abierto, reinícialo para mostrarlas.'
 index:
   help: Parsea, fragmenta, vectoriza y persiste el índice.
   opt_corpus: 'Carpeta con los documentos a indexar (por defecto: ''documents'').'
@@ -120,6 +123,8 @@ index:
   time: 'Tiempo total: {seconds:.1f}s'
   next: 'Siguiente paso: ''ipsis serve'' (o ''ipsis ask "..."'' si ya está sirviendo).'
   media_indexed: 'Multimedia: {cards} ficha(s) y {chapters} capítulo(s) indexados en {collection}.'
+  images_saved: '  Imágenes de los documentos: {n} guardada(s).'
+  images_skipped: '  [!] {doc_id}: {n} imagen(es) que no se pueden mostrar: {files} (formato no compatible, archivo ausente o de la red).'
   media_error: '  [!] media/{id}.yaml: {error}'
   media_none: 'Multimedia: no hay ninguna ficha utilizable, así que no se indexó nada del carril multimedia.'
 demo:
@@ -621,6 +626,7 @@ check:
   index_incompatible: 'incompatible: {reason}'
   index_corpus_changed: los documentos cambiaron desde la última indexación
   index_ok: compatible ({model}, {n} fragmentos, corpus sin cambios)
+  index_images_pending: 'el índice sirve, pero faltan las imágenes de los documentos o cambió alguna (document_images)'
   golden_import: ipsis golden import <archivo>
   golden_none: no hay (opcional)
   golden_stale: '{reason}: no lo uses para evaluar hasta actualizarlo'
@@ -1035,6 +1041,7 @@ progress:
   stage_vectores: "Calculando vectores de {total} fragmento(s)"
   stage_indice: "Guardando {total} fragmento(s) en el índice"
   stage_guardado: Guardando vocabulario y referencias del corpus
+  stage_imagenes: Guardando las imágenes de los documentos
   stage_cortesia: Comprobando si es un saludo o una pregunta
   stage_preparacion: Preparando la pregunta
   stage_recuperacion: Buscando los pasajes más relevantes
