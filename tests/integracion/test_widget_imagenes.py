@@ -162,3 +162,45 @@ def test_al_leer_el_documento_la_busqueda_no_se_pierde_por_las_imagenes(navegado
     expect(aviso).to_contain_text("2 de 2")
     assert "Figura 2" in page.locator(".rw-lector-hallado").evaluate("e => e.parentNode.textContent")
     page.close()
+
+
+ROTULOS = "Solicitud\n¿Cumple?\n\nSí No\n\nFirma"
+FLUJO = f"El comité revisa la solicitud.\n\n{ROTULOS}\n\nFigura 1. Proceso.\n\nEl plazo es de diez días."
+
+
+def _dibujo(ident="flujo", inicio=FLUJO.index(ROTULOS), fin=FLUJO.index(ROTULOS) + len(ROTULOS), **campos):
+    return _imagen(ident, inicio, fin, labels=" ".join(FLUJO[inicio:fin].split()) or None, caption="Figura 1. Proceso.", page=2, **campos)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("con_bloques", [False, True])
+def test_los_rotulos_de_un_dibujo_se_leen_en_el_y_no_sueltos(navegador, servidor_widget, con_bloques):  # noqa: F811
+    bloques, cursor = [], 0
+    for parrafo in FLUJO.split("\n\n"):
+        inicio = FLUJO.index(parrafo, cursor)
+        cursor = inicio + len(parrafo)
+        bloques.append({"kind": "paragraph", "text": parrafo, "offset_start": inicio, "offset_end": cursor})
+    page, _ = _abrir(navegador, servidor_widget, _fuente(FLUJO, [_dibujo()], **({"source_blocks": bloques} if con_bloques else {})))
+    # El extracto y el contexto completo.
+    page.locator(".rw-resultado summary").click()
+    for zona in (page.locator(".rw-resultado-vista"), page.locator(".rw-resultado details .rw-documento")):
+        expect(zona.locator("img[src]")).to_have_attribute("alt", "Solicitud ¿Cumple? Sí No Firma")
+        contenido = zona.inner_text()
+        assert "Cumple" not in contenido and "Firma" not in contenido
+        assert [contenido.count(x) for x in ("El comité revisa", "Figura 1. Proceso.", "El plazo es de")] == [1, 1, 1]
+    page.close()
+
+
+@pytest.mark.browser
+def test_si_el_dibujo_no_carga_sus_rotulos_vuelven_como_texto(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, _fuente(FLUJO, [_dibujo()]), falla=True)
+    expect(page.locator(".rw-resultado-vista")).to_contain_text("No se pudo cargar la imagen. Solicitud ¿Cumple? Sí No Firma")
+    page.close()
+
+
+@pytest.mark.browser
+def test_dos_figuras_en_el_mismo_lugar_se_muestran_las_dos(navegador, servidor_widget):  # noqa: F811
+    fin = FLUJO.index(ROTULOS) + len(ROTULOS)
+    page, _ = _abrir(navegador, servidor_widget, _fuente(FLUJO, [_dibujo(), _dibujo("otra", fin, fin)]))
+    expect(page.locator(".rw-resultado-vista .rw-figura")).to_have_count(2)
+    page.close()

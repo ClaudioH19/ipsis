@@ -6,7 +6,7 @@ contenga. No se interpreta ni se describe ninguna imagen.
 
 - **Word**: la posición es la del XML, así que es exacta.
 - **Markdown**: la de su marca ``![…](archivo)``. Solo archivos de la carpeta de documentos, nunca de la red.
-- **PDF**: una figura es un recorte de la página, y su lugar se deduce del texto que la rodea.
+- **PDF**: una figura es un recorte de la página (``figuras_pdf.py`` la encuentra), y su lugar se deduce del texto que la rodea.
 
 No se guardan las que decoran: íconos, fondos de página y las que se repiten (logotipos).
 """
@@ -23,22 +23,23 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from ipsis.configuracion import rutas
+from ipsis.ingesta.figuras_pdf import FONDO, LADO_MINIMO as PUNTOS_MINIMOS, figuras_de, objetos_de, plantilla, renglones_de, renglones_en
 from ipsis.nucleo.documentos import DocumentoPreparado, ImagenDocumento
 
 FORMATOS = {".docx", ".md", ".markdown", ".pdf"}
 LADO_MAXIMO = 1600       # píxeles del lado mayor de lo que se guarda
 LADO_MINIMO = 48         # píxeles: por debajo es un ícono
-PUNTOS_MINIMOS = 36      # lado menor en la página (media pulgada)
-FONDO = 0.85             # parte de la página que cubre un fondo o un escaneo
 REPETIDA = 4             # veces que aparece una imagen de adorno en un documento
 MAX_PIE = 300
 
+# El número de una figura: «4», «2.1», «A.3» o, si algo lo separa del texto, en romanos.
+_NUMERO = r"(?:n[.º°o]*\s*)?(?:(?:[A-Z][.-]?)?\d+(?:[.-]\d+)*|(?-i:[IVX]{1,5})(?=\s*(?:[.:)–—-]|$)))"
 _PIE = re.compile(
     r"\s*(?:fig(?:ur[ae]s?)?|im[aá]gen(?:es)?|imagem|images?|ilustraci[oó]n|ilustração|illustration|gr[aá]fic[oa]|diagrama?|esquema|"
-    r"fotograf[ií]a|foto|photo|picture|mapa?|chart)\b\s*\.?\s*(?:n[.º°o]*\s*)?\d", re.IGNORECASE)
+    r"fotograf[ií]a|foto|photo|picture|mapa?|chart)\b\s*\.?\s*" + _NUMERO, re.IGNORECASE)
 # «Fig. 4. Primera frase.»: el rótulo con su número y lo que sigue hasta el punto.
-_FRASE_PIE = re.compile(r"\s*[^\W\d]+\.?\s*(?:n[.º°o]*\s*)?\d+(?:[.-]\d+)*[.:)–—-]*\s*.*?[.](?=\s|$)", re.DOTALL)
-_SOLO_ROTULO = re.compile(r"\s*[^\W\d]+\.?\s*(?:n[.º°o]*\s*)?\d+(?:[.-]\d+)*[.:]?\s*")
+_FRASE_PIE = re.compile(r"\s*[^\W\d]+\.?\s*" + _NUMERO + r"[.:)–—-]*\s*.*?[.](?=\s|$)", re.DOTALL | re.IGNORECASE)
+_SOLO_ROTULO = re.compile(r"\s*[^\W\d]+\.?\s*" + _NUMERO + r"[.:]?\s*", re.IGNORECASE)
 _PIE_DE_TABLA = re.compile(r"\s*(?:tablas?|table|tabela|cuadro|quadro)\b", re.IGNORECASE)
 _ESTILOS_PIE = {"Caption", "Descripcin", "Descripcion", "Legenda"}  # el estilo de Word, según su idioma
 # Texto alternativo que no escribió una persona: lo generó Word o es el nombre que puso el programa.
@@ -430,7 +431,6 @@ def _de_markdown(ruta: Path, preparado: DocumentoPreparado, salida: Extraccion):
 # ---------------------------------------------------------------------------
 _CERCA_PIE = 64       # puntos entre la figura y su pie
 _CERCA_TEXTO = 160    # puntos entre la figura y el texto que la precede o la sigue
-_JUNTAS = 12          # dos trozos separados por menos que esto son la misma figura
 
 
 def _plegar(texto: str) -> tuple[str, list[int]]:
@@ -491,68 +491,39 @@ def _de_pdf(ruta: Path, preparado: DocumentoPreparado, salida: Extraccion):
 
     pdf = pdfium.PdfDocument(str(ruta))
     try:
-        cajas = [_cajas_pdf(pagina) for pagina in pdf]
-        # La misma imagen en el mismo sitio de varias páginas es un encabezado o una marca de agua.
-        fijas = Counter(caja for pagina in cajas for caja in {_redondeada(c) for c in pagina})
-        cajas = [[c for c in pagina if fijas[_redondeada(c)] < 3] for pagina in cajas]
-        if not any(cajas):
+        objetos = [objetos_de(pagina) for pagina in pdf]
+        if not any(objetos):
             return
+        fijas = plantilla(objetos)
         textos = [pagina.get_textpage() for pagina in pdf]
         texto = _TextoPDF(preparado, [t.get_text_range() for t in textos])
-        for n, propias in enumerate(cajas):
-            if not propias or not textos[n].count_chars():
+        for n, propios in enumerate(objetos):
+            if not propios or not textos[n].count_chars():
                 continue  # sin capa de texto la página entera es un escaneo
             pagina = pdf[n]
+            renglones = renglones_de(textos[n], _PIE.match)
+            cajas = figuras_de(propios, renglones, tuple(pagina.get_cropbox()), fijas)
             figuras: list[tuple[list[float], _Lugar | None]] = []
-            for caja in _agrupar(propias):
+            for caja in map(list, cajas):
                 lugar = _lugar_pdf(caja, textos[n], texto, n)
                 gemela = next((f for f in figuras if lugar and lugar.pie and f[1] and f[1].pie == lugar.pie), None)
                 if gemela is not None:  # partes de una figura con un solo pie
                     gemela[0][:] = _union(gemela[0], caja)
                 else:
                     figuras.append((caja, lugar))
-            for caja, lugar in figuras:
-                if min(caja[2] - caja[0], caja[3] - caja[1]) >= PUNTOS_MINIMOS:
-                    yield _recorte(pagina, caja), lugar, None, n + 1
+            cubierto = 0
+            lugares = [(caja, _con_rotulos(lugar, caja, textos[n], renglones, texto, n)) for caja, lugar in figuras if lugar]
+            for caja, lugar in sorted(lugares, key=lambda x: (x[1].inicio, -x[1].fin)):
+                if lugar.inicio < cubierto:  # sus rótulos ya los cubre la figura anterior: va justo después
+                    lugar = _Lugar(cubierto, cubierto, lugar.ancla, lugar.pie)
+                cubierto = lugar.fin
+                yield _recorte(pagina, caja), lugar, None, n + 1
     finally:
         pdf.close()
 
 
-def _redondeada(caja) -> tuple[int, ...]:
-    return tuple(round(v / 4) for v in caja)
-
-
 def _union(a, b) -> list[float]:
     return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
-
-
-def _cajas_pdf(pagina) -> list[list[float]]:
-    """Cajas (izquierda, abajo, derecha, arriba) de las imágenes a la vista, sin fondos."""
-    import pypdfium2.raw as crudo
-
-    x0, y0, x1, y1 = pagina.get_cropbox()
-    total, cajas = (x1 - x0) * (y1 - y0), []
-    for objeto in pagina.get_objects(filter=[crudo.FPDF_PAGEOBJ_IMAGE], max_depth=6):
-        a, b, c, d = objeto.get_bounds()
-        a, b, c, d = max(a, x0), max(b, y0), min(c, x1), min(d, y1)
-        if c - a > 1 and d - b > 1 and (c - a) * (d - b) < FONDO * total:
-            cajas.append([a, b, c, d])
-    return cajas
-
-
-def _agrupar(cajas) -> list[list[float]]:
-    """Une los trozos contiguos: muchos programas guardan una figura cortada en tiras."""
-    grupos = [list(c) for c in cajas]
-    cambio = True
-    while cambio:
-        cambio = False
-        for i in range(len(grupos)):
-            for j in range(len(grupos) - 1, i, -1):
-                a, b = grupos[i], grupos[j]
-                if (a[0] - _JUNTAS < b[2] and b[0] - _JUNTAS < a[2] and a[1] - _JUNTAS < b[3] and b[1] - _JUNTAS < a[3]):
-                    grupos[i], cambio = _union(a, b), True
-                    del grupos[j]
-    return sorted(grupos, key=lambda g: (-g[3], g[0]))
 
 
 def _lugar_pdf(caja, hoja, texto: _TextoPDF, n: int) -> _Lugar | None:
@@ -583,6 +554,38 @@ def _lugar_pdf(caja, hoja, texto: _TextoPDF, n: int) -> _Lugar | None:
             punto = elemento.offset_fin if antes else elemento.offset_inicio
             return _Lugar(punto, punto, elemento)
     return texto.lugar(texto.final_de(n))
+
+
+def _con_rotulos(lugar: _Lugar, caja, hoja, renglones, texto: _TextoPDF, n: int) -> _Lugar:
+    """El lugar de una figura cubre los rótulos que ya se leen en ella («Sí», «No», los números de un eje): sueltos en el
+    texto no dicen nada. Solo si van seguidos, cerca de su lugar, y no hay un párrafo entre ellos."""
+    if any(r.corrido for r in renglones_en(renglones, caja)):
+        return lugar
+    todo, tramos, abierto = hoja.get_text_range(), [], None
+    for i in range(min(len(todo), hoja.count_chars())):
+        if todo[i].isspace():
+            continue
+        a, b, c, d = hoja.get_charbox(i)
+        if caja[0] <= (a + c) / 2 <= caja[2] and caja[1] <= (b + d) / 2 <= caja[3]:
+            if abierto is None:
+                tramos.append(abierto := [i, i + 1])
+            abierto[1] = i + 1
+        else:
+            abierto = None
+    clave = max((_plegar(todo[a:b])[0] for a, b in tramos), key=len, default="")
+    ini, fin = texto.paginas[n]
+    p = texto.plegado.find(clave, max(0, ini - 80), fin + 80) if len(clave) >= 6 else -1
+    if p < 0:
+        return lugar
+    desde, hasta = texto.offsets[p], texto.offsets[p + len(clave) - 1] + 1
+    while desde and not (texto.fuente[desde - 1].isspace() or texto.fuente[desde - 1].isalnum()):
+        desde -= 1  # el «¿» o el paréntesis pegado al primer rótulo, y lo mismo al final
+    while hasta < len(texto.fuente) and not (texto.fuente[hasta].isspace() or texto.fuente[hasta].isalnum()):
+        hasta += 1
+    lejos = max(desde - lugar.fin, lugar.inicio - hasta) > 400
+    if lejos or (lugar.pie and desde < lugar.pie[1] and lugar.pie[0] < hasta):
+        return lugar
+    return _Lugar(desde, hasta, lugar.ancla, lugar.pie)
 
 
 def _recorte(pagina, caja):

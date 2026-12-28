@@ -104,13 +104,14 @@ class ImagenFuente(BaseModel):
     """Una imagen del documento que acompaña a ese texto (``document_images``). Se pide a ``/document/image/{image_id}``."""
 
     image_id: str
-    # Dónde va en el texto; en Markdown cubre su marca (``![…](…)``) y en los demás formatos es un punto.
+    # Dónde va en el texto. En Markdown cubre su marca (``![…](…)``) y en un PDF, los rótulos que se leen en ella.
     offset_start: int
     offset_end: int
     width: int
     height: int
     alt: Optional[str] = None  # texto alternativo que escribió el autor
     caption: Optional[str] = None  # pie literal del documento
+    labels: Optional[str] = None  # los rótulos de esa figura: el texto que ``offset_start`` y ``offset_end`` cubren en un PDF
     page: Optional[int] = None
 
 
@@ -278,7 +279,7 @@ _BLOQUES = {"encabezado": "lead", "pasaje": "passage", "mensaje": "message"}
 
 def _imagenes_publicas(imagenes: list[dict]) -> list[dict]:
     return [{"image_id": i["imagen_id"], "offset_start": i["offset_inicio"], "offset_end": i["offset_fin"],
-             "width": i["ancho"], "height": i["alto"], "alt": i["descripcion"], "caption": i["pie"], "page": i["pagina"]}
+             "width": i["ancho"], "height": i["alto"], "alt": i["descripcion"], "caption": i["pie"], "labels": i["rotulos"], "page": i["pagina"]}
             for i in imagenes]
 
 

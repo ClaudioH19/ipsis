@@ -50,7 +50,8 @@ class ImagenDocumento(EsquemaEstricto):
     sabe dónde va. ``descripcion`` es el texto alternativo que escribió el autor y el pie es un tramo del documento."""
 
     imagen_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    # Dónde va en el texto. En Markdown cubre su marca (``![…](…)``); en los demás formatos es un punto.
+    # Dónde va en el texto. En Markdown cubre su marca (``![…](…)``) y en un PDF, los rótulos que se leen en la figura; si no
+    # hay nada que cubrir es un punto.
     offset_inicio: int = Field(ge=0)
     offset_fin: int = Field(ge=0)
     # El elemento al que acompaña: se muestra con la fuente que lo contenga.

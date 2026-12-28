@@ -50,11 +50,21 @@ def test_la_seccion_trae_su_imagen_y_el_servicio_la_entrega(cliente):
     imagen, = c.post("/document/read", json=LEER).json()["images"]
     a = TEXTO.index(PIE)
     assert imagen == {"image_id": ID, "offset_start": a, "offset_end": a, "width": 300, "height": 200, "alt": "Un reloj",
-                      "caption": PIE, "page": 3}
+                      "caption": PIE, "labels": None, "page": 3}
     assert "images" not in c.post("/document/read", json={**LEER, "offset": 0}).json()
     respuesta = c.get(f"/document/image/{ID}")
     assert respuesta.content == b"RIFF....WEBP" and respuesta.headers["content-type"] == "image/webp"
     assert "private" in respuesta.headers["cache-control"] and respuesta.headers["x-content-type-options"] == "nosniff"
+
+
+def test_los_rotulos_de_una_figura_de_pdf_van_con_ella_y_la_marca_de_markdown_no(tmp_path):
+    documento = SimpleNamespace(doc_id="r", texto_completo=TEXTO)
+    for pagina, esperados in ((3, PIE), (None, None)):
+        imagen = ImagenDocumento(imagen_id=ID, offset_inicio=TEXTO.index(PIE), offset_fin=TEXTO.index(PIE) + len(PIE), ancla_inicio=0,
+                                 ancla_fin=len(TEXTO), ancho=300, alto=200, pagina=pagina)
+        guardar_imagenes("c2", "sha256:a", {"r": Extraccion(imagenes=[imagen], datos={ID: b"RIFF....WEBP"})}, tmp_path)
+        publicada, = cargar_imagenes("c2", "sha256:a", tmp_path).en(documento, 0, len(TEXTO))
+        assert api.ImagenFuente(**api._imagenes_publicas([publicada])[0]).labels == esperados
 
 
 def test_apagado_no_se_publican_ni_se_entregan(cliente):

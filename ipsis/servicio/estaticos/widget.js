@@ -1322,7 +1322,7 @@
         });
       })).then(function (url) { boton.firstChild.src = url; boton.disabled = false; }).catch(function () {
         delete imagenesPedidas[id];
-        boton.replaceWith(texto("image_error"));
+        boton.replaceWith(texto("image_error") + " " + boton.value);
       });
   }
 
@@ -1334,7 +1334,8 @@
     b.type = "button";
     b.disabled = true;
     b.dataset.imagen = imagen.image_id;
-    img.alt = imagen.alt || texto("image_alt");
+    b.value = imagen.labels || "";
+    img.alt = imagen.alt || b.value || texto("image_alt");
     b.setAttribute("aria-label", img.alt + ". " + texto("image_open"));
     img.style.aspectRatio = imagen.width + "/" + imagen.height;
     img.style.width = "min(" + imagen.width + "px,var(--rw-alto,320px)*" + imagen.width / imagen.height + ")";
@@ -1375,14 +1376,15 @@
         textoConTramo(e, contenido, hasta > desde ? [desde, hasta] : null);
       } else textoDestacado(e, contenido, pregunta);
     }
-    // Cada imagen va en su lugar del texto y, en Markdown, reemplaza a su marca.
-    var pendientes = (imagenes || []).map(function (i) { return [indice(i.offset_start), indice(i.offset_end), i]; });
+    // Cada imagen va en su lugar del texto y reemplaza a su marca (Markdown) o a los rótulos que ya se leen en ella (PDF).
+    var cubierto = 0, pendientes = (imagenes || []).map(function (i) { return [indice(i.offset_start), indice(i.offset_end), i]; });
     function cortado(padre, desde, hasta, limite, alEscribir) {
+      var minimo = desde = Math.max(desde, cubierto);
       pendientes = pendientes.filter(function (m) {
-        if (m[0] < desde || m[0] >= limite) return true;
+        if (m[0] < minimo || m[0] >= limite) return true;
         alEscribir(fuente.slice(desde, m[0]), desde);
         padre.appendChild(figura(m[2], fuente));
-        desde = m[1];
+        desde = minimo = cubierto = m[1];
         while (/\s/.test(fuente.charAt(desde))) desde++;
       });
       alEscribir(fuente.slice(desde, Math.max(desde, hasta)), desde);

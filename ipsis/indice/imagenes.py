@@ -66,6 +66,8 @@ class AlmacenImagenes:
             salida.append({"imagen_id": i.imagen_id, "ancho": i.ancho, "alto": i.alto, "pagina": i.pagina,
                            "offset_inicio": desde, "offset_fin": max(desde, min(i.offset_fin, fin)),
                            "descripcion": i.descripcion,
+                           "rotulos": " ".join(documento.texto_completo[i.offset_inicio:i.offset_fin].split()) or None
+                           if i.pagina is not None else None,  # en Markdown el tramo es la marca, no un texto
                            "pie": documento.texto_completo[i.pie_inicio:i.pie_fin] if i.pie_inicio is not None else None})
         return salida
 
