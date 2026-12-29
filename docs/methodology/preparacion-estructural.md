@@ -68,7 +68,8 @@ El valor por defecto de `mode` es `legacy`. En modo estructural, el nombre
 efectivo de colección añade `_estructura1` y el directorio Qdrant añade
 `-estructura1`; por ejemplo `.ipsis/index/qdrant-estructura1`. No se reutiliza
 la colección legacy. Una colección estructural existente no se borra para
-reindexarla: usar otra copia o cambiar la versión de colección. Cambiar solo
+reindexarla: `ipsis index` e `ipsis sync` construyen la siguiente
+`collection_version` y el proyecto pasa a ella al terminar. Cambiar solo
 `pipeline` permite comparar v1/v2 sobre el mismo índice. Volver al proyecto
 anterior conserva conjuntamente configuración e índice anteriores.
 

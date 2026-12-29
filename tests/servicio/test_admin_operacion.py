@@ -120,3 +120,28 @@ def test_una_recarga_fallida_queda_en_la_tarea_sin_tumbar_el_servicio(cliente, m
     tarea = _esperar_tarea(cliente)
     assert tarea["state"] == "error" and "modelo faltante" in tarea["message"]
     assert cliente.get("/health").status_code == 200
+
+
+def test_si_no_se_puede_reindexar_el_asistente_sigue_con_el_indice_anterior(cliente, monkeypatch):
+    def falla(_carpeta):
+        raise ValueError("documento ilegible")
+
+    monkeypatch.setattr("ipsis.aplicacion.corpus.indexar_proyecto", falla)
+    monkeypatch.setattr("ipsis.servicio.api._construir_motor_produccion", motor_minimo)
+    cliente.post("/admin/reindex", headers=AUTH)
+    tarea = _esperar_tarea(cliente)
+    assert tarea["state"] == "error" and "documento ilegible" in tarea["message"]
+    assert cliente.get("/ready").status_code == 200
+
+
+def test_si_tampoco_abre_el_anterior_se_informa_por_que_no_se_pudo_reindexar(cliente, monkeypatch):
+    def falla(motivo):
+        def _falla(*_a):
+            raise RuntimeError(motivo)
+        return _falla
+
+    monkeypatch.setattr("ipsis.aplicacion.corpus.indexar_proyecto", falla("documento ilegible"))
+    monkeypatch.setattr("ipsis.servicio.api._construir_motor_produccion", falla("sin índice"))
+    cliente.post("/admin/reindex", headers=AUTH)
+    assert "documento ilegible" in _esperar_tarea(cliente)["message"]
+    assert cliente.get("/ready").status_code == 503

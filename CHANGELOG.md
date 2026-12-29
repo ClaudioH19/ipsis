@@ -104,6 +104,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **Documents could not be added to a project that already had an index.** After `ipsis load`, `ipsis index` failed and `ipsis sync`
+  said that everything was up to date. `ipsis serve <folder>` did not start if the folder had a new file, and reindexing from the
+  admin panel left the assistant answering 503. All four now build the next `collection_version` and switch to it when it is
+  complete, so a failure leaves the previous index working. `ipsis sync` also detects a missing or outdated index, and `--prune`
+  deletes the older versions even when there is nothing to rebuild.
 - **A Word file with an XML comment, or without default styles, stopped the indexing of every document.** Other programs write
   such files. The comment is now ignored: it is not content.
 

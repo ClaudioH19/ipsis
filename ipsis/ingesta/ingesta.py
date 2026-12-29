@@ -134,6 +134,8 @@ class ResumenIngesta:
     n_entidades_inventario: int = 0
     media: object | None = None  # ResumenMedia del carril multimedia; None si no hay media/
     imagenes: object | None = None  # ResumenImagenes de los documentos; None si el proyecto no las muestra
+    version_anterior: int | None = None  # si el índice se construyó en otra versión de la colección
+    version_nueva: int | None = None
 
     @property
     def n_documentos(self) -> int:
@@ -211,10 +213,10 @@ def ejecutar_ingesta(carpeta_corpus: str = rutas.DOCUMENTOS, estrategia: str | N
     dominio -- exactamente los mismos artefactos que ya consumía
     `ipsis/servicio/api.py`.
 
-    Es IDEMPOTENTE: `indexar_qdrant` borra la colección si ya existe antes
-    de recrearla (ver más arriba), así que correr esto dos veces seguidas
-    con el mismo corpus/config dos veces produce el mismo índice, no uno
-    duplicado.
+    En el modo `legacy` es IDEMPOTENTE: `indexar_qdrant` borra la colección
+    si ya existe antes de recrearla. Con la preparación estructural no se
+    borra: se lanza `ColeccionExistente`, y quien llama elige una versión
+    libre (`ipsis.aplicacion.corpus.indexar_proyecto`).
 
     Las advertencias combinan las que trae cada `DocumentoParseado` (PDF sin
     outline, Markdown/texto sin encabezados) con un chequeo genérico para

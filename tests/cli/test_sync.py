@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from ipsis.aplicacion.sincronizar import podar_versiones_antiguas, subir_version_coleccion
+from ipsis.aplicacion.corpus import ErrorConfiguracion, fijar_version_coleccion
+from ipsis.aplicacion.sincronizar import podar_versiones_antiguas
 from ipsis.cli import main
 from ipsis.recursos.mensajes import t
 from ipsis.ingesta.catalogo import agregar_documentos_al_catalogo, cargar_catalogo, plantilla_catalogo_vacio
@@ -42,11 +43,22 @@ def test_sin_cambios_lo_dice(proyecto, capsys):
     assert t("sync.unchanged", n=1) in capsys.readouterr().out
 
 
-def test_subir_version_edita_solo_esa_linea(tmp_path):
+def test_fijar_la_version_edita_solo_esa_linea(tmp_path):
     motor = tmp_path / "engine.yaml"
     motor.write_text("# comentario\nretrieval:\n  collection_version: 3  # versión\n  otra: 1\n", encoding="utf-8")
-    assert subir_version_coleccion(str(motor)) == (3, 4)
+    fijar_version_coleccion(4, str(motor))
     assert motor.read_text(encoding="utf-8") == "# comentario\nretrieval:\n  collection_version: 4  # versión\n  otra: 1\n"
+
+
+def test_fijar_la_version_la_agrega_si_falta(tmp_path):
+    motor = tmp_path / "engine.yaml"
+    motor.write_text("pipeline: v2\nretrieval:\n\n  # base\n  otra: 1\nservice:\n  max: 4\n", encoding="utf-8")
+    fijar_version_coleccion(2, str(motor))
+    assert motor.read_text(encoding="utf-8") == (
+        "pipeline: v2\nretrieval:\n\n  # base\n  collection_version: 2\n  otra: 1\nservice:\n  max: 4\n")
+    motor.write_text("pipeline: v2\n", encoding="utf-8")
+    with pytest.raises(ErrorConfiguracion, match="collection_version"):
+        fijar_version_coleccion(2, str(motor))
 
 
 def test_podar_borra_solo_las_versiones_menores_de_la_misma_serie(tmp_path, monkeypatch):

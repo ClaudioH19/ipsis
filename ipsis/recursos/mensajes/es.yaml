@@ -87,7 +87,7 @@ sync:
   opt_dry_run: Muestra qué cambiaría y termina, sin tocar nada.
   opt_no_index: Actualiza solo el catálogo; no reconstruye el índice.
   opt_force: Reconstruye el índice aunque no haya cambios.
-  opt_prune: Borra las versiones anteriores del índice tras reconstruirlo con éxito.
+  opt_prune: Borra las versiones anteriores del índice cuando el vigente está completo y al día.
   plan_header: 'Cambios en {folder}/:'
   added: '  + {file} (nuevo)'
   renamed: '  ~ {old} -> {new} (renombrado: mismo contenido, conserva doc_id={doc_id!r})'
@@ -104,6 +104,7 @@ sync:
   pruned: 'Versiones anteriores del índice borradas: {names}'
   failed: 'No se pudo actualizar: {error}'
   lock_hint: 'Si ''ipsis serve'' (u otro proceso) está usando el índice, deténlo y vuelve a ejecutar ''ipsis sync''.'
+  index_outdated: 'El índice no incluye los documentos tal como están en el catálogo: se reconstruirá.'
   media_changed: 'Las fichas multimedia cambiaron desde el último índice: se reconstruirá el índice.'
   images_pending: 'Faltan las imágenes de los documentos o cambió alguna: se guardarán sin volver a indexar el texto.'
   images_restart: 'Si ''ipsis serve'' está abierto, reinícialo para mostrarlas.'
@@ -113,6 +114,7 @@ index:
   config_error: 'Error de configuración: {error}'
   run_doctor: Ejecuta 'ipsis doctor' para un diagnóstico completo.
   failed: 'Error indexando: {error}'
+  lock_hint: '''ipsis serve'' (u otro proceso) está usando el índice: deténlo y vuelve a ejecutar ''ipsis index''.'
   parsed: 'Documentos parseados: {n}'
   document: '  - {doc_id}: {blocks} bloques, {chars} caracteres'
   chunks: 'Chunks generados: {n}'
@@ -476,6 +478,7 @@ deploy:
   done: 'Despliegue preparado en {path} (perfil {profile}, dominio {domain}): {n} archivos.'
   next: 'Siguiente paso: lee {path} y copia la carpeta al servidor.'
 app:
+  no_collection_version: '{path} no tiene la sección retrieval: agrégala con collection_version: {version}'
   ranked_sources: '{n} resultados relacionados para revisar.'
   search_empty: 'No se encontraron fuentes para revisar. Prueba reformulando la pregunta.'
   domain_only_name: '--domain {domain!r}: escribe solo el nombre, p. ej. {example}'

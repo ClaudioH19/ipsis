@@ -334,7 +334,7 @@ archivos YAML.
 | `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lista los presets visuales, o aplica uno: `{"name": "editorial"}` (`classic`, `minimal`, `editorial`, `contrast`) |
 | `GET /admin/status` | Perfil, índice, los documentos y los chequeos de `ipsis doctor` |
 | `GET /admin/documents` · `POST /admin/documents?name=ARCHIVO` | Lista el catálogo, o sube un documento como cuerpo crudo (PDF, DOCX, MD o TXT, hasta 20 MiB; se conserva solo el nombre base). Como `ipsis load`: no reindexa |
-| `POST /admin/reindex` · `GET /admin/task` | Reindexa en segundo plano (409 si ya hay una recarga en curso); `task` informa `running`, `done` o `error`. Mientras tanto `/ask` responde 503 |
+| `POST /admin/reindex` · `GET /admin/task` | Reindexa en segundo plano (409 si ya hay una recarga en curso); `task` informa `running`, `done` o `error`. Mientras tanto `/ask` responde 503; si falla, el asistente vuelve al índice anterior |
 
 Los cambios, por HTTP o por terminal, se ven sin reiniciar:
 

@@ -112,9 +112,13 @@ ipsis sync --prune     # ... y borra las versiones anteriores del índice
 Compara la carpeta con el catálogo: los archivos **nuevos** se agregan; uno **renombrado** (mismo contenido) conserva su `doc_id`,
 título y versión; uno cuyo contenido **cambió** se actualiza; uno que **ya no está** se retira (`active: false`; si vuelve, se
 reactiva); los duplicados exactos no se agregan dos veces; los archivos en subcarpetas se informan y se ignoran (el catálogo
-guarda solo nombres de archivo). Con la preparación estructural un índice existente nunca se sobrescribe: `sync` crea el nuevo como
-la siguiente `collection_version` y conserva el anterior por si hay que volver atrás hasta usar `--prune`. Si `ipsis serve` está
-usando el mismo índice local, deténlo antes.
+guarda solo nombres de archivo). También reconstruye el índice cuando el catálogo está al día pero el índice no, por ejemplo
+después de `ipsis load` o de subir un documento desde el panel.
+
+Con la preparación estructural un índice existente nunca se sobrescribe. `sync`, `index`, `ipsis serve <carpeta>` y el panel
+construyen el nuevo como la siguiente `collection_version`, y el proyecto pasa a usarlo solo cuando está completo: si algo falla,
+sigue con el anterior. Cada reconstrucción deja en el disco la versión anterior, por si hay que volver atrás; `ipsis sync --prune`
+las borra. Si `ipsis serve` está usando el mismo índice local, deténlo antes o reindexa desde el panel.
 
 ## Referencia de comandos
 
@@ -161,7 +165,7 @@ cargado y no migra la configuración del proyecto.
 | Comando | Qué hace |
 |---|---|
 | `ipsis load <archivo\|carpeta>` | Copia los documentos (PDF con texto, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV) a `documents/` y los cataloga. Si un archivo tiene el mismo nombre que otro ya cargado y distinto contenido, se agrega aparte: para retirar el anterior, marca `active: false` en `documents/catalog.yaml` |
-| `ipsis index [--corpus CARPETA]` | Reconstruye el índice completo. Ejecútalo tras un cambio de perfil que lo pida (para cambios de documentos, `ipsis sync` es más simple) |
+| `ipsis index [--corpus CARPETA]` | Reconstruye el índice completo. Ejecútalo tras un cambio de perfil que lo pida (para cambios de documentos, `ipsis sync` es más simple). El índice anterior se conserva hasta `ipsis sync --prune` |
 | `ipsis sync [--dry-run] [--no-index] [--force] [--prune]` | Pone al día el catálogo y el índice con la carpeta `documents/` (archivos nuevos, renombrados, modificados y borrados) y reconstruye el índice. Ver [Mantener el índice al día](#mantener-el-índice-al-día) |
 
 ### Consulta
@@ -267,7 +271,7 @@ campos de la API y migración del consejo retirado.
 | «already accessed» al indexar o diagnosticar | Qdrant local está bloqueado por `ipsis serve`: detén el servicio o usa Qdrant en modo servidor |
 | `ipsis doctor` dice que faltan modelos | `ipsis models download` |
 | Índice incompatible tras cambiar de perfil | `ipsis index` |
-| Los documentos cambiaron | `ipsis index` (`ipsis doctor` lo detecta) |
+| Los documentos cambiaron | `ipsis sync` (`ipsis doctor` lo detecta) |
 | El navegador bloquea el widget | Agrega el origen exacto del sitio con `ipsis configure cors_origins=https://…` |
 | El widget muestra un ícono en vez del avatar | La CSP de tu sitio no permite `'unsafe-eval'` (lo necesita el motor del avatar), o el avatar no es válido: `ipsis personality validate`. El chat funciona igual |
 | `/ready` responde 503 | Lee `project.blocking`: trae el chequeo que falla y el comando que lo arregla (lo mismo que `ipsis doctor`) |

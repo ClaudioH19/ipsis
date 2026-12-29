@@ -330,7 +330,7 @@ files.
 | `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lists the visual presets, or applies one: `{"name": "editorial"}` (`classic`, `minimal`, `editorial`, `contrast`) |
 | `GET /admin/status` | Profile, index, the documents and the `ipsis doctor` checks |
 | `GET /admin/documents` · `POST /admin/documents?name=FILE` | Lists the catalog, or uploads one document as the raw body (PDF, DOCX, MD or TXT, up to 20 MiB; only the base name is kept). Like `ipsis load`: it does not reindex |
-| `POST /admin/reindex` · `GET /admin/task` | Reindexes in the background (409 if a reload is already running); `task` reports `running`, `done` or `error`. Meanwhile `/ask` answers 503 |
+| `POST /admin/reindex` · `GET /admin/task` | Reindexes in the background (409 if a reload is already running); `task` reports `running`, `done` or `error`. Meanwhile `/ask` answers 503; if it fails, the assistant goes back to the previous index |
 
 Changes, over HTTP or from the terminal, show without restarting:
 

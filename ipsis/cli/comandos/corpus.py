@@ -101,6 +101,8 @@ class ComandoIndexar(Comando):
             return 1
         except Exception as e:  # noqa: BLE001 -- se reporta con contexto, no se oculta
             print(t("index.failed", error=e))
+            if "already accessed" in str(e):  # Qdrant local admite un solo proceso
+                print(t("index.lock_hint"))
             return 1
 
         print(t("index.parsed", n=resumen.n_documentos))
@@ -115,6 +117,8 @@ class ComandoIndexar(Comando):
             print(t("index.warning", warning=a))
         print(t("index.indexed", collection=resumen.nombre_coleccion, terms=resumen.n_vocab_bm25,
                 entities=resumen.n_entidades_inventario))
+        if resumen.version_nueva is not None:
+            print(t("sync.version_bumped", old=resumen.version_anterior, new=resumen.version_nueva))
         _imprimir_media(resumen.media)
         _imprimir_imagenes(resumen.imagenes)
         print(t("index.time", seconds=resumen.tiempo_seg))
@@ -164,6 +168,8 @@ class ComandoSincronizar(Comando):
         for ignorado in plan.ignorados:
             print(t("sync.ignored", file=ignorado.as_posix(), folder=carpeta))
         print(t("sync.unchanged", n=plan.sin_cambios))
+        if r.indice_desactualizado:
+            print(t("sync.index_outdated"))
         if r.media_cambio:
             print(t("sync.media_changed"))
         if r.imagenes_pendientes and not r.indexado:
@@ -188,10 +194,11 @@ class ComandoSincronizar(Comando):
         elif r.resumen_imagenes is not None:
             _imprimir_imagenes(r.resumen_imagenes)
             print(t("sync.images_restart"))
-        elif not plan.hay_cambios and not args.force and not r.media_cambio:
-            print(t("sync.nothing"))
         elif args.no_index:
-            print(t("sync.catalog_only"))
+            if plan.hay_cambios:
+                print(t("sync.catalog_only"))
+        elif not r.podadas:
+            print(t("sync.nothing"))
         if r.podadas:
             print(t("sync.pruned", names=", ".join(r.podadas)))
         return 1 if any(d.rechazo for d in r.agregados) else 0

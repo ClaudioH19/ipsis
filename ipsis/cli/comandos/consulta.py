@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from ipsis.aplicacion import diagnostico
-from ipsis.aplicacion.corpus import archivos_de_ruta
+from ipsis.aplicacion.corpus import archivos_de_ruta, indice_desactualizado
 from ipsis.aplicacion.proyecto import carpeta_de_proyecto, completar_proyecto_existente, migrar_proyecto_activo
 from ipsis.cli.base import Comando
 from ipsis.cli.comandos.corpus import ComandoCargar, ComandoIndexar
@@ -88,8 +88,8 @@ class ComandoServir(Comando):
                 raise RuntimeError(t("serve.load_failed"))
         catalogo_despues = catalogo.read_bytes() if catalogo.is_file() else b""
 
-        indice = diagnostico.verificar_indice()
-        if reindexar or catalogo_antes != catalogo_despues or not indice.ok:
+        if (reindexar or catalogo_antes != catalogo_despues or not diagnostico.verificar_indice().ok
+                or indice_desactualizado()):
             print(t("serve.preparing_index"))
             if self.indexar.ejecutar(argparse.Namespace(corpus="documents")) != 0:
                 raise RuntimeError(t("serve.index_failed"))

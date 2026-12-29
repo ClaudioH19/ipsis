@@ -87,7 +87,7 @@ sync:
   opt_dry_run: Show what would change and exit, without touching anything.
   opt_no_index: Update the catalog only; do not rebuild the index.
   opt_force: Rebuild the index even if nothing changed.
-  opt_prune: Delete older index versions after a successful rebuild.
+  opt_prune: Delete older index versions once the current one is complete and up to date.
   plan_header: 'Changes in {folder}/:'
   added: '  + {file} (new)'
   renamed: '  ~ {old} -> {new} (renamed: same content, keeps doc_id={doc_id!r})'
@@ -104,6 +104,7 @@ sync:
   pruned: 'Older index versions deleted: {names}'
   failed: 'Could not update: {error}'
   lock_hint: 'If ''ipsis serve'' (or another process) is using the index, stop it and run ''ipsis sync'' again.'
+  index_outdated: 'The index does not include the documents as they are in the catalog: it will be rebuilt.'
   media_changed: 'The media cards changed since the last index: the index will be rebuilt.'
   images_pending: 'The images of the documents are missing or one changed: they will be saved without indexing the text again.'
   images_restart: 'If ''ipsis serve'' is running, restart it to show them.'
@@ -113,6 +114,7 @@ index:
   config_error: 'Configuration error: {error}'
   run_doctor: Run 'ipsis doctor' for a full diagnosis.
   failed: 'Indexing failed: {error}'
+  lock_hint: '''ipsis serve'' (or another process) is using the index: stop it and run ''ipsis index'' again.'
   parsed: 'Documents parsed: {n}'
   document: '  - {doc_id}: {blocks} blocks, {chars} characters'
   chunks: 'Chunks generated: {n}'
@@ -476,6 +478,7 @@ deploy:
   done: 'Deployment prepared in {path} (profile {profile}, domain {domain}): {n} files.'
   next: 'Next step: read {path} and copy the folder to the server.'
 app:
+  no_collection_version: '{path} has no retrieval section: add it with collection_version: {version}'
   ranked_sources: '{n} related results to review.'
   search_empty: 'No sources found to review. Try rephrasing your question.'
   domain_only_name: '--domain {domain!r}: write only the name, e.g. {example}'

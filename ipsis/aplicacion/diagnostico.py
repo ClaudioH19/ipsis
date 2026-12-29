@@ -330,26 +330,15 @@ def _indice(ctx: _Contexto) -> ChequeoDoctor:
     fisico = verificar_indice() if ctx.abrir_indice else None
     if fisico is not None and fisico.bloqueante:
         return _chequeo("indice", Estado.ERROR, fisico.mensaje, fisico.acciones, estado="incompatible")
-    if _corpus_cambio(indice, config_recuperacion(ctx.motor, perfil=perfil)):
+    from ipsis.aplicacion.corpus import corpus_cambio, imagenes_pendientes
+
+    if corpus_cambio(indice, config_recuperacion(ctx.motor, perfil=perfil)):
         return _chequeo("indice", Estado.ERROR, t("check.index_corpus_changed"),
                         ["ipsis index"], estado="corpus_cambiado")
-    from ipsis.aplicacion.corpus import imagenes_pendientes
-
     if imagenes_pendientes(rutas.DOCUMENTOS):
         return _chequeo("indice", Estado.AVISO, t("check.index_images_pending"), ["ipsis sync"], estado="compatible")
     return _chequeo("indice", Estado.OK, t("check.index_ok", model=indice.modelo_indice, n=indice.n_chunks),
                     estado="compatible")
-
-
-def _corpus_cambio(indice, cfg_rec: dict) -> bool:
-    """Compara el corpus actual con el indexado. Si la huella de archivos coincide
-    no hace falta parsear; si difiere o falta (manifiesto anterior), se recalcula
-    el ``hash_corpus`` exacto, que es lo que decide."""
-    from ipsis.ingesta.ingesta import huella_archivos, huella_corpus
-
-    if indice.hash_archivos and huella_archivos(rutas.DOCUMENTOS, cfg_rec) == indice.hash_archivos:
-        return False
-    return huella_corpus(rutas.DOCUMENTOS, cfg_rec) != indice.hash_corpus
 
 
 def _golden(ctx: _Contexto) -> ChequeoDoctor:

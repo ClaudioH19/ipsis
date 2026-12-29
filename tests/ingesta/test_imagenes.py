@@ -377,6 +377,8 @@ def proyecto_indexado(tmp_path, monkeypatch):
     from ipsis.indice.manifiesto import ManifiestoIndice, guardar_manifiesto
     from ipsis.indice.qdrant import nombre_coleccion_versionada
     from ipsis.ingesta.catalogo import agregar_documentos_al_catalogo
+    from ipsis.ingesta.ingesta import huella_archivos
+    from ipsis.lenguaje.paquete import cargar_paquete
 
     ruta = _guia(tmp_path / "origen")
     (tmp_path / "p").mkdir()
@@ -388,6 +390,7 @@ def proyecto_indexado(tmp_path, monkeypatch):
     preparado = preparar_documento("documents/guia.md", doc_id="guia", doc_titulo="Guía")
     huella = guardar_contextos(nombre, [preparado], {}, {})
     guardar_manifiesto(ManifiestoIndice(coleccion=nombre, modelo_denso=cfg["modelo"], dimension=384, hash_corpus="sha256:x",
+                                        hash_archivos=huella_archivos("documents", cfg), stemmer=cargar_paquete("es").stemmer,
                                         n_chunks=1, preparacion={"contextos_sha256": huella}))
     return nombre, huella
 

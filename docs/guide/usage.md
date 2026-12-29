@@ -128,9 +128,13 @@ ipsis sync --prune     # ... and delete the older index versions
 It compares the folder with the catalog: **new** files are added; a **renamed** file (same content) keeps its `doc_id`, title
 and version; a file whose content **changed** is picked up; a file that is **gone** is retired (`active: false`; if it comes
 back it is reactivated); exact duplicates are not added twice; files inside subfolders are reported and ignored (the catalog
-keeps file names only). With the structural preparation an existing index is never overwritten: `sync` creates the new one as
-the next `collection_version` and keeps the previous one for rollback until `--prune`. If `ipsis serve` is running on the same
-local index, stop it first.
+keeps file names only). It also rebuilds the index when the catalog is up to date but the index is not, for example after
+`ipsis load` or an upload from the admin panel.
+
+With the structural preparation an existing index is never overwritten. `sync`, `index`, `ipsis serve <folder>` and the panel build
+the new one as the next `collection_version`, and the project switches to it only when it is complete: if something fails, it keeps
+using the previous one. Each rebuild leaves the previous version on disk, for rollback; `ipsis sync --prune` deletes them. If
+`ipsis serve` is running on the same local index, stop it first, or reindex from the panel.
 
 ## Command reference
 
@@ -158,7 +162,7 @@ local index, stop it first.
 | Command | What it does |
 |---|---|
 | `ipsis load <file\|folder>` | Copies the documents (PDF with text, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV) to `documents/` and catalogs them. A file with the same name as one already loaded but different content is added separately: to retire the old one, set `active: false` in `documents/catalog.yaml` |
-| `ipsis index [--corpus FOLDER]` | Rebuilds the whole index. Run it after a profile change that asks for it (for document changes, `ipsis sync` is simpler) |
+| `ipsis index [--corpus FOLDER]` | Rebuilds the whole index. Run it after a profile change that asks for it (for document changes, `ipsis sync` is simpler). The previous index is kept until `ipsis sync --prune` |
 | `ipsis sync [--dry-run] [--no-index] [--force] [--prune]` | Brings the catalog and the index up to date with the `documents/` folder (new, renamed, changed and deleted files) and rebuilds the index. See [Keeping the index up to date](#keeping-the-index-up-to-date) |
 
 ### Asking
@@ -262,7 +266,7 @@ source titles and excerpts, a top search field and expandable context.
 | "already accessed" while indexing or diagnosing | Local Qdrant is locked by `ipsis serve`: stop the service or run Qdrant in server mode |
 | `ipsis doctor` says models are missing | `ipsis models download` |
 | Incompatible index after changing profile | `ipsis index` |
-| The documents changed | `ipsis index` (`ipsis doctor` detects it) |
+| The documents changed | `ipsis sync` (`ipsis doctor` detects it) |
 | The browser blocks the widget | Add the exact origin of the site with `ipsis configure cors_origins=https://…` |
 | The widget shows an icon instead of the avatar | Your site's CSP does not allow `'unsafe-eval'` (the avatar engine needs it), or the avatar is invalid: `ipsis personality validate`. The chat works anyway |
 | `/ready` answers 503 | Read `project.blocking`: it brings the failing check and the command that fixes it (the same as `ipsis doctor`) |

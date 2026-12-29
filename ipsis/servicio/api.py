@@ -484,27 +484,36 @@ def recargar_motor(servicio: EstadoAplicacion, *, reindexar: bool = False) -> No
 
     El índice local de Qdrant admite un solo cliente: mientras dura, el motor queda
     reemplazado por uno vacío y ``/ask`` responde 503 («no listo»), sin errores.
-    El resultado queda en ``servicio.tarea`` para el panel."""
+    Si reindexar falla, se vuelve a abrir el índice anterior: el asistente sigue
+    respondiendo. El resultado queda en ``servicio.tarea`` para el panel."""
     with servicio.candado_recarga:
         servicio.tarea = {"state": "running", "reindex": reindexar}
         servicio.listo = False
         anterior, servicio.motor = servicio.motor, motor_vacio()
+        fallo: Exception | None = None
         try:
             anterior.cerrar()
             if reindexar:
                 from ipsis.aplicacion.corpus import indexar_proyecto
 
-                indexar_proyecto("documents")
+                try:
+                    indexar_proyecto("documents")
+                except Exception as exc:  # noqa: BLE001 -- se muestra en el panel
+                    fallo = exc
             motor = (servicio.constructor_motor or _construir_motor_produccion)()
             motor.calentar()
             servicio.motor = motor
             servicio.abstencion_calibrada = getattr(motor, "abstencion_calibrada", False)
             servicio.diagnostico = (time.monotonic(), _calcular_diagnostico())
             servicio.listo, servicio.error_arranque = True, None
-            servicio.tarea = {"state": "done", "reindex": reindexar}
+            servicio.tarea = {"state": "done", "reindex": reindexar} if fallo is None else _tarea_fallida(fallo, reindexar)
         except Exception as exc:  # noqa: BLE001 -- se muestra en el panel y en /ready
-            servicio.error_arranque = f"{type(exc).__name__}: {exc}"
-            servicio.tarea = {"state": "error", "reindex": reindexar, "message": servicio.error_arranque}
+            servicio.tarea = _tarea_fallida(fallo or exc, reindexar)
+            servicio.error_arranque = servicio.tarea["message"]
+
+
+def _tarea_fallida(error: Exception, reindexar: bool) -> dict:
+    return {"state": "error", "reindex": reindexar, "message": f"{type(error).__name__}: {error}"}
 
 
 def _estado(request: Request) -> EstadoAplicacion:
