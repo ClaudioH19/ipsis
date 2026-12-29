@@ -58,6 +58,7 @@ def indexar_proyecto(carpeta_corpus: str):
     from ipsis.lenguaje.dominio import cargar_perfil
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil
     from ipsis.lenguaje.paquete import cargar_paquete
+    from ipsis.nucleo.progreso import informar
 
     try:
         dominio = cargar_dominio()
@@ -74,6 +75,13 @@ def indexar_proyecto(carpeta_corpus: str):
     if version != vigente:
         fijar_version_coleccion(version)
         resumen.version_anterior, resumen.version_nueva = vigente, version
+    if (cargar_proyecto().get("v2") or {}).get("expandir_sinonimos", True):
+        from ipsis.indice.qdrant import cargar_estadisticas
+        from ipsis.indice.sinonimos import diccionario_del_indice
+        from ipsis.lenguaje.entidades import idioma_activo
+
+        informar("lexico")  # aquí y no en la primera pregunta: recorrer los diccionarios toma unos segundos
+        diccionario_del_indice(resumen.nombre_coleccion, idioma_activo(), cargar_estadisticas(resumen.nombre_coleccion))
     return resumen
 
 

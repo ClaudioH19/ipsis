@@ -110,13 +110,18 @@ def construir_motor(
         documentos = parsear_corpus(rutas.DOCUMENTOS, preparacion="legacy")
         retriever = RecuperadorConContextos(retriever, {}, {d.doc_id: d for d in documentos})
     hash_corpus = _hash_corpus_indexado(retriever)
+    sinonimos = None
+    if opciones_v2["expandir_sinonimos"] and getattr(getattr(retriever, "coleccion", None), "nombre", None):
+        from ipsis.indice.sinonimos import diccionario_del_indice
+
+        sinonimos = diccionario_del_indice(retriever.coleccion.nombre, idioma, retriever.estadisticas_lexico())
     motor = MotorV2(
         retriever=retriever,
         verificador=registro.crear("evidence_verifier", componentes["evidence_verifier"]),
         idioma=idioma, perfil=perfil_instalacion, plantillas=plantillas,
         control_admision=ControlAdmision(ConfiguracionAdmision(
             concurrencia_maxima=cfg_srv["concurrencia_maxima"])),
-        opciones=opciones_v2,
+        opciones=opciones_v2, sinonimos=sinonimos,
     )
     motor.backend = componentes["retriever"]
     from ipsis.configuracion.esquemas import MediaConfig
@@ -207,6 +212,7 @@ class DiagnosticoConsulta:
     # BM25, en la fusión y en el reranker, y lo que leyó el lector (si el perfil lo carga).
     candidatos: list[dict[str, Any]] = field(default_factory=list)
     ortografia: dict[str, str] = field(default_factory=dict)
+    sinonimos: dict[str, list[str]] = field(default_factory=dict)  # palabra → las de los documentos que también se buscaron
 
     @property
     def total_ms(self) -> int:
@@ -241,6 +247,7 @@ def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None) -> Di
         advertencias=list(d.get("advertencias") or []),
         candidatos=_ranking_diagnostico(d),
         ortografia=dict(d.get("ortografia") or {}),
+        sinonimos=dict(d.get("sinonimos") or {}),
     )
 
 

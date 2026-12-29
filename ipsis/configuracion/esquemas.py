@@ -161,6 +161,7 @@ class PipelineV2Config(ConfiguracionEstricta):
     """Fuentes ordenadas, contexto de lectura y destacado QA optativo."""
 
     corregir_erratas: bool = True
+    expandir_sinonimos: bool = True
     max_caracteres_contexto: int = Field(default=12000, ge=256, le=100000)
     recuperar_n: int = Field(default=60, ge=1, le=500)
     rerank_candidatos: int = Field(default=60, ge=1, le=500)

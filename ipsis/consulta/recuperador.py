@@ -87,7 +87,8 @@ class RetrieverQdrant:
         pregunta = consulta.contexto.get("pregunta_recuperacion", consulta.pregunta_original)
         filtro_qdrant = construir_filtro_entidad(filtro.valor_norm) if filtro else None
         res = buscar(self.coleccion, pregunta, modo=self.modo, limit=limite,
-                     vector_precomputado=self._vector_consulta(consulta.pregunta_original), query_filter=filtro_qdrant)
+                     vector_precomputado=self._vector_consulta(consulta.pregunta_original), query_filter=filtro_qdrant,
+                     sinonimos=consulta.contexto.get("sinonimos"))
         candidatos = []
         for rango, (payload, score) in enumerate(zip(res.payloads, res.scores), start=1):
             if self.modo == "hibrida":

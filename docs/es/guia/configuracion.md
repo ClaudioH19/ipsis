@@ -386,16 +386,20 @@ mensajes en inglés o en español.
 
 ### Grupos de sinónimos
 
-Español, inglés y portugués usan las tablas filtradas de WordNet incluidas
-en el paquete para ampliar la recuperación BM25, reutilizando el vector
-denso original. Solo se expande una palabra
-ausente del corpus, con un único sentido después del stemming; las palabras
-de la relación y las correcciones manuales tienen prioridad. Los grupos
-automáticos no cambian el resto de la consulta.
-Los diccionarios completos y los índices morfológicos quedan como recursos
-de desarrollo, sin descargas al instalar.
+Si una palabra de la pregunta no aparece en tus documentos, ipsis busca también
+sus sinónimos que sí aparecen: con "siniestro" encuentra "accidente". Solo se
+suman a la búsqueda por palabras; la pregunta, la búsqueda por significado y el
+texto que se muestra no cambian. Pueden cambiar qué fuentes salen y su orden
+([ADR 0017](../../decisions/0017-synonyms-in-the-search.md)).
 
-Declare equivalencias propias en `config/domain.yaml`:
+| De dónde salen | Peso, si la palabra original vale 1 |
+|---|---|
+| Los que declaras en `config/domain.yaml` | 1 |
+| Las listas de cada idioma (es, en, pt) | 0,5 |
+| Los diccionarios incluidos (WordNet, tesauros y Wiktionary; es, en, pt) | 0,3, y solo si dos fuentes coinciden o Wiktionary lo da como sinónimo directo |
+
+Declara equivalencias propias en `config/domain.yaml`, sobre todo las siglas y
+los nombres internos, que ningún diccionario trae:
 
 ```yaml
 synonyms:
@@ -403,9 +407,16 @@ synonyms:
 ```
 
 Los grupos del proyecto reemplazan los del idioma que se superponen. Las
-frases coinciden completas y todos los términos de contenido de un reemplazo
-deben existir en el corpus. Reinicie el servicio después de cambiar la
-configuración léxica. Un motor nuevo empieza con cachés de consultas vacías.
+frases coinciden completas, y todas las palabras de un reemplazo deben estar en
+los documentos. No hace falta reindexar: reinicia el servicio.
+
+`ipsis ask --diagnostics "…"` muestra qué se sumó ("También se buscó: siniestro →
+accidente"). Para apagarlo, agrega `synonym_expansion: false` al bloque `v2` de
+`config/engine.yaml` y reinicia; eso apaga también los que declaraste.
+
+`ipsis index` recorre los diccionarios una vez y guarda los que sirven para tus
+documentos en `.ipsis/index/<colección>.synonyms.json`. En un proyecto que ya
+estaba indexado se hace en el primer arranque, que tarda unos segundos más.
 
 ## Tono de las respuestas
 
@@ -533,6 +544,7 @@ calienta los modelos, para que las latencias sean las de operación. Muestra:
 - la regla y el motivo;
 - cada etapa con su latencia en ms, y el total;
 - las erratas corregidas contra el corpus;
+- los sinónimos que también se buscaron;
 - las evidencias (documento y offsets);
 - los candidatos, con su lugar en cada ranking (denso, BM25, fusión,
   reranker) y, si corre el lector, su probabilidad;

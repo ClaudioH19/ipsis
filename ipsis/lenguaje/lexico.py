@@ -46,9 +46,9 @@ def bm25_doc(terminos_doc: Sequence[str], est: Estadisticas, k1: float = K1, b: 
     return {id_termino(t): _peso_tf(tf, largo, est, k1, b) for t, tf in Counter(terminos_doc).items()}
 
 
-def bm25_consulta(terminos_q: Sequence[str]) -> dict[int, float]:
-    """Vector de la consulta: 1 por término único."""
-    return {id_termino(t): 1.0 for t in set(terminos_q)}
+def bm25_consulta(terminos_q: Sequence[str], sinonimos: dict[str, float] | None = None) -> dict[int, float]:
+    """Vector de la consulta: 1 por término único, y su peso por cada sinónimo que no esté ya en ella."""
+    return {**{id_termino(t): peso for t, peso in (sinonimos or {}).items()}, **{id_termino(t): 1.0 for t in set(terminos_q)}}
 
 
 def tfidf_vector(terminos: Sequence[str], est: Estadisticas) -> dict[str, float]:

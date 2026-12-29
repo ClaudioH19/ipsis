@@ -199,6 +199,38 @@ def test_variante_ortografica_respeta_presupuesto_y_pregunta_original(monkeypatc
     assert lector.entradas[0][0] == pregunta
 
 
+def _con_sinonimos(monkeypatch, opciones=None):
+    from ipsis.lenguaje.paquete import cargar_paquete
+    from ipsis.lenguaje.sinonimos import DiccionarioCorpus
+
+    dic = DiccionarioCorpus({"sueldo": [("salario", "salari")]}, {"sueld": ["sueldo"]}, frozenset({"sueldo"}))
+    m = motor(idioma=cargar_paquete("es"), sinonimos=dic, opciones=opciones)
+    monkeypatch.setattr(m.retriever, "estadisticas_lexico", lambda: SimpleNamespace(df={"salari": 1, "pag": 1}))
+    return m
+
+
+def test_los_sinonimos_van_a_la_busqueda_y_al_diagnostico_no_a_la_pregunta(monkeypatch):
+    m = _con_sinonimos(monkeypatch)
+    r = m.consultar("¿Cuál es el sueldo?", "s")
+    consulta = m.retriever.consultas[0][0]
+    assert consulta.pregunta_original == consulta.contexto["pregunta_recuperacion"] == "¿Cuál es el sueldo?"
+    assert consulta.contexto["sinonimos"] == {"salari": 0.3}
+    assert r.diagnostico["sinonimos"] == {"sueldo": ["salario"]}
+    assert "sinonimos" not in r.contrato_http and "salario" not in r.mensaje_usuario
+
+
+def test_sin_sinonimos_la_busqueda_es_la_de_antes(monkeypatch):
+    m = _con_sinonimos(monkeypatch, {"expandir_sinonimos": False})
+    r = m.consultar("¿Cuál es el sueldo?", "s")
+    assert not m.retriever.consultas[0][0].contexto["sinonimos"] and not r.diagnostico.get("sinonimos")
+
+
+def test_varias_preguntas_llevan_cada_una_sus_sinonimos(monkeypatch):
+    m = _con_sinonimos(monkeypatch)
+    r = m.consultar("¿Cuál es el sueldo? ¿Cuándo se paga?", "s")
+    assert [p.get("sinonimos") for p in r.diagnostico["preguntas"]] == [{"sueldo": ["salario"]}, None]
+
+
 @pytest.mark.parametrize("version", [0, 1, 2, 3, 4, 5, 6, 7])
 def test_migracion_sin_selector_elige_v2_y_es_idempotente(version):
     antigua = {"config_version": 5, "recuperacion": {"estrategia_chunking": "CH-F256", "coleccion_base": "x"}}

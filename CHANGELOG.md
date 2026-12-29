@@ -104,6 +104,14 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **Synonyms had no effect on the search, not even the ones declared in `config/domain.yaml`.** They were disconnected when the
+  v1 engine was retired. A word of the question that is not in the documents is searched again as its synonyms that are:
+  the ones of the project count like the word itself, the language lists half and the packaged dictionaries (WordNet, thesauri
+  and Wiktionary) 0.3, only if two sources agree or Wiktionary gives it as a direct synonym. **This can change which sources come
+  up and their order**; the text shown is still literal. In 3,731 questions not looked at before, 912 had a synonym: the right
+  source went up in 18 and down in 9. `ipsis ask --diagnostics` shows what was added, and `v2.synonym_expansion: false` in
+  `config/engine.yaml` turns it off. Indexes do not need rebuilding: the first start takes a few seconds more
+  ([ADR 0017](docs/decisions/0017-synonyms-in-the-search.md)).
 - **Documents could not be added to a project that already had an index.** After `ipsis load`, `ipsis index` failed and `ipsis sync`
   said that everything was up to date. `ipsis serve <folder>` did not start if the folder had a new file, and reindexing from the
   admin panel left the assistant answering 503. All four now build the next `collection_version` and switch to it when it is

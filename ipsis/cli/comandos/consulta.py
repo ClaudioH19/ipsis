@@ -246,6 +246,8 @@ def imprimir_diagnostico(d) -> None:
     print(f"  {'total':16} {d.total_ms:>6}")
     if d.ortografia:
         print(t("ask.spelling", values="; ".join(f"{p} → {f}" for p, f in d.ortografia.items())))
+    if d.sinonimos:
+        print(t("ask.synonyms", values="; ".join(f"{p} → {', '.join(f)}" for p, f in d.sinonimos.items())))
     for e in d.evidencias:
         print(t("ask.evidence", doc_id=e["doc_id"], start=e["offset_inicio"], end=e["offset_fin"]))
     if d.candidatos:

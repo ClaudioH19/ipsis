@@ -371,23 +371,38 @@ English or Spanish messages.
 
 ### Synonym groups
 
-Spanish, English and Portuguese use packaged, filtered WordNet tables for
-BM25 retrieval expansion, reusing the original dense vector. Only a query word absent from the corpus can expand,
-with a single sense after stemming; relation words and manual corrections
-take precedence. Full dictionaries and morphology indexes stay as
-development resources, without installation downloads.
+If a word of the question is not in your documents, ipsis also searches for its
+synonyms that are: "salary" finds "wage". They are only added to the word
+search; the question, the search by meaning and the text shown do not change.
+They can change which sources come up and their order
+([ADR 0017](../decisions/0017-synonyms-in-the-search.md)).
 
-Declare project equivalences in `config/domain.yaml`:
+| Where they come from | Weight, if the original word counts 1 |
+|---|---|
+| The ones you declare in `config/domain.yaml` | 1 |
+| The lists of each language (es, en, pt) | 0.5 |
+| The packaged dictionaries (WordNet, thesauri and Wiktionary; es, en, pt) | 0.3, and only if two sources agree or Wiktionary gives it as a direct synonym |
+
+Declare your own equivalences in `config/domain.yaml`, above all acronyms and
+internal names, which no dictionary has:
 
 ```yaml
 synonyms:
-  - [OC, orden de compra]
+  - [PO, purchase order]
 ```
 
-Project groups override overlapping language groups. Phrases match in full,
-and every content term of a replacement must exist in the corpus. Restart
-the service after changing lexical configuration. A new motor starts with
-new query caches.
+Project groups replace the overlapping groups of the language. Phrases match in
+full, and every word of a replacement must be in the documents. There is no need
+to reindex: restart the service.
+
+`ipsis ask --diagnostics "…"` shows what was added ("Also searched for: salary →
+wage"). To turn it off, add `synonym_expansion: false` to the `v2` block of
+`config/engine.yaml` and restart; that also turns off the ones you declared.
+
+`ipsis index` goes through the dictionaries once and saves the ones that are
+useful for your documents in `.ipsis/index/<collection>.synonyms.json`. In a
+project that was already indexed it happens on the first start, which takes a
+few seconds more.
 
 ## Answer tone
 

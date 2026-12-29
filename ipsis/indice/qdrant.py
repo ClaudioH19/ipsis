@@ -64,7 +64,7 @@ class ResultadoBusqueda:
 
 
 def buscar(col: ColeccionQdrant, pregunta: str, modo: str, limit: int,
-           query_filter=None, vector_precomputado=None) -> ResultadoBusqueda:
+           query_filter=None, vector_precomputado=None, sinonimos: dict[str, float] | None = None) -> ResultadoBusqueda:
     """Busca en Qdrant real (nunca en memoria). `modo` en {"vectorial","hibrida","dispersa"}.
 
     «dispersa» usa solo BM25: la usa el perfil de diagnóstico ``bm25`` para
@@ -82,6 +82,9 @@ def buscar(col: ColeccionQdrant, pregunta: str, modo: str, limit: int,
     una híbrida para los fragmentos a mostrar, ver `ipsis/consulta/motor.py`)
     codifique una sola vez y reuse el vector, en vez de pagar el costo de
     codificar dos veces por petición.
+
+    `sinonimos` (opcional): raíz → peso de los sinónimos de la pregunta, que se
+    suman a la consulta BM25 sin tocar el vector denso.
     """
     from qdrant_client import models
 
@@ -103,7 +106,7 @@ def buscar(col: ColeccionQdrant, pregunta: str, modo: str, limit: int,
             query_filter=query_filter,
         )
     elif modo == "hibrida":
-        sparse_q = vector_disperso(bm25_consulta(terminos(pregunta, paquete_del_indice(col.estadisticas))))
+        sparse_q = vector_disperso(bm25_consulta(terminos(pregunta, paquete_del_indice(col.estadisticas)), sinonimos))
         resp = col.client.query_points(
             collection_name=col.nombre,
             prefetch=[
@@ -114,7 +117,7 @@ def buscar(col: ColeccionQdrant, pregunta: str, modo: str, limit: int,
             limit=limit,
         )
     elif modo == "dispersa":
-        sparse_q = vector_disperso(bm25_consulta(terminos(pregunta, paquete_del_indice(col.estadisticas))))
+        sparse_q = vector_disperso(bm25_consulta(terminos(pregunta, paquete_del_indice(col.estadisticas)), sinonimos))
         resp = col.client.query_points(
             collection_name=col.nombre,
             query=sparse_q,

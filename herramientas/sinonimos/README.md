@@ -40,13 +40,13 @@ python herramientas/sinonimos/construir.py all --offline --output ipsis/recursos
 python herramientas/sinonimos/construir.py all --check --output ipsis/recursos/sinonimos
 ```
 
-Ese comando produce archivos. La integración usa los grupos WordNet
-filtrados únicamente para ampliar BM25, conservando el vector y los controles
-de aceptación de la pregunta original. Cuenta primero los sentidos del
-léxico maestro para bloquear lemas ambiguos, incluso cuando otro sentido se
-descartó por tamaño. Los diccionarios completos de Kaikki, formas
-morfológicas y tesauros siguen siendo material de desarrollo; no se cargan
-como equivalencias. Descargar no implica activar todas las relaciones.
+Ese comando produce archivos. La búsqueda lee de ellos el léxico maestro, los
+tesauros y las aristas de sinónimos de Wiktionary, y solo usa un par si lo
+respaldan dos fuentes o es un sinónimo directo de una acepción
+([ADR 0017](../../docs/decisions/0017-synonyms-in-the-search.md)). Las tablas
+filtradas `<idioma>.tsv` y las formas morfológicas son material de desarrollo.
+Si cambia un archivo, cambia su hash en el manifiesto y cada proyecto rehace
+su caché de sinónimos al arrancar.
 
 Para guardar por primera vez originales ya descargados desde otra carpeta:
 
@@ -110,8 +110,8 @@ sus propios recuentos.
 MyThes declara su codificación en la primera línea: español usa ISO8859-1;
 los otros tres, UTF-8. La salida usa TSV con escapado CSV y UTF-8. Los
 originales mantienen sus bytes y licencias. Presupuesto independiente:
-64 MiB por archivo de complemento. Ninguna tabla nueva se carga todavía
-en las respuestas del motor.
+64 MiB por archivo de complemento. De estos archivos, la búsqueda usa
+`<idioma>.thesaurus.tsv`.
 
 Los comandos habituales `all` y `all --check` reconstruyen también estos
 archivos offline. Para actualizar, `--supplement-cache <carpeta>` permite
@@ -213,7 +213,8 @@ El modo original procesa varios GiB descomprimidos y tarda más. Las pruebas
 comparan también el resultado de la proyección con el original. Los archivos
 comprimidos nuevos se incluyen en el wheel; el sdist conserva además todos
 los originales, proyecciones locales y herramientas de desarrollo. No hay
-descargas al instalar ni carga automática en el motor de respuestas.
+descargas al instalar. De esta carpeta, la búsqueda solo lee
+`<idioma>.synonym-edges.tsv.gz`.
 
 Para actualizar: descargar una instantánea nueva a una carpeta de revisión,
 verificar idioma/formato, fijar su fecha y hash en `diccionarios.json`, y usar

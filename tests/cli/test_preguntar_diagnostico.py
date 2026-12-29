@@ -10,6 +10,7 @@ DIAGNOSTICO = {
     "regla": "recuperado",
     "etapas": {"preparacion_ms": 1, "recuperacion_ms": 12, "reranking_ms": 40, "lectura_ms": 2},
     "ortografia": {"sedimentso": "sedimentos"},
+    "sinonimos": {"filtro": ["cartucho", "malla"]},
     "candidatos": [
         {"chunk_id": "manual__c0000", "inicio": "El filtro se cambia cada 6 meses.",
          "signals": {"dense_rank": 2, "sparse_rank": 1, "fusion_rank": 1}},
@@ -50,6 +51,7 @@ def test_el_caso_de_uso_lee_el_diagnostico_del_motor():
     assert (d.estado, d.regla, d.motivo) == ("related", "recuperado", "recuperado")
     assert d.etapas == [("preparation", 1), ("retrieval", 12), ("reranking", 40), ("reading", 2)]
     assert d.total_ms == 55
+    assert d.sinonimos == {"filtro": ["cartucho", "malla"]}
     assert d.ortografia == {"sedimentso": "sedimentos"} and d.advertencias == ["contexto truncado"]
     assert [e["chunk_id"] for e in d.evidencias] == ["manual__c0000"]
     assert motor.llamadas == [("consultar", "¿Cada cuánto se cambia el filtro?")]  # un motor ajeno no se cierra
@@ -75,6 +77,7 @@ def test_cli_muestra_etapas_regla_candidatos_y_evidencia(monkeypatch, capsys):
     for linea in ("  retrieval            12", "  reranking            40", "  total                55"):
         assert linea in salida
     assert "Erratas corregidas con el corpus: sedimentso → sedimentos" in salida
+    assert "También se buscó: filtro → cartucho, malla" in salida
     assert "Evidencia: manual offsets 14-47" in salida
     assert "manual__c0000: denso 2, bm25 1, fusión 1, reranker 2 (+3.25), QA 0.93" in salida
     assert "Advertencia: contexto truncado" in salida

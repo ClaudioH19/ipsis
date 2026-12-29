@@ -109,7 +109,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `texto.py` | `terminos()` (the only path from text to terms) and `dividir_oraciones()` |
 | `lexico.py` | BM25, TF-IDF, MMR and the lexical coverage `s_cov` |
 | `consultas.py` | Reading a question: relation and generic words, project synonyms and content terms |
-| `sinonimos.py` | Packaged WordNet stem index, OOV expansion for BM25, project phrase equivalences and lexical provenance hash |
+| `sinonimos.py` | Synonyms for BM25: project groups, language lists and the dictionaries cut down to a corpus ([ADR 0017](decisions/0017-synonyms-in-the-search.md)); lexical provenance hash |
 | `entidades.py` | Universal and pack entities (dates, amounts, deadlines, references) |
 | `dominio.py` | Your own domain rules (`domain.yaml`) |
 | `tonos.py` | Answer tones, their linter and neutrality |
@@ -142,6 +142,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `qdrant.py` | Dense + sparse BM25 collection, indexing and hybrid search with RRF |
 | `estadisticas.py` | `stats.json`: df, N and mean length for the signals |
 | `manifiesto.py` | What the index was built with (model, stemmer, corpus hash) |
+| `sinonimos.py` | `synonyms.json`: the dictionary synonyms that are useful for the index (a cache) |
 | `payload.py` | Qdrant payload ↔ `ChunkRecord` |
 
 ### `consulta/` — the engine
@@ -241,7 +242,7 @@ searched:
 | | What it looks for | Example | What changes afterwards |
 |---|---|---|---|
 | **Typos** | A word that is not in the corpus vocabulary and is one edit away from one that is | "pasword" → "password" | The corrected question is searched as another variant; the original is kept |
-| **Synonyms** | A question word missing from the corpus whose synonym is in it | "necesita" → "requieren" | The synonym is added to the BM25 query; the dense vector is the original's |
+| **Synonyms** | A question word missing from the corpus whose synonym is in it | "necesita" → "requieren" | The synonym is added to the BM25 query with less weight; the dense vector is the original's |
 
 The rationale is in [ADR 0005](decisions/0005-deterministic-query-understanding.md);
 the lexical resources in [lexical](methodology/lexical.md).

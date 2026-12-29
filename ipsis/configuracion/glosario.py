@@ -57,7 +57,7 @@ ASISTENTE = {
 MOTOR = {
     "config_version": _c("config_version"),
     "pipeline": _c("pipeline"),
-    "v2": _c("v2", {"corregir_erratas": _c("spelling_corrections"),
+    "v2": _c("v2", {"corregir_erratas": _c("spelling_corrections"), "expandir_sinonimos": _c("synonym_expansion"),
                      "max_caracteres_contexto": _c("max_context_chars"),
                      "recuperar_n": _c("retrieve_n"), "rerank_candidatos": _c("rerank_candidates"),
                      "rerank_k": _c("rerank_k"), "leer_m": _c("read_m"),

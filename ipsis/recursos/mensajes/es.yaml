@@ -202,6 +202,7 @@ ask:
     Regla: {rule} (motivo: {reason})'
   stages: 'Etapas (ms):'
   spelling: 'Erratas corregidas con el corpus: {values}'
+  synonyms: 'También se buscó: {values}'
   evidence: 'Evidencia: {doc_id} offsets {start}-{end}'
   candidates: 'Candidatos (lugar en denso / BM25 / fusión / reranker; probabilidad del lector QA):'
   candidate: '  {chunk_id}: denso {dense}, bm25 {bm25}, fusión {fusion}, reranker {rerank}, QA {qa} · «{start}…»'

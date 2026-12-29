@@ -13,6 +13,7 @@ from ipsis.configuracion.carga import config_recuperacion
 from ipsis.indice.contextos import cargar_contextos
 from ipsis.indice.manifiesto import cargar_manifiesto
 from ipsis.indice.qdrant import crear_cliente_qdrant, nombre_coleccion_versionada
+from ipsis.lenguaje.sinonimos import DiccionarioCorpus
 from ipsis.recursos.mensajes import t
 
 
@@ -42,6 +43,8 @@ def _documento(carpeta: Path, nombre: str, texto: str = "") -> str:
 @pytest.fixture
 def origen(tmp_path, monkeypatch) -> Path:
     monkeypatch.setattr("ipsis.modelos.denso.CodificadorDenso", CodificadorFalso)
+    # Recorrer los diccionarios de verdad toma segundos en cada índice, y aquí no importa qué traen.
+    monkeypatch.setattr("ipsis.indice.sinonimos.construir_diccionario", lambda *_: DiccionarioCorpus())
     return tmp_path / "origen"
 
 
@@ -134,6 +137,25 @@ def test_el_primer_indice_interrumpido_no_bloquea_los_siguientes(tmp_path, monke
         with pytest.raises(KeyboardInterrupt):
             indexar_proyecto("documents")
     assert main(["index"]) == 0 and _vigente() == (2, {"biblioteca"})
+
+
+def test_indexar_deja_listos_los_sinonimos_y_prune_borra_los_anteriores(proyecto, origen):
+    from ipsis.indice.sinonimos import ruta_sinonimos
+
+    assert ruta_sinonimos(_nombre(1)).is_file()
+    main(["load", _documento(origen, "gimnasio")])
+    assert main(["index"]) == 0 and ruta_sinonimos(_nombre(2)).is_file()
+    assert main(["sync", "--prune"]) == 0
+    assert ruta_sinonimos(_nombre(2)).is_file() and not ruta_sinonimos(_nombre(1)).exists()
+
+
+def test_con_los_sinonimos_apagados_no_se_calculan(proyecto, origen):
+    from ipsis.indice.sinonimos import ruta_sinonimos
+
+    motor = Path("config/engine.yaml")
+    motor.write_text(motor.read_text(encoding="utf-8").replace("v2:\n", "v2:\n  synonym_expansion: false\n", 1), encoding="utf-8")
+    main(["load", _documento(origen, "gimnasio")])
+    assert main(["index"]) == 0 and _vigente()[0] == 2 and not ruta_sinonimos(_nombre()).exists()
 
 
 def test_prune_borra_las_anteriores_aunque_no_haya_cambios(proyecto, origen, capsys):

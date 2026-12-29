@@ -192,6 +192,7 @@ class QueryDiagnostic(EsquemaEstricto):
     advertencias: list[str] = Field(default_factory=list)
     rerank: list[dict[str, Any]] | None = None  # chunk_id y puntaje, en el orden del reranker
     ortografia: dict[str, str] | None = None  # errata de la pregunta → forma del corpus que la corrige
+    sinonimos: dict[str, list[str]] | None = None  # palabra de la pregunta → las del corpus que también se buscaron
     lecturas: list[dict[str, Any]] | None = None
     regla: str | None = None
     preguntas: list[dict[str, Any]] | None = None  # varias preguntas en un mensaje: una entrada por pregunta (ADR 0014)

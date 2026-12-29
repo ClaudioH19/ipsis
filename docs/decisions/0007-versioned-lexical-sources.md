@@ -2,6 +2,7 @@
 
 - Status: accepted for data preparation and conservative runtime integration.
 - Date: 2026-10-06.
+- The data is as described here. How the search uses it changed in [ADR 0017](0017-synonyms-in-the-search.md).
 
 ## Context
 

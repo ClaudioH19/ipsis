@@ -186,24 +186,17 @@ The package also includes prepared lexical data under
 `ipsis/recursos/sinonimos/` ([ADR 0007](../decisions/0007-versioned-lexical-sources.md)):
 full `*.lexicon.tsv` files preserve lemma/synset membership, POS, phrases and
 polysemy; separate `*.tsv` files apply reproducible filters (up to three
-senses, at most eight members, lowercase single words). Runtime uses only
-the filtered table for expansion and builds a cached stem index per language/stemmer.
-It counts senses in the full WordNet lexicon before applying runtime guards:
-a sense discarded by the group-size filter still blocks an ambiguous lemma.
-An automatic expansion requires an OOV content word, exactly one sense
-after stemming, and a replacement present in the corpus. Relation words,
-manual groups and project overrides take precedence. Only the BM25 query
-expands: dense confidence, focus validation, QA and acceptance retain the
-original question and vector. Automatic groups never enter `equivalentes()`.
-The diagnostic retains source, synset, POS and chosen forms.
+senses, at most eight members, lowercase single words).
 
-Project `domain.yaml::synonyms` groups override overlapping manual and
-automatic groups. Multiword forms require complete phrase matching and
-all replacement content stems in the corpus. Rebuild the motor after changing
-lexical rules; its conversation state and query caches start empty.
-Calibration provenance includes a SHA-256 of the behavior version, effective
-rules, project groups, filtered TSV and sense-count lexicon bytes. Old or mismatching hashes
-prevent the old calibration from applying.
+The engine reads `*.lexicon.tsv`, `*.thesaurus.tsv` and the Wiktionary
+synonym edges, and keeps for each index the pairs that join a word missing
+from the corpus with one that is in it. A pair needs two sources, or a direct
+synonym of a Wiktionary sense. Only the BM25 query expands, with a weight
+of 0.3; the dense vector, the reranker and the reader keep the original
+question. Project groups go before the language lists, and these before the
+dictionaries. The rule, its measurements and its limits are in
+[ADR 0017](../decisions/0017-synonyms-in-the-search.md). The filtered
+`*.tsv` tables are no longer read when answering.
 
 Original downloads and notices are permanently stored in
 `herramientas/sinonimos/datos/fuentes/`. The developer converter uses them
@@ -220,7 +213,9 @@ phrases count separately; this is a coverage inventory, not a runtime
 equivalence map. Supplemental originals are stored under
 `herramientas/sinonimos/datos/tesauros/` and rebuild offline as well.
 
-Preparation/reproducibility is validated. Runtime acceptance is measured
+The paragraphs below record the acceptance of the v1 engine, now retired.
+
+Preparation/reproducibility is validated. Runtime acceptance was measured
 against the query, conversation and universal banks with the corrected
 literal metric: a reader's selected span takes precedence over its enclosing
 sentence. Vocabulary counts do not establish answer correctness.
@@ -244,7 +239,8 @@ directly from the complete originals. Separate compressed resources retain
 lemma/form/variant classifications, morphology records and explicit directed
 synonym edges with sense identifiers and qualifiers. Inflections, translations,
 antonyms and related terms never become synonym groups through this conversion.
-These files remain development data; the answer engine does not load them.
+The search uses the synonym edges ([ADR 0017](../decisions/0017-synonyms-in-the-search.md)); the lemma, form and
+morphology files remain development data.
 
 ## Intent similarity fallback
 

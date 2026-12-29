@@ -54,7 +54,7 @@ class MotorV2:
 
     def __init__(self, *, retriever=None, verificador=None, idioma=None, perfil=None, plantillas=None,
                  control_admision=None, top_k=None, opciones=None, reranker=None, lector=None,
-                 buscador_media=None, opciones_media=None):
+                 buscador_media=None, opciones_media=None, sinonimos=None):
         if top_k is not None and top_k < 1:
             raise ValueError("top_k debe ser positivo")
         self.retriever, self.verificador = retriever, verificador
@@ -66,6 +66,7 @@ class MotorV2:
         self.opciones = PipelineV2Config.model_validate(opciones or {}).model_dump()
         self.top_k = self.opciones["resultados_n"] if top_k is None else top_k
         self.reranker, self.lector = reranker, lector
+        self.sinonimos = sinonimos  # DiccionarioCorpus: los diccionarios del idioma, recortados a este índice (ADR 0017)
         # Carril multimedia (fichas de media/): opcional y siempre después de publicar las fuentes de documentos.
         self.buscador_media = buscador_media
         self.opciones_media = {"presupuesto_ms": 150, **(opciones_media or {})}
@@ -278,6 +279,9 @@ class MotorV2:
                     variante = " ".join(corregir(pregunta, cambios).split())
                     if variante != ctx.variantes[0]:
                         ctx.variantes.append(variante)
+            expansiones = {v: self._sinonimos(v) for v in ctx.variantes}
+            if formas := {p: fs for e in expansiones.values() for p, fs in e.formas.items()}:
+                ctx.diagnostico["sinonimos"] = formas
         with self._etapa("recuperacion", ctx):
             total = self.opciones["recuperar_n"]
             ctx.variantes = ctx.variantes[:total]
@@ -285,7 +289,8 @@ class MotorV2:
             for i, variante in enumerate(ctx.variantes):
                 cuota = total // len(ctx.variantes) + (i < total % len(ctx.variantes))
                 consulta = QueryAnalysis(pregunta_original=pregunta, pregunta_normalizada=ctx.variantes[0],
-                                        contexto={"pregunta_recuperacion": variante})
+                                        contexto={"pregunta_recuperacion": variante,
+                                                  "sinonimos": expansiones[variante].pesos})
                 conjuntos.append(recuperar_con_traza(self.retriever, consulta, cuota,
                                                     origen="principal" if i == 0 else "ortografia"))
             # Una variante ortográfica no suma votos a un mismo chunk. Se intercala
@@ -369,6 +374,14 @@ class MotorV2:
             ctx.candidatos, self.retriever, limite=self.opciones["max_caracteres_resultado"],
             vecinos=self.opciones["vecinos_contexto"], cantidad=len(ctx.candidatos))
 
+    def _sinonimos(self, pregunta):
+        """Palabras de los documentos que BM25 busca además de las de la pregunta; no cambian el vector denso."""
+        from ipsis.lenguaje.sinonimos import Expansion, expandir
+
+        if self.idioma is None or not self.opciones["expandir_sinonimos"]:
+            return Expansion()
+        return expandir(pregunta, self.idioma, self.retriever.estadisticas_lexico(), self.sinonimos)
+
     def _dividir(self, pregunta):
         """Las preguntas del mensaje (``Division``), o ``None`` si ``v2.multi_question`` está apagado (ADR 0014)."""
         cfg = self.opciones["varias_preguntas"]
@@ -440,7 +453,8 @@ class MotorV2:
                               "paginacion": diagnostico.get("paginacion"),
                               "reranking_progresivo": diagnostico.get("reranking_progresivo"),
                               "forma_resultados": diagnostico.get("forma_resultados"),
-                              "ortografia": diagnostico.get("ortografia"), "advertencias": diagnostico.get("advertencias", [])})
+                              "ortografia": diagnostico.get("ortografia"),
+                              "sinonimos": diagnostico.get("sinonimos"), "advertencias": diagnostico.get("advertencias", [])})
         if division.omitidas:
             aviso = interfaz.get("multi_unsearched")
             advertencias.append(f"{len(division.omitidas)} preguntas sin buscar (tope de {total})")
