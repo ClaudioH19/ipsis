@@ -13,7 +13,7 @@ from ipsis.aplicacion.proyecto import (
     resumen_perfil,
 )
 from ipsis.cli.base import Comando, Grupo
-from ipsis.recursos.mensajes import t
+from ipsis.recursos.mensajes import catalogo, t
 
 
 class ComandoInit(Comando):
@@ -49,6 +49,7 @@ class ComandoInit(Comando):
         print(t("init.language_profile", language=nuevo["idioma"], profile=nuevo["perfil"]))
         if idioma_con_respaldo(nuevo["idioma"]):
             print(t("init.fallback_note", language=nuevo["idioma"]))
+        print(t("init.visitors"))
         print(t("init.corpus_ready", path=inicio.ruta_catalogo))
         print(t("init.engine_created" if inicio.creo_motor else "init.engine_kept"))
         print(t("init.domain_created" if inicio.creo_dominio else "init.domain_kept"))
@@ -106,7 +107,8 @@ class ComandoPerfilMostrar(Comando):
 
     def ejecutar(self, args: argparse.Namespace) -> int:
         r = resumen_perfil()
-        print(t("profile.active_described", profile=r.perfil, description=r.descripcion) if r.descripcion
+        clave = f"profile.description_{r.perfil}"  # bm25, de diagnóstico, no tiene
+        print(t("profile.active_described", profile=r.perfil, description=t(clave)) if clave in catalogo("en")
               else t("profile.active", profile=r.perfil))
         print(t("profile.budget", ms=r.presupuesto_p95_ms))
         print(t("profile.models"))

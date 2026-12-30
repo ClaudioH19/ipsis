@@ -218,6 +218,17 @@ def test_configurar_cors_origenes_como_lista(proyecto_temporal: Path):
     assert dominio["cors_origenes"] == ["https://a.cl", "https://b.cl"]
 
 
+def test_configurar_lo_que_ven_los_visitantes_guarda_si_o_no(proyecto_temporal: Path, capsys):
+    main(["init"])
+    salida = capsys.readouterr().out
+    assert "document_reading=false document_images=false" in salida  # vienen encendidas: init lo dice
+    assert main(["configure", "document_reading=false", "document_images=true"]) == 0
+    dominio = leer_proyecto(proyecto_temporal / "config" / "assistant.yaml")
+    assert dominio["lectura_documento"] is False and dominio["imagenes_documento"] is True
+    assert main(["configure", "document_reading=quizas"]) == 1
+    assert "document_reading" in "".join(capsys.readouterr())
+
+
 def test_configurar_claves_widget_como_lista(proyecto_temporal: Path):
     main(["init"])
     assert main(["configure", "widget_keys=clave-sitio-a,clave-sitio-b"]) == 0

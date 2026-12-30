@@ -23,7 +23,7 @@ MODOS = ("produccion", "desarrollo")
 # Valor de IPSIS_MODE / --mode → modo interno.
 _MODOS_EXTERNOS = {"production": "produccion", "development": "desarrollo"}
 LARGO_MINIMO_TOKEN = 32
-URL_FUENTE_POR_DEFECTO = "https://github.com/ClaudioH19/Deterministic-Retrieval-Assistant-Chat"
+URL_FUENTE_POR_DEFECTO = "https://github.com/ClaudioH19/ipsis"
 
 
 def _lista(valor: str | None) -> tuple[str, ...]:

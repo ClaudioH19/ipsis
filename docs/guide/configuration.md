@@ -484,7 +484,7 @@ command to run. It only diagnoses:
 - it writes nothing.
 
 It checks, in this order: configuration, profile, language, stemmer, models,
-index, golden set, CORS, personality and mode. The service
+index, golden set, CORS, visitors, personality and mode. The service
 publishes the same diagnosis in `/ready`. Each check shows a mark:
 
 | Mark | Meaning |
@@ -514,6 +514,8 @@ otherwise. Outside a project, it asks for `ipsis init`.
   - A golden set whose corpus changed is also a warning, and it should not be
     used to evaluate until updated (`ipsis golden validate`).
   - A regression bank is good for evaluating.
+- **Visitors:** it says whether anyone who uses the widget can read the full document (`document_reading`) and see its images
+  (`document_images`), and the command to change it. It is your choice: it never counts as a warning or an error.
 - **Language:**
   - A language without its own pack is a warning: the fallback applies (see
     "Language").
@@ -535,6 +537,7 @@ operation. It shows:
 - the rule and the reason;
 - each stage with its latency in ms, and the total;
 - the typos corrected against the corpus;
+- the synonyms that were also searched;
 - the evidence (document and offsets);
 - the candidates, with their place in the search and in the reranker, if it
   runs, and the reader's probability, if it is on;

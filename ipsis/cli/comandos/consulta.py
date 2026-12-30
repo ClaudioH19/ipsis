@@ -196,24 +196,15 @@ class ComandoPreguntar(Comando):
             return 1
 
         datos = resp.json()
-        print(etiqueta_estado(datos.get("status", "?")))
-        print(datos.get("answer") or "")
-        grupos = datos.get("question_groups") or []
-        if grupos:  # varias preguntas en el mensaje: las citas de cada una, por separado
-            for grupo in grupos:
-                print(t("ask.group", n=grupo["index"], question=grupo["question"]))
-                for f in grupo["fragments"]:
-                    print(t("ask.citation", title=f["doc_title"], section=f["section"], start=f["offset_start"],
-                            end=f["offset_end"], score=f["score"]))
-            if datos.get("unsearched_questions"):
-                print(t("ask.unsearched", questions=" | ".join(datos["unsearched_questions"])))
-            return 0
-        fragmentos = datos.get("fragments") or []
-        if fragmentos:
-            print(t("ask.citations"))
-            for f in fragmentos:
-                print(t("ask.citation", title=f["doc_title"], section=f["section"], start=f["offset_start"],
-                        end=f["offset_end"], score=f["score"]))
+        estado = datos.get("status", "?")
+        if estado in ("degraded", "saturated"):
+            print(etiqueta_estado(estado))
+        if datos.get("fragments"):
+            from ipsis.cli.fuentes import Pila
+
+            imprimir_fuentes(Pila(datos, args.pregunta))
+        else:
+            print(datos.get("answer") or "")
         return 0
 
     @staticmethod
@@ -234,11 +225,24 @@ class ComandoPreguntar(Comando):
         return 0
 
 
-def imprimir_diagnostico(d) -> None:
-    """Lo que muestra ``ipsis ask --diagnostics`` (y ``/diagnostics`` en ``ipsis chat``)."""
+def imprimir_fuentes(pila) -> None:
+    """La respuesta de ``ipsis ask``: como no se puede elegir después, cada fuente muestra su pasaje."""
+    from ipsis.aplicacion.textos import Textos
+    from ipsis.cli.fuentes import ancho_de_lectura, lineas_respuesta, pintar
+
+    pintar([*lineas_respuesta(pila, Textos(), ancho_de_lectura(), todas=True), []])
+
+
+def imprimir_diagnostico(d, *, respuesta: bool = True) -> None:
+    """Lo que muestra ``ipsis ask --diagnostics`` (y ``/diagnostics`` en ``ipsis chat``, que ya mostró la respuesta)."""
     nada = t("cli.none")
     print(etiqueta_estado(d.estado))
-    print(d.respuesta)
+    if respuesta and d.contrato.get("fragmentos"):
+        from ipsis.cli.fuentes import Pila
+
+        imprimir_fuentes(Pila(d.contrato, d.pregunta))
+    elif respuesta:
+        print(d.respuesta)
     print(t("ask.rule", rule=d.regla or nada, reason=d.motivo))
     print(t("ask.stages"))
     for nombre, ms in d.etapas:
@@ -267,4 +271,5 @@ def imprimir_diagnostico(d) -> None:
         print(t("ask.warning", warning=a))
 
 
-__all__ = ["ComandoPreguntar", "ComandoServir", "ETIQUETA_ESTADO", "etiqueta_estado", "imprimir_diagnostico"]
+__all__ = ["ComandoPreguntar", "ComandoServir", "ETIQUETA_ESTADO", "etiqueta_estado", "imprimir_diagnostico",
+           "imprimir_fuentes"]

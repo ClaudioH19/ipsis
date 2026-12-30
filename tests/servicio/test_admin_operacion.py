@@ -68,6 +68,21 @@ def test_estado_muestra_perfil_documentos_y_diagnostico(cliente):
     assert cliente.put("/admin/thresholds", headers=AUTH, json={"thresholds": {"ok": 0.85}}).status_code in (404, 405)
 
 
+def test_lo_que_ven_los_visitantes_se_cambia_y_rige_al_instante(cliente):
+    from apoyo import leer_proyecto
+
+    assert cliente.put("/admin/visitors", json={"document_reading": False}).status_code == 401
+    assert cliente.get("/admin/visitors", headers=AUTH).json() == {
+        "document_reading": True, "document_images": True, "images_pending": False}
+    assert cliente.get("/config").json()["document_reading"] is True
+    r = cliente.put("/admin/visitors", headers=AUTH, json={"document_reading": False})
+    assert r.status_code == 200 and r.json()["document_reading"] is False and r.json()["document_images"] is True
+    assert cliente.get("/config").json()["document_reading"] is False  # sin reiniciar
+    assert leer_proyecto(Path("config/assistant.yaml"))["lectura_documento"] is False
+    for malo in ({}, {"document_reading": "false"}, {"cors_origins": True}):
+        assert cliente.put("/admin/visitors", headers=AUTH, json=malo).status_code == 422, malo
+
+
 def test_subir_un_documento_lo_cataloga_y_rechaza_lo_que_no_sirve(cliente, monkeypatch):
     contenido = "# Guía\n\n## Horario\n\nLa oficina abre de 9:00 a 18:00 horas.\n".encode("utf-8")
     r = cliente.post("/admin/documents?name=..%2F..%2Fguia.md", headers=AUTH, content=contenido)

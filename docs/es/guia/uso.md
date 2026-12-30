@@ -77,21 +77,46 @@ empieza con `/` es un comando:
 
 | En `ipsis chat` | Qué hace |
 |---|---|
-| cualquier texto | Pregunta al motor del proyecto de esta carpeta; las preguntas de seguimiento conservan el tema |
+| cualquier texto | Pregunta al motor del proyecto de esta carpeta. Cada pregunta se busca por separado: no recuerda la anterior |
+| un número, o `/open 2` | Abre otra fuente de la última respuesta, sin volver a buscar |
+| `/context`, `/context next`, `/context previous` | Lee la sección de la fuente abierta, con el pasaje marcado al margen, y sigue con las vecinas |
+| `/more` | Busca otras fuentes para la misma pregunta; las anteriores conservan su número |
 | `/help` | Lista los comandos del modo interactivo |
-| `/diagnostics on\|off` | Muestra, en cada respuesta, las etapas, la regla, los candidatos y las evidencias (lo que imprime `ipsis ask --diagnostics`) |
+| `/diagnostics on\|off` | Muestra, después de cada respuesta, las etapas, la regla, los candidatos y las evidencias (lo que imprime `ipsis ask --diagnostics`) |
 | `/reload` | Recarga el motor tras cambiar configuración o documentos |
 | `/<comando> …` | Cualquier comando de ipsis: `/doctor`, `/load ./docs`, `/index`, `/profile show`, `/evaluate --help` |
 | `/exit`, `/quit`, Ctrl+D | Sale |
 
+La respuesta se lee como en el widget: una fuente abierta, con su pasaje literal primero y su procedencia en una línea, y las
+demás por su nombre. La primera es la más cercana a la pregunta, no necesariamente la respuesta.
+
+```text
+› ¿cuántas horas dura la práctica?
+
+  Cambia según tu caso. ¿Cuál es el tuyo?
+
+  1  Práctica Profesional I · La más cercana
+     … La Práctica Profesional I tiene una duración mínima de 160 horas cronológicas.
+     Artículo 15, Reglamento de Prácticas
+
+  2  Práctica Inicial
+  3  Práctica Profesional II
+
+  Un número del 1 al 3 abre esa fuente · /context lee alrededor · /more busca otras
+```
+
+Lo que dice el asistente va en el idioma del proyecto; las ayudas de la consola, en el de `IPSIS_LANG`. `/context` funciona
+aunque `document_reading` esté apagado: esa opción decide qué ven los visitantes del widget, no quien tiene los documentos. Las
+imágenes no se ven en la terminal: se avisa que la fuente las tiene.
+
 Los modelos se cargan una vez, con la primera pregunta. Antes de correr un
 comando se cierra el motor (el índice local admite un solo cliente) y se
-vuelve a cargar con la pregunta siguiente. Igual que `ipsis ask
+vuelve a cargar con la pregunta siguiente; después de un comando, `/more` pide repetir la pregunta. Igual que `ipsis ask
 --diagnostics`, requiere detener `ipsis serve` cuando el índice es local.
 
 Los comandos muestran las etapas reales y el tiempo transcurrido: lectura de
 archivos, preparación de fragmentos, cálculo de vectores o búsqueda y
-verificación de citas. La respuesta de Folio separa el texto y las fuentes.
+verificación de citas. Al preguntar, esa línea desaparece cuando llega la respuesta.
 `Ctrl+C` cancela y permite seguir en el chat; `/exit` o Ctrl+D salen.
 Las comillas incompletas se explican sin cerrar la sesión. Los avisos de progreso
 van a stderr y la salida de los comandos a stdout; fuera de una terminal no
@@ -174,8 +199,8 @@ cargado y no migra la configuración del proyecto.
 |---|---|
 | `ipsis serve [carpeta] [--host H] [--port P] [--reindex] [--mode production\|development] [--demo] [--open]` | Levanta la API y el widget. Con una carpeta de documentos, crea y prepara un proyecto privado en `.ipsis-project/`. `--mode`: ver [despliegue.md](despliegue.md#modos-de-ejecución-desarrollo-y-producción); en desarrollo, sin `IPSIS_ADMIN_TOKEN`, imprime un token temporal |
 | `ipsis chat [--diagnostics]` | Modo interactivo: preguntas y `/comandos` (ver arriba) |
-| `ipsis ask "<pregunta>" [--url URL] [--timeout S]` | Pregunta al servicio en marcha |
-| `ipsis ask "<pregunta>" --diagnostics` | Ejecuta el motor localmente, sin servicio, y muestra etapas con su latencia, señales, términos foco, la regla que decidió, el tramo exacto, el tono y las plantillas usadas. En modo Qdrant local, detén `ipsis serve` antes |
+| `ipsis ask "<pregunta>" [--url URL] [--timeout S]` | Pregunta al servicio en marcha y muestra todas las fuentes, cada una con su pasaje |
+| `ipsis ask "<pregunta>" --diagnostics` | Ejecuta el motor localmente, sin servicio, y muestra además las etapas con su latencia, las erratas y los sinónimos aplicados, las evidencias y los candidatos con su lugar en cada etapa. En modo Qdrant local, detén `ipsis serve` antes |
 
 ### Operación
 

@@ -87,7 +87,7 @@ class ProyectoNoEncontrado(RuntimeError):
 
 
 ORDEN = ("configuracion", "perfil", "idioma", "stemmer", "modelos", "indice", "golden", "cors",
-         "personalidad", "modo")
+         "visitantes", "personalidad", "modo")
 _PERFIL_CAMBIAR = "ipsis profile set light|medium"
 
 
@@ -373,6 +373,20 @@ def _cors(ctx: _Contexto) -> ChequeoDoctor:
     return _chequeo("cors", Estado.OK, t("check.cors_ok", origins=", ".join(origenes)))
 
 
+def _visitantes(ctx: _Contexto) -> ChequeoDoctor:
+    """Qué puede ver quien usa el widget además de los pasajes. Es una elección del proyecto, no un problema."""
+    if ctx.dominio is None:
+        return _no_evaluado("visitantes", rutas.ASISTENTE)
+    lectura, imagenes = bool(ctx.dominio.get("lectura_documento")), bool(ctx.dominio.get("imagenes_documento"))
+    pares = " ".join(f"{clave}={str(not valor).lower()}" for clave, valor in
+                     (("document_reading", lectura), ("document_images", imagenes)))
+    return _chequeo("visitantes", Estado.OK,
+                    t("check.visitors_ok", reading=t("terminal.on" if lectura else "terminal.off"),
+                      images=t("terminal.on" if imagenes else "terminal.off")),
+                    detalles=[t("check.visitors_change", pairs=pares,
+                                verb=t("check.visitors_sees" if lectura or imagenes else "check.visitors_nothing"))])
+
+
 def _personalidad(ctx: _Contexto) -> ChequeoDoctor:
     """Tono y avatar. Un ``personality.yaml`` o una plantilla propia inválidos impiden
     arrancar el motor (error); un avatar que falta o no carga deja el ícono (aviso)."""
@@ -425,7 +439,7 @@ def _modo(ctx: _Contexto) -> ChequeoDoctor:
 CHEQUEOS: tuple[tuple[str, Callable[[_Contexto], ChequeoDoctor]], ...] = (
     ("configuracion", _configuracion), ("perfil", _perfil), ("idioma", _idioma), ("stemmer", _stemmer),
     ("modelos", _modelos), ("indice", _indice), ("golden", _golden), ("cors", _cors),
-    ("personalidad", _personalidad), ("modo", _modo),
+    ("visitantes", _visitantes), ("personalidad", _personalidad), ("modo", _modo),
 )
 
 
@@ -452,7 +466,7 @@ def diagnosticar(*, abrir_indice: bool = True) -> ReporteDoctor:
 # Chequeo y estado como los publica /ready.
 CLAVE_PUBLICA = {"configuracion": "configuration", "perfil": "profile", "idioma": "language", "stemmer": "stemmer",
                  "modelos": "models", "indice": "index", "golden": "golden",
-                 "cors": "cors", "personalidad": "personality", "modo": "mode"}
+                 "cors": "cors", "visitantes": "visitors", "personalidad": "personality", "modo": "mode"}
 ESTADO_PUBLICO = {Estado.OK: "ok", Estado.AVISO: "warning", Estado.ERROR: "error", Estado.NO_EVALUADO: "not_evaluated"}
 
 

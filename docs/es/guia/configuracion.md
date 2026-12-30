@@ -498,7 +498,7 @@ comando ejecutar. Solo diagnostica:
 - no escribe nada.
 
 Revisa, en este orden: configuración, perfil, idioma, stemmer, modelos,
-índice, golden, CORS, personalidad y modo. El servicio publica
+índice, golden, CORS, visitantes, personalidad y modo. El servicio publica
 el mismo diagnóstico en `/ready`. Cada chequeo muestra una marca (con
 `IPSIS_LANG=es`):
 
@@ -529,6 +529,8 @@ proyecto, pide `ipsis init`.
   - Un golden cuyo corpus cambió también es un aviso, y no debe usarse para
     evaluar hasta actualizarlo (`ipsis golden validate`).
   - Un banco de regresión sirve para evaluar.
+- **Visitantes:** dice si quien usa el widget puede leer el documento completo (`document_reading`) y ver sus imágenes
+  (`document_images`), y el comando para cambiarlo. Es una elección tuya: nunca cuenta como aviso ni error.
 - **Idioma:**
   - Un idioma sin paquete propio es un aviso: rige el respaldo (ver
     «Idioma»).

@@ -213,13 +213,13 @@
     "status": "conversational"
   },
   "hola": {
-    "answer": "Hola. Si necesitas orientación, pulsa «Cómo buscar».",
+    "answer": "Hola. Si necesitas orientación, pregúntame «¿Qué puedes hacer?».",
     "answer_blocks": [
       {
         "chunk_id": null,
         "citation": null,
         "connector": null,
-        "text": "Hola. Si necesitas orientación, pulsa «Cómo buscar».",
+        "text": "Hola. Si necesitas orientación, pregúntame «¿Qué puedes hacer?».",
         "type": "message"
       }
     ],

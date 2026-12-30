@@ -25,6 +25,9 @@ def resumen_para_terminal() -> str:
     return f"{dominio.get('perfil', '-')} · {dominio.get('idioma', '-')}"
 
 
+_CLAVES_BOOLEANAS = {"lectura_documento": "document_reading", "imagenes_documento": "document_images"}
+
+
 def _booleano(clave: str, valor: str) -> bool:
     texto = valor.strip().lower()
     if texto in {"true", "si", "sí", "1", "yes", "on"}:
@@ -53,7 +56,9 @@ def actualizar_dominio(pares: dict[str, str], ruta: str = RUTA_DOMINIO) -> dict:
     nuevo = cargar_dominio(ruta)
     for clave, valor in pares.items():
         if clave == "registro.activo":
-            nuevo["registro"] = {**(nuevo.get("registro") or {}), "activo": _booleano(clave, valor)}
+            nuevo["registro"] = {**(nuevo.get("registro") or {}), "activo": _booleano("query_log.enabled", valor)}
+        elif clave in _CLAVES_BOOLEANAS:
+            nuevo[clave] = _booleano(_CLAVES_BOOLEANAS[clave], valor)
         elif clave in _CLAVES_LISTA_SEPARADA_POR_COMA:
             nuevo[clave] = [v.strip() for v in valor.split(",") if v.strip()]
         else:

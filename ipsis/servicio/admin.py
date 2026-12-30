@@ -272,6 +272,19 @@ def _rutas_de_operacion(router: APIRouter, servicio, recargar, cambio, invalido)
             cambio(request, "document", [resultado["file"]])
         return resultado
 
+    @router.get("/visitors")
+    def leer_visitantes():
+        return panel.visitantes()
+
+    @router.put("/visitors")
+    def cambiar_visitantes(request: Request, cuerpo: dict = Body(...)):
+        try:
+            resultado = panel.cambiar_visitantes(cuerpo)
+        except ValueError as e:
+            raise invalido(e) from e
+        cambio(request, "visitors", sorted(cuerpo))
+        return resultado
+
     @router.post("/reindex")
     def reindexar(request: Request):
         if not recargar(True):

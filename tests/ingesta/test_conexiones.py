@@ -119,3 +119,14 @@ def test_la_misma_base_da_la_misma_copia(base, tmp_path):
     for nombre in ("a.sqlite", "b.sqlite"):
         copiar_base(f"sqlite:///{base}", tmp_path / nombre, 10_000)
     assert (tmp_path / "a.sqlite").read_bytes() == (tmp_path / "b.sqlite").read_bytes()
+
+
+def test_sin_el_controlador_dice_como_instalarlo(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    def sin_controlador(*_a, **_k):
+        raise ImportError("psycopg")
+
+    monkeypatch.setattr("sqlalchemy.create_engine", sin_controlador)
+    with pytest.raises(ErrorConexion, match=r"uv tool install .*ipsis\[databases\]"):
+        copiar_base("postgresql://u:p@localhost/x", tmp_path / "x.sqlite", 1000)

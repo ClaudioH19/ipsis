@@ -15,7 +15,7 @@ cli:
   'yes': sí
   'no': 'no'
 prepare:
-  help: Prepara DOCX e inventarios XLSX/XLS/CSV/TSV con una vista previa en una copia independiente del proyecto.
+  help: Prepara DOCX, planillas XLSX/XLS/CSV/TSV, JSON y SQLite con una vista previa en una copia independiente del proyecto.
   project: Proyecto original de solo lectura.
   output: Carpeta nueva fuera del proyecto original.
   index: Construye además el índice estructural separado con los modelos del perfil.
@@ -37,6 +37,7 @@ init:
   language_profile: '  language = {language!r}, profile = {profile!r}'
   fallback_note: '  Nota: no hay un paquete para {language!r}: se usan las reglas universales, términos sin stem y los textos en inglés (tradúcelos en config/language.yaml).'
   corpus_ready: Corpus vacío listo en documents/ (catálogo en {path}).
+  visitors: 'Quien use el widget podrá leer el texto completo de tus documentos y ver sus imágenes, firmas y fotos de personas incluidas. Para apagarlo: ipsis configure document_reading=false document_images=false'
   engine_created: 'config/engine.yaml creado con los valores de partida.'
   engine_kept: config/engine.yaml ya existía -- no se tocó.
   domain_created: 'config/domain.yaml creado: reglas y categorías propias de tu dominio (opcional).'
@@ -44,7 +45,7 @@ init:
   next: 'Siguiente paso: ''ipsis load <archivo|carpeta>'', después ''ipsis index''.'
 configure:
   help: Modifica config/assistant.yaml (clave=valor).
-  arg_pairs: Uno o más pares clave=valor, p.ej. assistant_name='Mi asistente' cors_origins=https://mi-sitio.cl (varias claves separadas por espacio, varios valores de una lista separados por coma dentro del mismo valor).
+  arg_pairs: Uno o más pares clave=valor, p.ej. assistant_name='Mi asistente' cors_origins=https://mi-sitio.cl document_reading=false document_images=false (varias claves separadas por espacio, varios valores de una lista separados por coma dentro del mismo valor).
   bad_pair: 'Error: {pair!r} no tiene la forma ''clave=valor''.'
   done: 'config/assistant.yaml actualizado:'
   value: '  {key} = {value!r}'
@@ -57,6 +58,8 @@ profile:
   index_missing: 'Índice: todavía no existe; el próximo ''ipsis index'' lo construirá para {profile} ({model}).'
   index_incompatible: 'Índice: incompatible: se construyó con {built} y el perfil {profile} necesita {needed}.'
   active: 'Perfil activo: {profile}'
+  description_light: búsqueda híbrida, vectores densos más BM25, sin reranker
+  description_medium: 'como light, más un reranker que reordena los pasajes'
   active_described: 'Perfil activo: {profile} ({description})'
   budget: 'Presupuesto p95: {ms} ms'
   models: 'Modelos:'
@@ -200,9 +203,9 @@ ask:
   arg_question: La pregunta a enviar (entre comillas si tiene espacios).
   opt_url: 'Base del servicio a consultar (por defecto: ''http://127.0.0.1:8000'').'
   opt_timeout: 'Segundos de espera máxima por una respuesta antes de fallar (por defecto: 30).'
-  opt_diagnostics: Ejecuta la pregunta con el motor del proyecto en este proceso (sin el servicio) y muestra las etapas con su latencia, los candidatos con su lugar en cada ranking y la evidencia. Con Qdrant local, detén antes 'ipsis serve'.
+  opt_diagnostics: Ejecuta la pregunta con el motor del proyecto en este proceso (sin el servicio) y muestra las etapas con su latencia, los candidatos con su lugar en cada etapa y la evidencia. Con Qdrant local, detén antes 'ipsis serve'.
   status_ok: '[OK]'
-  status_related: '[RELACIONADO -- no es una respuesta directa]'
+  status_related: '[FUENTES]'
   status_no_answer: '[SIN RESPUESTA]'
   status_conversational: '[CONVERSACIONAL]'
   status_degraded: '[DEGRADADO]'
@@ -210,12 +213,6 @@ ask:
   no_connection: No se pudo conectar a {url}. ¿Está el servicio arriba? Ejecuta 'ipsis serve' primero.
   timeout: El servicio no respondió en {seconds}s.
   http_error: 'El servicio respondió {status}: {body}'
-  citations: '
-
-    Citas:'
-  citation: '  - {title} > {section} (offsets {start}-{end}, score={score:.3f})'
-  group: 'Pregunta {n}: {question}'
-  unsearched: 'Sin buscar (envíalas por separado): {questions}'
   not_ready: 'El motor no está listo: {error}'
   engine_failed: 'No se pudo ejecutar el motor del proyecto: {error}'
   rule: '
@@ -533,6 +530,7 @@ app:
   avatar_none_yet: ninguno todavía
   avatar_missing: 'no hay un avatar {name!r}; disponibles: {available}'
   avatar_name_rules: 'nombre inválido {name!r}: usa minúsculas, números y guiones (p. ej. «mi-avatar»)'
+  visitors_invalid: 'se esperaban {keys}, con true o false'
   expects_boolean: '{key} espera true o false, no {value!r}'
   unknown_configure_keys: 'clave(s) desconocida(s) para ''ipsis configure'': {keys}. Válidas: {valid}'
   upload_type: '{name!r} no es un documento soportado. Extensiones válidas: {valid}'
@@ -615,6 +613,7 @@ check:
   name_golden: Golden
   name_cors: CORS
   name_personalidad: Personalidad
+  name_visitantes: Visitantes
   name_modo: Modo
   not_evaluated: 'no se evaluó: depende de {dependency}'
   dep_language_pack: el paquete de idioma
@@ -675,6 +674,10 @@ check:
   token_action: 'genera uno: python -c "import secrets; print(secrets.token_urlsafe(32))"'
   mode_development: 'desarrollo: /admin acepta HTTP desde cualquier IP; no lo uses en un servicio público'
   mode_production_action: IPSIS_MODE=production (o quita --mode development)
+  visitors_ok: 'documento completo: {reading} (document_reading) · imágenes: {images} (document_images)'
+  visitors_change: 'Quien usa el widget {verb}. Se cambia con ipsis configure {pairs}'
+  visitors_sees: 'puede ver lo que está activo, firmas y fotos de personas incluidas'
+  visitors_nothing: solo ve los pasajes de sus respuestas
   with_admin: con /admin
   without_admin: sin /admin
   mode_no_proxy: 'producción {admin}: sin proxy declarado, /admin solo responde desde esta máquina'
@@ -895,7 +898,7 @@ panel:
   doctor_title: "Diagnóstico (ipsis doctor)"
   refresh: "Actualizar"
   documents_title: "Documentos"
-  documents_note: "PDF con texto, DOCX, Markdown, TXT, XLSX, XLS, CSV o TSV, hasta 20 MiB cada uno. Subir los agrega al corpus; Reindexar permite recuperarlos en las búsquedas (mientras tanto el servicio se pausa)."
+  documents_note: "PDF con texto, DOCX, Markdown, TXT, Excel, CSV, TSV, JSON o SQLite, hasta 20 MiB cada uno. Subir los agrega al corpus; Reindexar permite recuperarlos en las búsquedas (mientras tanto el servicio se pausa)."
   choose_files: "Archivos para subir"
   upload: "Subir"
   doc_title: "Título"
@@ -913,6 +916,11 @@ panel:
   uploaded: "agregado al corpus"
   duplicate: "ya estaba en el corpus"
   rejected: "rechazado:"
+  visitors_title: "Qué pueden ver los visitantes"
+  visitors_note: "Además de los pasajes de sus respuestas. Incluye firmas y fotos de personas si están en tus documentos."
+  visitors_reading: "Leer el documento completo y buscar en él"
+  visitors_images: "Ver las imágenes de los documentos"
+  images_pending: "Faltan las imágenes de los documentos. Presiona Reindexar para guardarlas."
   reindex_hint: "Subido. Presiona Reindexar para que los documentos nuevos se puedan responder."
   'yes': "sí"
   'no': "no"
@@ -999,7 +1007,8 @@ menu:
   examples: Ejemplos
   example_new: 'Proyecto nuevo en español (medium: búsqueda y reranking en v2)'
   example_load: Agregar una carpeta de documentos al catálogo
-  example_inventory: Agregar un inventario XLSX, XLS, CSV o TSV; conserva filas y columnas
+  example_inventory: 'Agregar datos en Excel, CSV, JSON o SQLite: descubre tablas, columnas y relaciones'
+  example_database: 'Copiar una base PostgreSQL, MySQL o MariaDB; su dirección va en esa variable de entorno'
   example_index: Construir o actualizar el índice después de cargar documentos
   example_demo: Servir y abrir la página de prueba con el widget y el tema del proyecto
   example_chat: Preguntar y correr comandos en modo interactivo (/help adentro)
@@ -1010,9 +1019,12 @@ help:
   arg_command: Ruta del comando a explicar (p. ej. serve o widget theme apply).
 chat:
   help: 'Modo interactivo: escribe preguntas y /comandos (/help, /doctor, /index...).'
-  opt_diagnostics: Ejecuta la pregunta con el motor del proyecto en este proceso (sin el servicio) y muestra las etapas con su latencia, los candidatos con su lugar en cada ranking y la evidencia. Con Qdrant local, detén antes 'ipsis serve'.
+  opt_diagnostics: Ejecuta la pregunta con el motor del proyecto en este proceso (sin el servicio) y muestra las etapas con su latencia, los candidatos con su lugar en cada etapa y la evidencia. Con Qdrant local, detén antes 'ipsis serve'.
   welcome: "ipsis chat -- escribe una pregunta, o /help para ver los comandos. /exit para salir."
   commands: 'Comandos:'
+  cmd_open: 'Abre otra fuente de la última respuesta: /open 2, o solo su número.'
+  cmd_more: Busca otras fuentes para la misma pregunta.
+  cmd_context: 'Lee la sección de la fuente abierta y sus vecinas: /context, /context next, /context previous.'
   cmd_help: 'Muestra esta lista o las opciones de un comando: /help serve, /help widget theme apply.'
   cmd_diagnostics: 'Activa o desactiva el diagnóstico (/diagnostics on|off).'
   cmd_reload: Recarga el motor después de cambiar configuración o documentos.
@@ -1036,8 +1048,15 @@ terminal:
   toolbar: " ipsis · diagnóstico {diagnostics} · /help · Ctrl+D para salir"
   'on': 'activo'
   'off': 'apagado'
+  own_open: Abre otra fuente de la última respuesta (/open 2)
+  own_more: Busca otras fuentes para la misma pregunta
+  own_context: Lee la sección de la fuente abierta y sus vecinas
+  value_on: Mostrar el diagnóstico
+  value_off: Ocultar el diagnóstico
+  value_next: La sección siguiente
+  value_previous: La sección anterior
   own_help: Ayuda general o de un comando (/help serve)
-  own_diagnostics: Etapas, señales, regla y tramo de cada respuesta (on|off)
+  own_diagnostics: Etapas, candidatos y evidencia de cada respuesta (on|off)
   own_reload: Recarga el motor tras cambiar configuración o documentos
   own_exit: Salir del modo interactivo
   own_quit: Salir del modo interactivo
@@ -1046,7 +1065,17 @@ terminal:
   no_activation: "uv gestiona el entorno; no activas nada."
   install: "Instalar: {command}"
   update: "Actualizar: uv tool upgrade ipsis"
-  sources: "Fuentes · {n} cita(s)"
+sources:
+  image: 'Este pasaje tiene una imagen: se ve en el widget.'
+  images: 'Este pasaje tiene {n} imágenes: se ven en el widget.'
+  hint_open: 'Un número del 1 al {n} abre esa fuente'
+  hint_context: /context lee alrededor
+  hint_more: /more busca otras
+  hint_previous: /context previous retrocede
+  hint_next: /context next avanza
+  ask_first: Primero haz una pregunta.
+  open_which: 'Escribe un número del 1 al {n}, p. ej. /open 2.'
+  context_usage: 'Usa /context, /context next o /context previous.'
 progress:
   load: Leyendo y registrando tus documentos
   index: Preparando el índice de búsqueda
@@ -1122,6 +1151,6 @@ data:
   url_in_command: 'escribe el nombre de una variable de entorno, no la dirección: así la contraseña no queda en el historial ni en el proyecto'
   env_missing: 'la variable de entorno {name} no existe o está vacía: guarda ahí la dirección de la base, p. ej. postgresql://usuario:contraseña@servidor/base'
   bad_url: 'la dirección de la base no es válida; se espera algo como postgresql://usuario:contraseña@servidor/base'
-  driver_missing: 'falta el controlador {name}: instala ipsis con el extra «databases»'
+  driver_missing: 'falta el controlador {name}. Instálalo con: {command}'
   connection_failed: 'no se pudo leer la base: {detail}'
   other_schemas: 'hay tablas en otros esquemas que no se leyeron: {names}'

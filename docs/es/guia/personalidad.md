@@ -334,6 +334,7 @@ archivos YAML.
 | `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lista los presets visuales, o aplica uno: `{"name": "editorial"}` |
 | `GET /admin/status` | Perfil, índice, los documentos y los chequeos de `ipsis doctor` |
 | `GET /admin/documents` · `POST /admin/documents?name=ARCHIVO` | Lista el catálogo, o sube un documento como cuerpo crudo (cualquier formato que lea `ipsis load`, hasta 20 MiB; se conserva solo el nombre base). Como `ipsis load`: no reindexa |
+| `GET /admin/visitors` · `PUT /admin/visitors` | Qué puede ver un visitante además de los pasajes: `{"document_reading": true, "document_images": false}`. `images_pending` dice si faltan las imágenes, que se guardan al reindexar |
 | `POST /admin/reindex` · `GET /admin/task` | Reindexa en segundo plano (409 si ya hay una recarga en curso); `task` informa `running`, `done` o `error`. Mientras tanto `/ask` responde 503; si falla, el asistente vuelve al índice anterior |
 
 Los cambios, por HTTP o por terminal, se ven sin reiniciar:
@@ -356,7 +357,7 @@ panel habla inglés por defecto y español con `IPSIS_LANG=es` en el servicio.
 | **Avatar** | Importa un `.avatar.json` (se valida antes de guardar), elige el avatar, sus colores, ubicación y tamaño, y asigna cada evento a una animación. El botón ▶ dispara el evento en la vista previa |
 | **Widget** | Aplica un preset y cambia el color de acento, la posición, el tamaño, el lanzador y cómo se muestran las citas. «Estilo completo» edita cada valor de `styles.yaml`: colores claros y oscuros, tipografía, formas, sombras y animaciones |
 | **Estado** | Perfil, índice y disponibilidad; y los chequeos de `ipsis doctor` |
-| **Documentos** | El catálogo; sube archivos de cualquier formato que lea `ipsis load` (hasta 20 MiB cada uno) y reindexa en segundo plano, mostrando el avance |
+| **Documentos** | El catálogo; sube archivos de cualquier formato que lea `ipsis load` (hasta 20 MiB cada uno) y reindexa en segundo plano, mostrando el avance. También decide si los visitantes pueden leer el documento completo y ver sus imágenes |
 
 Tono, avatar y widget cambian solo la presentación. **Estado** y
 **Documentos** cambian qué responde el asistente: los documentos nuevos se pueden responder tras reindexar.

@@ -50,6 +50,27 @@ def cargar_subido(nombre: str, contenido: bytes) -> dict:
             "warnings": list(resultado.advertencias)}
 
 
+def visitantes() -> dict:
+    """Qué puede ver quien usa el widget además de los pasajes (``document_reading`` y ``document_images``), y si
+    faltan las imágenes, que se guardan al indexar."""
+    from ipsis.aplicacion.corpus import imagenes_pendientes
+    from ipsis.configuracion.carga import cargar_dominio
+
+    dominio = cargar_dominio()
+    return {"document_reading": bool(dominio.get("lectura_documento")),
+            "document_images": bool(dominio.get("imagenes_documento")), "images_pending": imagenes_pendientes()}
+
+
+def cambiar_visitantes(cambios: dict) -> dict:
+    from ipsis.aplicacion.proyecto import configurar
+
+    claves = ("document_reading", "document_images")
+    if not cambios or any(clave not in claves or not isinstance(valor, bool) for clave, valor in cambios.items()):
+        raise ValueError(t("app.visitors_invalid", keys=", ".join(claves)))
+    configurar({clave: str(valor).lower() for clave, valor in cambios.items()})
+    return visitantes()
+
+
 def estado() -> dict:
     """Lo que muestra la pestaña Estado: perfil, índice, documentos y el diagnóstico
     de ``ipsis doctor`` (sin abrir el índice)."""
@@ -71,4 +92,4 @@ def estado() -> dict:
     }
 
 
-__all__ = ["LIMITE_SUBIDA", "cargar_subido", "documentos", "estado"]
+__all__ = ["LIMITE_SUBIDA", "cambiar_visitantes", "cargar_subido", "documentos", "estado", "visitantes"]

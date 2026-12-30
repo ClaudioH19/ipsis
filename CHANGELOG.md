@@ -8,6 +8,13 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **The terminal answers like the widget.** `ipsis chat` shows one open source, with its literal passage first, starting where the
+  search matched, and the others by their name; the first one is marked as the closest. A number opens another one, `/context`
+  reads around it and `/more` finds others. `ipsis ask` shows every source with its passage. The technical detail stays in
+  `--diagnostics`. The sources, their order and their text do not change. `imprimir_respuesta` is gone from `ipsis.cli.terminal`.
+- **What visitors can see is in plain sight.** `ipsis init` says that a new project publishes the full text and the images of the
+  documents and how to turn it off, `ipsis doctor` and `/ready` have a `visitors` check, which never blocks, and the panel has two
+  switches in the Documents tab (`GET` and `PUT /admin/visitors`).
 - **One way to read any table, and the columns are discovered** ([ADR 0018](docs/decisions/0018-one-way-to-read-any-table.md)).
   Spreadsheets, CSV, JSON, SQLite files and a connected PostgreSQL, MySQL or MariaDB database are read by the same mechanism.
   It finds the tables of a sheet (with titles above, side by side, with two-level headers), the key of each one, how a row is
@@ -121,6 +128,12 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **`ipsis configure document_reading=true` stores a yes or no**, not the text "true", and any other value is rejected.
+- **A missing database driver says how to install it**, and the container files that `ipsis deploy prepare` writes install ipsis from the current
+  repository. `DEPLOY.md` explains that a server answers from the copy of the database and needs neither its address nor its driver.
+- **The console said things that were not true**: that a follow-up question keeps the topic, that `--diagnostics` shows signals and
+  tones, and that there is a "Search tips" button in the terminal. The help now names JSON and SQLite, and the profile description
+  comes in the language of the console.
 - **Synonyms had no effect on the search, not even the ones declared in `config/domain.yaml`.** They were disconnected when the
   v1 engine was retired. A word of the question that is not in the documents is searched again as its synonyms that are:
   the ones of the project count like the word itself, the language lists half and the packaged dictionaries (WordNet, thesauri

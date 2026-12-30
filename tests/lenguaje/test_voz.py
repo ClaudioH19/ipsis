@@ -117,3 +117,11 @@ def test_las_frases_de_la_busqueda_caben_como_titulo(idioma):
                       "continuation", "results_retry"):
         for t in mensajes[categoria]:
             assert len(t) <= 70, (categoria, t)
+
+
+@pytest.mark.parametrize("idioma, pregunta", [
+    ("es", "¿Qué puedes hacer?"), ("en", "What can you do?"), ("pt", "O que você pode fazer?")])
+def test_un_saludo_propone_una_pregunta_que_ipsis_reconoce(idioma, pregunta):
+    """El saludo se ve también en la terminal, que no tiene el botón «Cómo buscar» del widget."""
+    assert any(pregunta in saludo for saludo in voz_del_widget(idioma)["messages"]["greeting"])
+    assert respuesta_fija(pregunta, idioma) or categoria_cortesia(pregunta, {"conversacional": cargar_paquete(idioma).conversacional.model_dump()})

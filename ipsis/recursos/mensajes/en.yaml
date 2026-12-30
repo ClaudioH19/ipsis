@@ -15,7 +15,7 @@ cli:
   'yes': 'yes'
   'no': 'no'
 prepare:
-  help: Prepare DOCX and XLSX/XLS/CSV/TSV inventories with a preview in an independent project copy.
+  help: Prepare DOCX, XLSX/XLS/CSV/TSV sheets, JSON and SQLite with a preview in an independent project copy.
   project: Read-only source project.
   output: New folder outside the original project.
   index: Also build the separate structural index with the profile models.
@@ -37,6 +37,7 @@ init:
   language_profile: '  language = {language!r}, profile = {profile!r}'
   fallback_note: '  Note: there is no pack for {language!r}: the universal rules, unstemmed terms and the English texts are used (translate them in config/language.yaml).'
   corpus_ready: Empty corpus ready in documents/ (catalog in {path}).
+  visitors: 'Anyone who uses the widget will be able to read the full text of your documents and see their images, signatures and photos of people included. To turn it off: ipsis configure document_reading=false document_images=false'
   engine_created: 'config/engine.yaml created with the starting values.'
   engine_kept: config/engine.yaml already existed -- left untouched.
   domain_created: 'config/domain.yaml created: your own domain rules and categories (optional).'
@@ -44,7 +45,7 @@ init:
   next: 'Next step: ''ipsis load <file|folder>'', then ''ipsis index''.'
 configure:
   help: Change config/assistant.yaml (key=value).
-  arg_pairs: One or more key=value pairs, e.g. assistant_name='My assistant' cors_origins=https://my-site.com (keys separated by spaces; list values separated by commas inside the same value).
+  arg_pairs: One or more key=value pairs, e.g. assistant_name='My assistant' cors_origins=https://my-site.com document_reading=false document_images=false (keys separated by spaces; list values separated by commas inside the same value).
   bad_pair: 'Error: {pair!r} is not of the form ''key=value''.'
   done: 'config/assistant.yaml updated:'
   value: '  {key} = {value!r}'
@@ -57,6 +58,8 @@ profile:
   index_missing: 'Index: does not exist yet; the next ''ipsis index'' will build it for {profile} ({model}).'
   index_incompatible: 'Index: incompatible: it was built with {built} and the {profile} profile needs {needed}.'
   active: 'Active profile: {profile}'
+  description_light: hybrid search, dense vectors plus BM25, without a reranker
+  description_medium: 'like light, plus a reranker that reorders the passages'
   active_described: 'Active profile: {profile} ({description})'
   budget: 'p95 budget: {ms} ms'
   models: 'Models:'
@@ -200,9 +203,9 @@ ask:
   arg_question: The question to send (quoted if it has spaces).
   opt_url: 'Base URL of the service (default: ''http://127.0.0.1:8000'').'
   opt_timeout: 'Seconds to wait for an answer before failing (default: 30).'
-  opt_diagnostics: Run the question with the project engine in this process (without the service) and show the stages with their latency, the candidates with their place in each ranking and the evidence. With local Qdrant, stop 'ipsis serve' first.
+  opt_diagnostics: Run the question with the project engine in this process (without the service) and show the stages with their latency, the candidates with their place in each stage and the evidence. With local Qdrant, stop 'ipsis serve' first.
   status_ok: '[OK]'
-  status_related: '[RELATED -- not a direct answer]'
+  status_related: '[SOURCES]'
   status_no_answer: '[NO ANSWER]'
   status_conversational: '[CONVERSATIONAL]'
   status_degraded: '[DEGRADED]'
@@ -210,12 +213,6 @@ ask:
   no_connection: Could not connect to {url}. Is the service up? Run 'ipsis serve' first.
   timeout: The service did not answer within {seconds}s.
   http_error: 'The service answered {status}: {body}'
-  citations: '
-
-    Citations:'
-  citation: '  - {title} > {section} (offsets {start}-{end}, score={score:.3f})'
-  group: 'Question {n}: {question}'
-  unsearched: 'Not searched (send them separately): {questions}'
   not_ready: 'The engine is not ready: {error}'
   engine_failed: 'The project engine could not run: {error}'
   rule: '
@@ -533,6 +530,7 @@ app:
   avatar_none_yet: none yet
   avatar_missing: 'there is no avatar {name!r}; available: {available}'
   avatar_name_rules: 'invalid name {name!r}: use lowercase letters, digits and hyphens (e.g. «my-avatar»)'
+  visitors_invalid: '{keys} were expected, with true or false'
   expects_boolean: '{key} expects true or false, not {value!r}'
   unknown_configure_keys: 'unknown key(s) for ''ipsis configure'': {keys}. Valid: {valid}'
   upload_type: '{name!r} is not a supported document. Valid extensions: {valid}'
@@ -615,6 +613,7 @@ check:
   name_golden: Golden
   name_cors: CORS
   name_personalidad: Personality
+  name_visitantes: Visitors
   name_modo: Mode
   not_evaluated: 'not evaluated: it depends on {dependency}'
   dep_language_pack: the language pack
@@ -675,6 +674,10 @@ check:
   token_action: 'generate one: python -c "import secrets; print(secrets.token_urlsafe(32))"'
   mode_development: 'development: /admin accepts HTTP from any IP; do not use it for a public service'
   mode_production_action: IPSIS_MODE=production (or drop --mode development)
+  visitors_ok: 'full document: {reading} (document_reading) · images: {images} (document_images)'
+  visitors_change: 'Anyone who uses the widget {verb}. Change it with ipsis configure {pairs}'
+  visitors_sees: 'can see what is on, signatures and photos of people included'
+  visitors_nothing: only sees the passages of their answers
   with_admin: with /admin
   without_admin: without /admin
   mode_no_proxy: 'production {admin}: no proxy declared, /admin only answers from this machine'
@@ -895,7 +898,7 @@ panel:
   doctor_title: "Diagnosis (ipsis doctor)"
   refresh: "Refresh"
   documents_title: "Documents"
-  documents_note: "PDF with text, DOCX, Markdown, TXT, XLSX, XLS, CSV or TSV, up to 20 MiB each. Upload adds them to the corpus; Reindex makes them searchable (the service pauses meanwhile)."
+  documents_note: "PDF with text, DOCX, Markdown, TXT, Excel, CSV, TSV, JSON or SQLite, up to 20 MiB each. Upload adds them to the corpus; Reindex makes them searchable (the service pauses meanwhile)."
   choose_files: "Files to upload"
   upload: "Upload"
   doc_title: "Title"
@@ -913,6 +916,11 @@ panel:
   uploaded: "added to the corpus"
   duplicate: "already in the corpus"
   rejected: "rejected:"
+  visitors_title: "What visitors can see"
+  visitors_note: "Besides the passages of their answers. It includes signatures and photos of people if your documents have them."
+  visitors_reading: "Read the full document and search in it"
+  visitors_images: "See the images of the documents"
+  images_pending: "The images of the documents are missing. Press Reindex to store them."
   reindex_hint: "Uploaded. Press Reindex to make the new documents answerable."
   'yes': "yes"
   'no': "no"
@@ -989,7 +997,8 @@ styles:
   key_error: '{key}: {error}'
   no_changes: 'give at least one change: section.key=value'
 menu:
-  example_inventory: Add an XLSX, XLS, CSV or TSV inventory; preserves rows and columns
+  example_inventory: 'Add data in Excel, CSV, JSON or SQLite: tables, columns and relations are discovered'
+  example_database: 'Copy a PostgreSQL, MySQL or MariaDB database; its address goes in that environment variable'
   example_index: Build or update the index after loading documents
   example_demo: Serve and open the test page with the widget and project theme
   group_start: Start
@@ -1010,9 +1019,12 @@ help:
   arg_command: Command path to explain (e.g. serve or widget theme apply).
 chat:
   help: 'Interactive mode: type questions, and /commands (/help, /doctor, /index...).'
-  opt_diagnostics: Run the question with the project engine in this process (without the service) and show the stages with their latency, the candidates with their place in each ranking and the evidence. With local Qdrant, stop 'ipsis serve' first.
+  opt_diagnostics: Run the question with the project engine in this process (without the service) and show the stages with their latency, the candidates with their place in each stage and the evidence. With local Qdrant, stop 'ipsis serve' first.
   welcome: "ipsis chat -- type a question, or /help for commands. /exit to leave."
   commands: 'Commands:'
+  cmd_open: 'Open another source of the last answer: /open 2, or just its number.'
+  cmd_more: Find other sources for the same question.
+  cmd_context: 'Read the section of the open source and its neighbors: /context, /context next, /context previous.'
   cmd_help: 'Show this list or the options of one command: /help serve, /help widget theme apply.'
   cmd_diagnostics: 'Turn diagnostics on or off (/diagnostics on|off).'
   cmd_reload: Reload the engine after changing configuration or documents.
@@ -1036,8 +1048,15 @@ terminal:
   toolbar: " ipsis · diagnostics {diagnostics} · /help · Ctrl+D to leave"
   'on': 'on'
   'off': 'off'
+  own_open: Open another source of the last answer (/open 2)
+  own_more: Find other sources for the same question
+  own_context: Read the section of the open source and its neighbors
+  value_on: Show the diagnostics
+  value_off: Hide the diagnostics
+  value_next: The next section
+  value_previous: The previous section
   own_help: General or command help (/help serve)
-  own_diagnostics: Stages, signals, rule and span of each answer (on|off)
+  own_diagnostics: Stages, candidates and evidence of each answer (on|off)
   own_reload: Reload the engine after changing configuration or documents
   own_exit: Leave the interactive mode
   own_quit: Leave the interactive mode
@@ -1046,7 +1065,17 @@ terminal:
   no_activation: "uv manages isolation; nothing to activate."
   install: "Install: {command}"
   update: "Update: uv tool upgrade ipsis"
-  sources: "Sources · {n} citation(s)"
+sources:
+  image: 'This passage has an image: the widget shows it.'
+  images: 'This passage has {n} images: the widget shows them.'
+  hint_open: 'A number from 1 to {n} opens that source'
+  hint_context: /context reads around it
+  hint_more: /more finds others
+  hint_previous: /context previous goes back
+  hint_next: /context next goes on
+  ask_first: Ask a question first.
+  open_which: 'Type a number from 1 to {n}, e.g. /open 2.'
+  context_usage: 'Use /context, /context next or /context previous.'
 progress:
   load: Reading and registering your documents
   index: Preparing the search index
@@ -1122,6 +1151,6 @@ data:
   url_in_command: 'write the name of an environment variable, not the address: that way the password stays out of your history and of the project'
   env_missing: 'the environment variable {name} is missing or empty: store the database address there, e.g. postgresql://user:password@server/database'
   bad_url: 'the database address is not valid; something like postgresql://user:password@server/database is expected'
-  driver_missing: 'the {name} driver is missing: install ipsis with the "databases" extra'
+  driver_missing: 'the {name} driver is missing. Install it with: {command}'
   connection_failed: 'could not read the database: {detail}'
   other_schemas: 'there are tables in other schemas that were not read: {names}'

@@ -73,21 +73,46 @@ starts with `/` is a command:
 
 | In `ipsis chat` | What it does |
 |---|---|
-| any text | Asks the engine of the project in this folder; follow-up questions keep the topic |
+| any text | Asks the engine of the project in this folder. Each question is searched on its own: it does not remember the previous one |
+| a number, or `/open 2` | Opens another source of the last answer, without searching again |
+| `/context`, `/context next`, `/context previous` | Reads the section of the open source, with the passage marked at the margin, and goes on with its neighbors |
+| `/more` | Finds other sources for the same question; the previous ones keep their number |
 | `/help` | Lists the commands of the interactive mode |
-| `/diagnostics on\|off` | Shows, for every answer, the stages, the rule, the candidates and the evidence (what `ipsis ask --diagnostics` prints) |
+| `/diagnostics on\|off` | Shows, after every answer, the stages, the rule, the candidates and the evidence (what `ipsis ask --diagnostics` prints) |
 | `/reload` | Reloads the engine after changing configuration or documents |
 | `/<command> …` | Any ipsis command: `/doctor`, `/load ./docs`, `/index`, `/profile show`, `/evaluate --help` |
 | `/exit`, `/quit`, Ctrl+D | Leaves |
 
+The answer reads as in the widget: one open source, with its literal passage first and its origin in one line, and the others by
+their name. The first one is the closest to the question, not necessarily the answer.
+
+```text
+› how long is the internship?
+
+  It depends on your case. Which one is yours?
+
+  1  Professional Internship I · Closest match
+     … Professional Internship I lasts at least 160 hours.
+     Article 15, Internship Rules
+
+  2  Initial Internship
+  3  Professional Internship II
+
+  A number from 1 to 3 opens that source · /context reads around it · /more finds others
+```
+
+What the assistant says is in the language of the project; the help of the console, in the one of `IPSIS_LANG`. `/context` works
+even with `document_reading` off: that option decides what the visitors of the widget see, not whoever has the documents. The
+terminal does not show images: it says that the source has them.
+
 The models load once, with the first question. Before running a command the
 engine is closed (the local index admits one client) and it reloads with the
-next question. Like `ipsis ask --diagnostics`, it needs `ipsis serve` stopped
+next question; after a command, `/more` asks to repeat the question. Like `ipsis ask --diagnostics`, it needs `ipsis serve` stopped
 when the index is local.
 
 Commands show real stages and elapsed time: file reading, passage preparation,
-vector computation, or search and citation verification. Folio's answers
-separate the text from its sources. `Ctrl+C` cancels and lets you keep chatting;
+vector computation, or search and citation verification. When you ask, that
+line disappears once the answer arrives. `Ctrl+C` cancels and lets you keep chatting;
 `/exit` or Ctrl+D leave. Unclosed quotes are explained without ending the
 session. Progress goes to stderr and command output to stdout; redirected
 output has no animation or color codes. `ipsis --help`, `ipsis help` and
@@ -171,8 +196,8 @@ using the previous one. Each rebuild leaves the previous version on disk, for ro
 |---|---|
 | `ipsis serve [folder] [--host H] [--port P] [--reindex] [--mode production\|development] [--demo\|--no-demo] [--open\|--no-open] [--admin\|--no-admin]` | Starts the API, opens the widget and enables the configuration panel by default. Given a document folder, prepares a private project in `.ipsis-project/`. Reuses `IPSIS_ADMIN_TOKEN` or prints a temporary token for this run; `--no-admin` disables the panel. See [deployment.md](deployment.md#run-modes-development-and-production) |
 | `ipsis chat [--diagnostics]` | Interactive mode: questions and `/commands` (see above) |
-| `ipsis ask "<question>" [--url URL] [--timeout S]` | Asks the running service |
-| `ipsis ask "<question>" --diagnostics` | Runs the engine locally, without the service, and shows each stage with its latency, the signals, focus terms, the deciding rule, the exact span, the tone and the templates used. With local Qdrant, stop `ipsis serve` first |
+| `ipsis ask "<question>" [--url URL] [--timeout S]` | Asks the running service and shows every source, each one with its passage |
+| `ipsis ask "<question>" --diagnostics` | Runs the engine locally, without the service, and also shows each stage with its latency, the typos and synonyms applied, the evidence and the candidates with their place in each stage. With local Qdrant, stop `ipsis serve` first |
 
 ### Operations
 

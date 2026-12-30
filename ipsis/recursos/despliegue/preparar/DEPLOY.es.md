@@ -106,6 +106,9 @@ La imagen lee estos ajustes al descargar. Si cambian, reindexa y reconstruye
 con `docker compose build --no-cache asistente` antes de arrancar, y
 comprueba con preguntas reales del proyecto que las fuentes siguen siendo las esperadas.
 
+- **Base de datos conectada:** en tu equipo, `ipsis sync` la vuelve a leer; luego
+  prepara y copia la carpeta como abajo. El servidor responde desde esa copia: no
+  necesita la dirección de la base ni su controlador.
 - **Documentos o configuración:** en tu equipo, `ipsis load`, `ipsis index`
   y `ipsis deploy prepare` de nuevo; copia la carpeta y ejecuta
   `docker compose --profile https up -d --build`.

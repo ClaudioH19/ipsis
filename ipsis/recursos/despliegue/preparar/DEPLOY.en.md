@@ -109,6 +109,9 @@ overrides when downloading models. Reindex and rebuild after changes with
 `docker compose build --no-cache asistente`, and check with real questions of the
 project that the sources are still the expected ones.
 
+- **Connected database:** on your machine, `ipsis sync` reads it again; then
+  prepare and copy the folder as below. The server answers from that copy: it
+  needs neither the address of the database nor its driver.
 - **Documents or configuration:** on your computer, run `ipsis load`,
   `ipsis index` and `ipsis deploy prepare` again; copy the folder and run
   `docker compose --profile https up -d --build`.

@@ -126,7 +126,7 @@ ipsis init --profile medium --language es \
   --assistant-name "Asistente de soporte" --domain-description "los manuales del producto"
 ipsis models download          # modelos del perfil a la caché global (una sola vez por máquina)
 ipsis models verify          # carga cada modelo y hace una inferencia mínima
-ipsis load /ruta/a/documentos  # PDF con texto, DOCX, Markdown o TXT
+ipsis load /ruta/a/documentos  # PDF con texto, Word, Markdown, TXT, Excel, CSV, JSON o SQLite
 ipsis index
 ipsis doctor                     # ¿puede funcionar? Si no, qué comando ejecutar
 ipsis serve                     # http://127.0.0.1:8000 (abre /widget/demo.html con --mode development)
@@ -138,6 +138,9 @@ En otra terminal:
 ipsis ask "¿Cada cuánto se cambia el filtro?"
 ```
 
+- **Privacidad:** un proyecto nuevo deja que cualquier visitante del widget lea el texto completo de los documentos y vea sus
+  imágenes, firmas y fotos de personas incluidas. Para apagarlo:
+  `ipsis configure document_reading=false document_images=false`, o en `/admin/panel`, pestaña Documentos.
 - **Perfil:** `light` o `medium` (ver la tabla de requisitos). Se
   cambia después con `ipsis profile set <perfil>`. Entre `light` y `medium`
   se reutiliza el índice.

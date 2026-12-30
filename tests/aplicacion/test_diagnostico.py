@@ -143,7 +143,7 @@ def test_proyecto_sano_sin_golden_esta_listo(proyecto):
     r = reporte()
     assert [c.clave for c in r.chequeos] == list(ORDEN)
     assert estados(r) == {"configuracion": "ok", "perfil": "ok", "idioma": "ok", "stemmer": "ok", "modelos": "ok",
-                          "indice": "ok", "golden": "aviso", "cors": "ok",
+                          "indice": "ok", "golden": "aviso", "cors": "ok", "visitantes": "ok",
                           "personalidad": "ok", "modo": "ok"}  # Folio incluido
     assert r.listo and r.errores == [] and r.perfil == "medium"
     assert r.chequeo("modelos").datos["faltantes"] == []
@@ -171,7 +171,7 @@ def test_acumula_todos_los_fallos_y_cada_error_trae_una_accion(proyecto):
     editar("config/assistant.yaml", claves_widget=["clave-sitio"])
     r = reporte()
     assert estados(r) == {"configuracion": "ok", "perfil": "ok", "idioma": "ok", "stemmer": "ok", "modelos": "error",
-                          "indice": "error", "golden": "aviso", "cors": "error",
+                          "indice": "error", "golden": "aviso", "cors": "error", "visitantes": "ok",
                           "personalidad": "ok", "modo": "ok"}
     assert r.chequeo("modelos").datos["faltantes"] == [RERANKER_ES]
     assert r.chequeo("modelos").acciones == ("ipsis models download",)
@@ -369,6 +369,17 @@ def test_cors_configurado_es_ok(proyecto):
     editar("config/assistant.yaml", cors_origenes=["https://mi-sitio.cl"], claves_widget=["k"])
     cors = reporte().chequeo("cors")
     assert cors.estado.value == "ok" and "https://mi-sitio.cl" in cors.mensaje
+
+
+@pytest.mark.parametrize("lectura, imagenes, cambio", [
+    (True, False, "document_reading=false document_images=true"), (False, False, "document_reading=true document_images=true")])
+def test_dice_que_puede_ver_un_visitante_y_como_cambiarlo(proyecto, lectura, imagenes, cambio):
+    proyecto("light")
+    editar("config/assistant.yaml", lectura_documento=lectura, imagenes_documento=imagenes)
+    r = reporte()
+    c = r.chequeo("visitantes")
+    assert c.estado.value == "ok" and "document_reading" in c.mensaje and "document_images" in c.mensaje
+    assert cambio in " ".join(c.detalles) and not c.acciones  # una elección del proyecto, no algo pendiente
 
 
 # --- CLI y efectos ------------------------------------------------------------------------------

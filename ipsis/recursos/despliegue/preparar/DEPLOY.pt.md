@@ -107,6 +107,9 @@ ajustes ao baixar modelos. Após alterações, indexe e reconstrua com
 `docker compose build --no-cache asistente` e verifique com perguntas reais do
 projeto que as fontes continuam sendo as esperadas.
 
+- **Banco de dados conectado:** no seu computador, `ipsis sync` lê o banco de novo;
+  depois prepare e copie a pasta como abaixo. O servidor responde a partir dessa cópia:
+  não precisa do endereço do banco nem do seu driver.
 - **Documentos ou configuração:** no seu computador, execute `ipsis load`,
   `ipsis index` e `ipsis deploy prepare` de novo; copie a pasta e execute
   `docker compose --profile https up -d --build`.

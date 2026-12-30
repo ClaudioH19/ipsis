@@ -337,3 +337,22 @@ def test_estilo_completo_desde_el_panel(servidor, pagina, proyecto):
     page.click("#guardar-estilo")
     _esperar(page, "document.getElementById('errores').textContent.includes('no permitidos')")
     assert not [e for e in errores if "422" not in e], errores  # solo el rechazo esperado
+
+
+@pytest.mark.browser
+def test_decidir_que_ven_los_visitantes(servidor, pagina, proyecto):
+    from apoyo import leer_proyecto
+
+    page, errores = pagina
+    _entrar(page, servidor)
+    _esperar(page, "!document.getElementById('contenido').hidden")
+    page.click("#pestana-documentos")
+    _esperar(page, "document.getElementById('ver-documento').checked && document.getElementById('ver-imagenes').checked")
+    page.uncheck("#ver-documento")
+    page.click("#guardar-visitantes")
+    fin = time.monotonic() + 10
+    while leer_proyecto(proyecto / "config/assistant.yaml")["lectura_documento"] and time.monotonic() < fin:
+        time.sleep(0.05)
+    dominio = leer_proyecto(proyecto / "config/assistant.yaml")
+    assert dominio["lectura_documento"] is False and dominio["imagenes_documento"] is True
+    assert not errores, errores

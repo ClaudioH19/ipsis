@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ipsis.ingesta.descubrir import Tabla, aplicar_reglas
 from ipsis.ingesta.fuentes_datos import _cita, las_que_caben, texto_celda
+from ipsis.recursos.instalacion import comando_extra
 from ipsis.recursos.mensajes import t
 
 _CONTROLADORES = {"postgres": "postgresql+psycopg", "postgresql": "postgresql+psycopg", "mysql": "mysql+pymysql",
@@ -62,7 +63,7 @@ def _abrir(direccion: str):
     try:
         import sqlalchemy
     except ImportError as e:
-        raise ErrorConexion(t("data.driver_missing", name="sqlalchemy")) from e
+        raise ErrorConexion(t("data.driver_missing", name="sqlalchemy", command=comando_extra("databases"))) from e
     try:
         url = sqlalchemy.engine.make_url(direccion)
     except sqlalchemy.exc.ArgumentError as e:
@@ -71,7 +72,7 @@ def _abrir(direccion: str):
     try:
         return sqlalchemy.create_engine(url, poolclass=sqlalchemy.pool.NullPool), url
     except (ImportError, sqlalchemy.exc.NoSuchModuleError) as e:
-        raise ErrorConexion(t("data.driver_missing", name=url.drivername)) from e
+        raise ErrorConexion(t("data.driver_missing", name=url.drivername, command=comando_extra("databases"))) from e
 
 
 def _solo_lectura(conexion):

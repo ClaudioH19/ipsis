@@ -27,6 +27,7 @@ EJEMPLOS: list[tuple[str, str]] = [
     ("menu.example_new", "ipsis init --profile medium --language es"),
     ("menu.example_load", "ipsis load ./docs"),
     ("menu.example_inventory", "ipsis load ./inventario.xlsx"),
+    ("menu.example_database", "ipsis load --database DATABASE_URL"),
     ("menu.example_index", "ipsis index"),
     ("menu.example_chat", "ipsis chat"),
     ("menu.example_demo", "ipsis serve --demo --open"),

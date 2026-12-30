@@ -99,8 +99,9 @@ def test_chat_pregunta_con_un_motor_cargado_una_vez_y_corre_sus_comandos(monkeyp
 
     def diagnosticar(pregunta, motor):
         preguntas.append((pregunta, motor))
-        return _Diagnostico(estado="ok", respuesta="Cada 90 días.",
-                            evidencias=[{"doc_id": "manual", "offset_inicio": 10, "offset_fin": 22}])
+        return _Diagnostico(estado="ok", respuesta="1 fuente.", evidencias=[], contrato={"fragmentos": [
+            {"doc_id": "manual", "doc_titulo": "Manual", "seccion": "Claves", "version": "1", "offset_inicio": 10,
+             "texto": "Cada 90 días."}]})
 
     monkeypatch.setattr(consulta, "diagnosticar_pregunta", diagnosticar)
     lineas = ["/help", "/nada", "cada cuanto vence la clave?", "y la otra?", "/diagnostics off", "/exit"]
@@ -108,7 +109,7 @@ def test_chat_pregunta_con_un_motor_cargado_una_vez_y_corre_sus_comandos(monkeyp
     assert chat.ejecutar(argparse.Namespace(diagnostico=False)) == 0
     salida = capsys.readouterr().out
     assert "/diagnostics" in salida and "Unknown command: /nada" in salida
-    assert "Cada 90 días." in salida and "manual" in salida
+    assert "Cada 90 días." in salida and "Manual" in salida
     assert len(motores) == 1 and [p for p, _ in preguntas] == ["cada cuanto vence la clave?", "y la otra?"]
 
 

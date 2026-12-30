@@ -30,7 +30,7 @@ messages:
     - Welcome. What information would you like to review?
     - Hello. I am ready to find the information you need.
     - Hi there. You can look up a name, code or topic.
-    - Hello. Select Search tips if you need guidance.
+    - Hello. If you need guidance, ask me "What can you do?".
     - Nice to meet you. What information do you need to find?
     - Hi. Open a result to see where it comes from and its context.
     - Welcome back. Enter your next query whenever you are ready.

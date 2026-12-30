@@ -13,6 +13,7 @@ from ipsis.lenguaje.lexico import bm25_consulta, bm25_doc
 from ipsis.lenguaje.texto import terminos
 
 import time
+import warnings
 from pathlib import Path
 from types import SimpleNamespace
 from dataclasses import dataclass
@@ -279,12 +280,15 @@ def indexar_qdrant(payloads: list[dict], modelo_nombre: str, coleccion: str, qdr
         ("categoria", "keyword"), ("tipo_contenido", "keyword"),
         ("seccion_path", "keyword"), ("entidades[].tipo", "keyword"),
     ]:
-        try:
-            client.create_payload_index(nombre_col, campo, tipo)
-        except Exception:
-            # algunos campos anidados usan sintaxis distinta según versión
-            # del cliente; se reintenta con la variante sin `[]`.
-            client.create_payload_index(nombre_col, campo.replace("[]", ""), tipo)
+        with warnings.catch_warnings():
+            # En modo local no tienen efecto y el cliente lo avisa con una ruta interna: no es algo que corregir.
+            warnings.filterwarnings("ignore", message="Payload indexes have no effect")
+            try:
+                client.create_payload_index(nombre_col, campo, tipo)
+            except Exception:
+                # algunos campos anidados usan sintaxis distinta según versión
+                # del cliente; se reintenta con la variante sin `[]`.
+                client.create_payload_index(nombre_col, campo.replace("[]", ""), tipo)
 
     textos = [p["texto_embebido"] if usar_texto_embebido else p["texto"] for p in payloads]
     informar("vectores", total=len(textos))

@@ -155,6 +155,12 @@
           </table>
           <button type="button" id="doc-reindexar">{{reindex}}</button>
           <p id="doc-tarea" class="nota" aria-live="polite"></p>
+          <h3>{{visitors_title}}</h3>
+          <p class="nota">{{visitors_note}}</p>
+          <label><input id="ver-documento" type="checkbox"> {{visitors_reading}}</label>
+          <label><input id="ver-imagenes" type="checkbox"> {{visitors_images}}</label>
+          <button type="button" id="guardar-visitantes">{{save}}</button>
+          <p id="visitantes-aviso" class="nota" aria-live="polite"></p>
         </section>
       </div>
 
@@ -191,6 +197,7 @@
   data-duplicado="{{duplicate}}"
   data-rechazado="{{rejected}}"
   data-reindexar-aviso="{{reindex_hint}}"
+  data-imagenes-pendientes="{{images_pending}}"
   data-si="{{yes}}"
   data-no="{{no}}"
 ></div>

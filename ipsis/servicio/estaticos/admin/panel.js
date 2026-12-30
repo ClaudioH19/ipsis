@@ -177,7 +177,21 @@
       cuerpo.appendChild(tr);
     });
   }
-  function cargarDocumentos() { return api("GET", "/documents").then(pintarDocumentos, fallo); }
+  function cargarDocumentos() {
+    return Promise.all([api("GET", "/documents").then(pintarDocumentos, fallo),
+                        api("GET", "/visitors").then(pintarVisitantes, fallo)]);
+  }
+
+  // Qué ve quien usa el widget además de los pasajes. Las imágenes se guardan al indexar.
+  function pintarVisitantes(v) {
+    $("ver-documento").checked = v.document_reading;
+    $("ver-imagenes").checked = v.document_images;
+    $("visitantes-aviso").textContent = v.images_pending ? textos.imagenesPendientes : "";
+  }
+  $("guardar-visitantes").addEventListener("click", function () {
+    api("PUT", "/visitors", { document_reading: $("ver-documento").checked, document_images: $("ver-imagenes").checked })
+      .then(function (v) { pintarVisitantes(v); return guardado(); }, fallo);
+  });
   $("pestana-documentos").addEventListener("click", cargarDocumentos);
   function subirArchivo(archivo) {
     return fetch("/admin/documents?name=" + encodeURIComponent(archivo.name), {

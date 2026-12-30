@@ -73,7 +73,7 @@ def test_cli_muestra_etapas_regla_candidatos_y_evidencia(monkeypatch, capsys):
     monkeypatch.setattr("httpx.post", lambda *a, **k: pytest.fail("--diagnostics no usa el servicio"))
     assert main(["ask", "--diagnostics", "¿Cada cuánto se cambia el filtro?"]) == 0
     salida = capsys.readouterr().out
-    assert "[RELACIONADO" in salida and "Regla: recuperado (motivo: recuperado)" in salida
+    assert "[FUENTES]" in salida and "Regla: recuperado (motivo: recuperado)" in salida
     for linea in ("  retrieval            12", "  reranking            40", "  total                55"):
         assert linea in salida
     assert "Erratas corregidas con el corpus: sedimentso → sedimentos" in salida

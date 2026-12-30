@@ -32,7 +32,8 @@ FOLIO = (
     "╰──────────────────╯",
 )
 HISTORIAL = Path.home() / ".ipsis_history"
-PROPIOS = ("help", "diagnostics", "reload", "exit", "quit")
+PROPIOS = ("open", "more", "context", "help", "diagnostics", "reload", "exit", "quit")
+VALORES_PROPIOS = {"diagnostics": ("on", "off"), "context": ("next", "previous")}
 
 
 def terminal_real() -> bool:
@@ -104,34 +105,6 @@ def imprimir_banner() -> None:
     consola.print()
 
 
-def imprimir_respuesta(estado: str, respuesta: str, evidencias: list[dict]) -> None:
-    from ipsis.cli.comandos.consulta import etiqueta_estado
-
-    if not sys.stdout.isatty():
-        print(etiqueta_estado(estado))
-        print(respuesta)
-        for e in evidencias:
-            print(t("ask.evidence", doc_id=e["doc_id"], start=e["offset_inicio"], end=e["offset_fin"]))
-        return
-    from rich.console import Console
-    from rich.padding import Padding
-    from rich.text import Text
-
-    consola = Console(highlight=False)
-    consola.print()
-    titulo = Text("Folio", style="bold cyan")
-    titulo.append(f"  {etiqueta_estado(estado)}", style="green" if estado == "ok" else "yellow")
-    consola.print(titulo)
-    # Text evita interpretar markup del documento y conserva la respuesta literal.
-    consola.print(Padding(Text(respuesta), (1, 2)))
-    if evidencias:
-        consola.print(Text(t("terminal.sources", n=len(evidencias)), style="dim"))
-        for e in evidencias:
-            consola.print(Text("  " + t("ask.evidence", doc_id=e["doc_id"],
-                                       start=e["offset_inicio"], end=e["offset_fin"]), style="dim"))
-    consola.print()
-
-
 # --- autocompletado desde el parser ---------------------------------------------------------
 def _subcomandos(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
     for accion in parser._actions:  # noqa: SLF001 -- argparse no publica sus subparsers
@@ -169,6 +142,9 @@ def candidatos(texto: str, parser: argparse.ArgumentParser) -> list[tuple[str, s
         nombres = {**{p: t(f"terminal.own_{p}") for p in PROPIOS}, **{n: ayudas.get(n, "") for n in ayudas}}
         nombres.pop("chat", None)
         return [("/" + n, d, -len(actual) - 1) for n, d in nombres.items() if n.startswith(actual)]
+    if previas[0] in PROPIOS and previas[0] != "help":
+        valores = VALORES_PROPIOS.get(previas[0], ()) if len(previas) == 1 else ()
+        return [(v, t(f"terminal.value_{v}"), -len(actual)) for v in valores if v.startswith(actual)]
     nivel = parser
     for palabra in previas:
         hijos = _subcomandos(nivel)

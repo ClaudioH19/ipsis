@@ -94,30 +94,6 @@ def test_folio_conserva_la_forma_y_adapta_el_banner_a_una_terminal_angosta(tmp_p
     assert any("/init" in linea for linea in estrecho)
 
 
-def test_la_respuesta_no_interpreta_markup_del_documento(capsys):
-    from ipsis.cli.terminal import imprimir_respuesta
-    texto = "[bold]Conserva esta cita literalmente[/bold]"
-    imprimir_respuesta("ok", texto, [{"doc_id": "manual", "offset_inicio": 0, "offset_fin": 10}])
-    salida = capsys.readouterr().out
-    assert texto in salida and "Evidence: manual offsets 0-10" in salida
-
-
-def test_la_respuesta_con_formato_conserva_las_citas_literales(monkeypatch):
-    import io
-    import sys
-    import rich.console
-    from ipsis.cli.terminal import imprimir_respuesta
-
-    salida = io.StringIO()
-    consola = rich.console.Console(file=salida, width=100, color_system=None)
-    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
-    monkeypatch.setattr(rich.console, "Console", lambda **_: consola)
-    texto = "[bold]Una cita literal[/bold] y https://ejemplo.cl"
-    imprimir_respuesta("ok", texto, [{"doc_id": "manual", "offset_inicio": 0, "offset_fin": 10}])
-    assert texto in salida.getvalue()
-    assert "Folio" in salida.getvalue() and "Sources" in salida.getvalue()
-
-
 def test_la_instalacion_de_extras_distingue_clon_y_proyecto(tmp_path, monkeypatch):
     from ipsis.recursos.instalacion import comando_extra
     monkeypatch.chdir(tmp_path)

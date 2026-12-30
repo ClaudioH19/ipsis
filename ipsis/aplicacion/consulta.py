@@ -182,6 +182,9 @@ def construir_motor(
     return motor
 
 
+SESION_LOCAL = "rag-diagnostico"  # la de las preguntas hechas en este proceso: ipsis chat e ipsis ask --diagnostics
+
+
 def motor_vacio() -> QueryEngine:
     """Motor sin componentes: contesta «no listo» mientras el real se recarga o aún no existe."""
     from ipsis.consulta.v2 import MotorV2
@@ -213,6 +216,7 @@ class DiagnosticoConsulta:
     candidatos: list[dict[str, Any]] = field(default_factory=list)
     ortografia: dict[str, str] = field(default_factory=dict)
     sinonimos: dict[str, list[str]] = field(default_factory=dict)  # palabra → las de los documentos que también se buscaron
+    contrato: dict[str, Any] = field(default_factory=dict)  # lo que publicaría POST /ask, con los nombres internos
 
     @property
     def total_ms(self) -> int:
@@ -228,7 +232,7 @@ def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None) -> Di
     try:
         if propio:
             motor.calentar()  # que las latencias sean las de operación, sin la carga de modelos
-        resultado = motor.consultar(pregunta, "rag-diagnostico")
+        resultado = motor.consultar(pregunta, SESION_LOCAL)
         d = resultado.diagnostico or {}
     finally:
         if propio:
@@ -248,6 +252,7 @@ def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None) -> Di
         candidatos=_ranking_diagnostico(d),
         ortografia=dict(d.get("ortografia") or {}),
         sinonimos=dict(d.get("sinonimos") or {}),
+        contrato=dict(resultado.contrato_http or contrato),
     )
 
 

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Generado por `ipsis desplegar preparar`. Imagen del perfil {{perfil}} con sus
+# Generado por `ipsis deploy prepare`. Imagen del perfil {{perfil}} con sus
 # modelos; en ejecución no usa la red. El proyecto (config/, documents/
 # y .ipsis/) se monta desde esta carpeta (ver docker-compose.yml).
 
@@ -7,7 +7,7 @@ FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /bin/uv
 
 ARG PERFIL={{perfil}}
-# Paquete a instalar si paquete/ no trae un wheel (ipsis desplegar preparar --wheel).
+# Paquete a instalar si paquete/ no trae un wheel (ipsis deploy prepare --wheel).
 ARG PAQUETE="{{paquete}}"
 ARG APP_UID=10001
 ARG APP_GID=10001

@@ -53,7 +53,13 @@ ipsis load --database SHOP_URL
 ipsis index
 ```
 
-It needs the `databases` extra (see [Installation](installation.md)). The address starts with `postgresql://`, `mysql://`
+It needs the `databases` extra. If you installed ipsis with `uv tool`:
+
+```bash
+uv tool install --force --python 3.12 "ipsis[databases] @ git+https://github.com/ClaudioH19/ipsis.git"
+```
+
+The address starts with `postgresql://`, `mysql://`
 or `mariadb://`. `mssql://` (SQL Server) is wired but has not been tested. Special characters of the password go
 percent-encoded (`@` is `%40`).
 

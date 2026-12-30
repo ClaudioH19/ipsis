@@ -126,7 +126,7 @@ ipsis init --profile medium --language en \
   --assistant-name "Support assistant" --domain-description "the product manuals"
 ipsis models download          # the profile's models to the global cache (once per machine)
 ipsis models verify            # loads each model and runs a minimal inference
-ipsis load /path/to/documents  # PDF with text, DOCX, Markdown or TXT
+ipsis load /path/to/documents  # PDF with text, Word, Markdown, TXT, Excel, CSV, JSON or SQLite
 ipsis index
 ipsis doctor                   # can it run? If not, which command to run
 ipsis serve                    # opens the widget and enables /admin/panel with a temporary token if needed
@@ -138,6 +138,9 @@ In another terminal:
 ipsis ask "How often should the filter be changed?"
 ```
 
+- **Privacy:** a new project lets any visitor of the widget read the full text of the documents and see their images, signatures
+  and photos of people included. To turn it off: `ipsis configure document_reading=false document_images=false`, or in
+  `/admin/panel`, Documents tab.
 - **Profile:** `light` or `medium` (see the requirements table).
   Change it later with `ipsis profile set <profile>`. `light` and `medium`
   share the index.
