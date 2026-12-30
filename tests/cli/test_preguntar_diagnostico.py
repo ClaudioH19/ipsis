@@ -13,7 +13,7 @@ DIAGNOSTICO = {
     "sinonimos": {"filtro": ["cartucho", "malla"]},
     "candidatos": [
         {"chunk_id": "manual__c0000", "inicio": "El filtro se cambia cada 6 meses.",
-         "signals": {"dense_rank": 2, "sparse_rank": 1, "fusion_rank": 1}},
+         "signals": {"fusion_rank": 1}},
         {"chunk_id": "manual__c0001", "inicio": "La garantía dura dos años.",
          "signals": {"fusion_rank": 2}},
     ],
@@ -57,12 +57,12 @@ def test_el_caso_de_uso_lee_el_diagnostico_del_motor():
     assert motor.llamadas == [("consultar", "¿Cada cuánto se cambia el filtro?")]  # un motor ajeno no se cierra
 
 
-def test_los_candidatos_traen_su_lugar_en_cada_ranking():
+def test_los_candidatos_traen_su_lugar_en_cada_etapa():
     from ipsis.aplicacion.consulta import diagnosticar_pregunta
 
     d = diagnosticar_pregunta("x", motor=MotorFalso())
     primero, segundo = d.candidatos
-    assert (primero["denso"], primero["bm25"], primero["fusion"]) == (2, 1, 1)
+    assert (primero["denso"], primero["fusion"]) == (None, 1)
     assert (primero["rerank"], primero["rerank_score"], primero["qa"]) == (2, 3.25, 0.93)
     assert (segundo["rerank"], segundo["rerank_score"], segundo["qa"]) == (1, 1.5, None)
 
@@ -79,7 +79,8 @@ def test_cli_muestra_etapas_regla_candidatos_y_evidencia(monkeypatch, capsys):
     assert "Erratas corregidas con el corpus: sedimentso → sedimentos" in salida
     assert "También se buscó: filtro → cartucho, malla" in salida
     assert "Evidencia: manual offsets 14-47" in salida
-    assert "manual__c0000: denso 2, bm25 1, fusión 1, reranker 2 (+3.25), QA 0.93" in salida
+    assert "manual__c0000: búsqueda 1, reranker 2 (+3.25), probabilidad del lector 0.93 ·" in salida
+    assert "manual__c0001: búsqueda 2, reranker 1 (+1.50) ·" in salida  # sin huecos por lo que no corrió
     assert "Advertencia: contexto truncado" in salida
     assert motor.llamadas[0] == "calentar" and motor.llamadas[-1] == "cerrar"  # latencias sin carga de modelos
 

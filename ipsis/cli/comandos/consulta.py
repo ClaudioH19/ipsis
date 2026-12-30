@@ -253,10 +253,16 @@ def imprimir_diagnostico(d) -> None:
     if d.candidatos:
         print(t("ask.candidates"))
         for c in d.candidatos:
-            qa = f"{c['qa']:.2f}" if c["qa"] is not None else "-"
-            rr = f"{c['rerank']} ({c['rerank_score']:+.2f})" if c["rerank"] is not None else "-"
-            print(t("ask.candidate", chunk_id=c["chunk_id"], dense=c["denso"] or "-", bm25=c["bm25"] or "-",
-                    fusion=c["fusion"] or "-", rerank=rr, qa=qa, start=c["inicio"][:70]))
+            lugares = []  # solo las etapas que corrieron para este candidato
+            if c["denso"] is not None:
+                lugares.append(t("ask.place_dense", place=c["denso"]))
+            if c["fusion"] is not None:
+                lugares.append(t("ask.place_fusion", place=c["fusion"]))
+            if c["rerank"] is not None:
+                lugares.append(t("ask.place_reranker", place=f"{c['rerank']} ({c['rerank_score']:+.2f})"))
+            if c["qa"] is not None:
+                lugares.append(t("ask.place_reader", probability=f"{c['qa']:.2f}"))
+            print(t("ask.candidate", chunk_id=c["chunk_id"], places=", ".join(lugares) or "-", start=c["inicio"][:70]))
     for a in d.advertencias:
         print(t("ask.warning", warning=a))
 

@@ -208,8 +208,8 @@ class DiagnosticoConsulta:
     etapas: list[tuple[str, int]]  # en orden de ejecución, en ms (motor ya calentado)
     evidencias: list[dict[str, Any]]
     advertencias: list[str]
-    # Dónde se gana o se pierde cada fragmento: su lugar en el ranking denso, en
-    # BM25, en la fusión y en el reranker, y lo que leyó el lector (si el perfil lo carga).
+    # Dónde se gana o se pierde cada fragmento: su lugar en la búsqueda y en el
+    # reranker, y lo que leyó el lector (si el perfil lo carga).
     candidatos: list[dict[str, Any]] = field(default_factory=list)
     ortografia: dict[str, str] = field(default_factory=dict)
     sinonimos: dict[str, list[str]] = field(default_factory=dict)  # palabra → las de los documentos que también se buscaron
@@ -252,7 +252,8 @@ def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None) -> Di
 
 
 def _ranking_diagnostico(d: dict) -> list[dict]:
-    """El lugar de cada candidato en cada etapa (denso, BM25, fusión, reranker y lector)."""
+    """El lugar de cada candidato en cada etapa que corrió. En modo híbrido el índice ya entrega fusionadas las
+    listas densa y BM25, así que no hay un lugar por separado."""
     rerank = {r["chunk_id"]: (i, r["score"]) for i, r in enumerate(d.get("rerank") or [], start=1)}
     lecturas = {lec["chunk_id"]: lec for lec in d.get("lecturas") or []}
     candidatos = []
@@ -262,8 +263,7 @@ def _ranking_diagnostico(d: dict) -> list[dict]:
         lectura = lecturas.get(cid) or {}
         candidatos.append({
             "chunk_id": cid, "inicio": c.get("inicio", ""),
-            "denso": senales.get("dense_rank"), "bm25": senales.get("sparse_rank"),
-            "fusion": senales.get("fusion_rank"),
+            "denso": senales.get("dense_rank"), "fusion": senales.get("fusion_rank"),
             "rerank": rerank.get(cid, (None, None))[0], "rerank_score": rerank.get(cid, (None, None))[1],
             "qa": lectura.get("prob_respuesta"), "qa_texto": lectura.get("texto"),
         })

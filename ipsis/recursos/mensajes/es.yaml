@@ -225,8 +225,12 @@ ask:
   spelling: 'Erratas corregidas con el corpus: {values}'
   synonyms: 'También se buscó: {values}'
   evidence: 'Evidencia: {doc_id} offsets {start}-{end}'
-  candidates: 'Candidatos (lugar en denso / BM25 / fusión / reranker; probabilidad del lector QA):'
-  candidate: '  {chunk_id}: denso {dense}, bm25 {bm25}, fusión {fusion}, reranker {rerank}, QA {qa} · «{start}…»'
+  candidates: 'Candidatos (su lugar en cada etapa):'
+  candidate: '  {chunk_id}: {places} · «{start}…»'
+  place_dense: denso {place}
+  place_fusion: búsqueda {place}
+  place_reranker: reranker {place}
+  place_reader: probabilidad del lector {probability}
   warning: 'Advertencia: {warning}'
 doctor:
   help: 'Diagnóstico de solo lectura: configuración, perfil, idioma, modelos, índice, golden y CORS.'

@@ -551,8 +551,8 @@ calienta los modelos, para que las latencias sean las de operación. Muestra:
 - las erratas corregidas contra el corpus;
 - los sinónimos que también se buscaron;
 - las evidencias (documento y offsets);
-- los candidatos, con su lugar en cada ranking (denso, BM25, fusión,
-  reranker) y, si corre el lector, su probabilidad;
+- los candidatos, con su lugar en la búsqueda y en el reranker, si corre,
+  y la probabilidad del lector, si está encendido;
 - las advertencias de la ejecución (por ejemplo, un contexto truncado).
 
 En modo Qdrant local hay que detener `ipsis serve` antes, porque Qdrant

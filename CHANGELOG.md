@@ -75,7 +75,7 @@ a minor change may break compatibility and is marked as such.
   `ipsis benchmark`. The installation profiles keep the models, the latency budget, the retrieval mode and the
   per-language rerankers.
 - `ipsis ask --diagnostics` (and `/diagnostics` in `ipsis chat`) prints only what v2 produces: stages, rule, typo
-  corrections, evidence and the candidates with their place in each ranking. The benchmark report records the retrieval
+  corrections, evidence and the candidates with their place in each stage. The benchmark report records the retrieval
   mode instead of the cascade (`schema_version` 3).
 - **What the v1 engine left behind** ([ADR 0012](docs/decisions/0012-retire-the-v1-engine.md#second-pass-2026-12-24)): the
   language-pack fields and code only it read, the widget's single-answer mode (bubbles and collapsible citations), the
@@ -142,6 +142,8 @@ a minor change may break compatibility and is marked as such.
   that is broken says in which row.
 - **The Avatar tab of the panel could not save the size** with the factory placement: `message` was missing from the list, so it
   came up empty and the change was rejected.
+- **`ipsis ask --diagnostics` listed a "dense" and a "BM25" place that were always empty:** the index returns both lists already
+  merged. It now shows only the stages that ran for each candidate.
 - **The generated `DEPLOY.md` had a doubled command** (`docker compose run … docker compose run …`) that failed.
 - **`herramientas/evaluacion/general.py` always failed** because it compared with a baseline of the retired v1 engine. It now
   compares only when you give it a report with `--baseline`; `--no-baseline` and `--record-baseline` are gone.

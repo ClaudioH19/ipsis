@@ -536,8 +536,8 @@ operation. It shows:
 - each stage with its latency in ms, and the total;
 - the typos corrected against the corpus;
 - the evidence (document and offsets);
-- the candidates, with their place in each ranking (dense, BM25, fusion,
-  reranker) and, when the reader runs, its probability;
+- the candidates, with their place in the search and in the reranker, if it
+  runs, and the reader's probability, if it is on;
 - the warnings of the run (for example, a truncated context).
 
 With local Qdrant, stop `ipsis serve` first, because Qdrant locks the index
