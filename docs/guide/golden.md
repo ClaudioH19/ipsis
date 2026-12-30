@@ -1,9 +1,6 @@
 # Your golden set
 
-> The v2 router needs no golden dataset to run. Query banks remain useful for
-> checking retrieval, relevance and context; direct-answer metrics do not
-> certify ranking. (The `ipsis calibrate` command, which chose answer
-> thresholds for the retired v1 engine, no longer exists.)
+> ipsis needs no golden set to run. It is for measuring whether the search finds the right passage in your documents.
 
 The golden set is the bank of real questions you use to measure the
 assistant. It lives in the `golden/` folder of each project and
@@ -23,7 +20,7 @@ ipsis golden template                # golden/golden.csv with questions suggeste
 # fill in the CSV with Excel, LibreOffice or a text editor
 ipsis golden import golden/golden.csv
 ipsis golden validate                # does it still match the corpus?
-ipsis evaluate                       # coverage, false "ok" answers and latency of the profile
+ipsis evaluate                       # whether it finds the passage, and the latency
 ```
 
 1. **Template.** `ipsis golden template [--n N]` picks diverse sections of
@@ -80,28 +77,17 @@ ipsis evaluate --output reports/evaluation.json
 ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
 ```
 
-Every profile uses `respuesta_completa_v2`: the expected literal must appear
-in the published answer and in evidence from the golden document and range.
-A fact only present in an unused citation does not count; `related` does not
-count as a correct direct answer.
+- **`recall@k` and `mrr`:** whether the passage of the golden set is among the first *k* that the hybrid search finds, and how
+  high. They are measured **before** the reranker, so `medium` and `light` give the same.
+- **`exactitud_offsets`:** whether the citations match the source text.
+- **Latency:** mean and p95, total and per stage. `benchmark` compares it with the budget of the profile.
 
-- `directas_con_literal` and `cobertura_literal`: full-answer successes and
-  their proportion over answerable questions.
-- `riesgo_aceptadas`: false `ok` plus direct answers missing the expected fact,
-  divided by direct answers. Abstentions are outside this denominator.
-- `tramos_qa_evaluados`, `tramos_qa_sin_literal`, `exactitud_tramo_qa`: selected
-  span quality against the golden literal. Without a reader, not applicable.
-  Highlighting “two” instead of “two business days” fails this metric even
-  when the full answer contains the expected information.
-  A correct actor can also fail when the golden literal requires a longer clause;
-  this failure alone does not mean the QA fact is false. Curate `literal_answer`
-  as the minimal fact with its required units or conditions.
-- `exactitud_offsets`: citation fidelity against source text.
+The engine publishes sources and never decides on an answer, so the figures about direct answers (`directas`, false `ok`,
+literal coverage, QA span) are always zero or empty. They are kept so that older reports can be read. A 0 % there is not a
+fault, and a "pass" is not a proof of quality.
 
-`evaluate` exits 1 for false `ok` or direct answers missing the expected fact;
-an insufficient highlight alone is reported separately. Literal matching does
-not validate all semantics: review actions, conditions and added passages.
+To see the order the person sees, ask some questions of the golden set with `ipsis ask --diagnostics`. In a clone of the
+repository, `herramientas/evaluacion/ranking_pasajes.py` measures it over a whole bank
+([guide](../../herramientas/evaluacion/README.md)).
 
-New reports use schema 2 and declare the criterion. Old reports remain readable,
-but `compare` rejects mixed criteria: re-evaluate both configurations. Historical
-measurements are retained, not silently reinterpreted.
+`compare` rejects reports measured with different criteria: evaluate both again.

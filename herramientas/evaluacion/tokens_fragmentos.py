@@ -1,4 +1,4 @@
-"""F0.3: longitud en tokens de los fragmentos y posición de la evidencia (sin Qdrant).
+"""Longitud en tokens de los fragmentos y posición de la evidencia (sin Qdrant).
 
 Indexa en memoria (parseo + fragmentado, sin codificar) con cada estrategia y, con el
 tokenizador real de cada modelo, mide:

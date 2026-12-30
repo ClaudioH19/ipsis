@@ -264,6 +264,22 @@ def test_importar_asignar_y_probar_un_evento(servidor, pagina, proyecto):
 
 
 @pytest.mark.browser
+def test_el_avatar_de_fabrica_se_puede_guardar(servidor, pagina, proyecto):
+    """La ubicación de fábrica (``message``) no estaba en la lista: salía vacía y guardar el tamaño fallaba."""
+    page, errores = pagina
+    _entrar(page, servidor)
+    page.wait_for_selector("#contenido:not([hidden])")
+    page.click("#pestana-avatar")
+    assert page.input_value("#avatar-ubicacion") == "message"
+    page.fill("#avatar-tamano", "72")
+    page.click("#guardar-avatar")
+    _esperar(page, "document.getElementById('estado').textContent.includes('Guardado')")
+    avatar = leer_proyecto(proyecto / "config/personality.yaml")["avatar"]
+    assert avatar["ubicacion"] == "mensaje" and avatar["tamano"] == 72
+    assert not errores, errores
+
+
+@pytest.mark.browser
 def test_preset_y_ubicacion_del_widget(servidor, pagina, proyecto):
     page, errores = pagina
     _entrar(page, servidor)

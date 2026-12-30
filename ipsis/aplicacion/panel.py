@@ -1,9 +1,8 @@
-"""Casos de uso del panel ``/admin``: estado del proyecto, umbrales y documentos.
+"""Casos de uso del panel ``/admin``: estado del proyecto y documentos.
 
 La capa HTTP (``ipsis.servicio.admin``) solo traduce peticiones; aquí está la
-lógica, con los mismos archivos que usa la CLI: los umbrales se guardan en
-``config/engine.yaml::profile_overrides.default_thresholds`` y los documentos se
-cargan como con ``ipsis load``. Las claves públicas van en inglés.
+lógica, con los mismos archivos que usa la CLI: los documentos se cargan como
+con ``ipsis load``. Las claves públicas van en inglés.
 """
 from __future__ import annotations
 

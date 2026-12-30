@@ -92,13 +92,17 @@ They are gone too:
   label). It is always the source search. The options that only styled that
   mode stay valid in `styles.yaml` and do nothing.
 - **Tools and data:** `comparar_motores.py` (v1 against v2) and the
-  `banco_alternativas` bank. What it measured is still in
-  [its report](../methodology/mediciones/v5-alternativas/README.md), and the bank
-  is in the git history (commit `bc58a53`).
+  `banco_alternativas` bank. It is in the git history (commit `bc58a53`).
 
 Kept on purpose: the loading of older projects, the public fields of `/ask` and
-`/config`, `consulta/seguimiento.py` with the pack fields it reads, and the
-measurements other decisions cite.
+`/config`, and `consulta/seguimiento.py` with the pack fields it reads.
 
-Not decided yet: the tones and the synonym dictionaries
-([ADR 0007](0007-versioned-lexical-sources.md)). v2 uses only a small part of them.
+Not decided yet: the tones. v2 uses only a small part of them. The synonym dictionaries are searched again
+([ADR 0017](0017-synonyms-in-the-search.md)).
+
+## Third pass (2026-12-30)
+
+Its documentation went too: the notes about calibration, the answer policy, the QA reader and the informal
+paraphrases, the raw measurements (15 MB of archived code, scripts and results) and ADRs 0004 (lexical cascade) and
+0008 (proactive posture), which described only v1. Their numbers are not reused. Everything can be read in the git
+history, up to commit `4e02fb2`.

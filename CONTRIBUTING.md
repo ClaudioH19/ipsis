@@ -99,9 +99,13 @@ the first drift:
   released version.
 
 A model or format that the tests cannot name yet is added to `ALIAS_DE_MODELOS`
-or `NOMBRE_DE_FORMATO` in that file. Figures that describe the past (the removed
-`heavy` profile, the v1 engine) stay, with a line that says they are history and
-their date.
+or `NOMBRE_DE_FORMATO` in that file.
+
+Documentation describes what exists. When a technique is removed, its note, its
+measurements and its images go in the same commit: the git history keeps them.
+A decision that still matters stays in its ADR, and an idea that was measured and
+discarded, in one line of [the methodology index](docs/methodology/README.md#measured-and-discarded).
+A plan is deleted when it is finished or dropped.
 
 ## Pull requests
 

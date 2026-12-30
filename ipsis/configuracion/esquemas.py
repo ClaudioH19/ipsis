@@ -189,7 +189,7 @@ class PipelineV2Config(ConfiguracionEstricta):
 
 
 class MediaConfig(ConfiguracionEstricta):
-    """Carril multimedia (ADR 0011): encendido por defecto, con el umbral medido en M2.2.
+    """Carril multimedia (ADR 0011): encendido por defecto, con el umbral medido.
 
     ``puntaje_minimo`` es un coseno denso (absoluto); ``None`` significa «no se muestra nada»: la búsqueda corre y queda
     en el diagnóstico, pero ninguna ficha se publica. Sin carpeta ``media/`` indexada no hace nada.
@@ -281,7 +281,7 @@ def _migrar(datos: dict[str, Any], nombre: str) -> dict[str, Any]:
                 (salida.get("redaccion") or {}).pop("metodo_seleccion", None)
                 componentes = salida.get("componentes") or {}
                 if componentes.get("dense_encoder") == "sentence_transformers":
-                    componentes["dense_encoder"] = "onnx"  # sin torch desde el plan V3
+                    componentes["dense_encoder"] = "onnx"  # torch ya no se usa
                 recuperacion = salida.get("recuperacion") or {}
                 # Los prefijos del modelo los define el catálogo (ipsis/modelos/catalogo.py).
                 recuperacion.pop("prefijo_query", None)

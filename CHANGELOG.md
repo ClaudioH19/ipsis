@@ -45,8 +45,8 @@ a minor change may break compatibility and is marked as such.
 - **Several questions in one message, searched separately and shown by question** ([ADR 0014](docs/decisions/0014-several-questions-in-one-message.md)).
   "How much is the P1? And how long is the warranty?" is split (on question marks, and inside a question only before an
   interrogative word that follows "and" or a comma), each question gets its own retrieval, reranking and continuation,
-  and the widget shows one section per question: a numbered title, its count, its sources numbered from 1, its own
-  "Show more results" and its own empty state, under a fixed index that jumps to each question. `/ask` adds
+  and the widget shows one section per question, with its own sources, its own way to ask for more and its own empty
+  state, under a fixed index that jumps to each question. `/ask` adds
   `question_groups`, `question_index` on each fragment and `unsearched_questions` (questions beyond
   `v2.multi_question.max_questions`, which the widget offers as one-click searches). The interrogative and link words are
   in each language pack (`varias_preguntas`, with es, en and pt), never in the code. A single question is untouched.
@@ -83,6 +83,11 @@ a minor change may break compatibility and is marked as such.
   text do not change, indexes do not need rebuilding, and existing `styles.yaml` and `language.yaml` files keep loading:
   the options that belonged to v1 (`presentation.citations`, `show_status_label`…) are accepted and do nothing.
   `/ask` and `/config` keep their fields. Custom CSS that targeted `.rw-msg-*` or `.rw-cita*` no longer matches anything.
+- **Documentation of what no longer exists:** the notes and raw measurements of the v1 engine, of the council of rerankers and
+  of doc2query, ADRs 0004 and 0008, the finished plans, the v1 baseline of `general.py` and the images and videos of the old
+  widget. Everything can be read in the git history, up to commit `4e02fb2`; what was measured and discarded is summarized in
+  [the methodology index](docs/methodology/README.md#measured-and-discarded). `ipsis golden import` no longer warns about
+  "certifying" answers, which the engine does not give.
 
 ### Changed
 
@@ -93,7 +98,7 @@ a minor change may break compatibility and is marked as such.
   plane while it searches (on desktop the panel then widens to 720 px, with the other sheets beside the open one) and turns when you change sheets (new avatar event `source_opened`). Sources and their order do not
   change. New projects get a paper palette; an existing `config/styles.yaml` keeps its own colors.
 - The assistant-messages banks lose `opened_source`, and the included phrases are at most 70 characters.
-- **Upgrading needs no action.** A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
+- **Upgrading needs no action,** except `ipsis sync` once if you index spreadsheets (see above). A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
   is not rebuilt. The v1 components, the `rendering`, `abstention` and `acceptance_criteria` sections, the v1
   `profile_overrides`, `posture` in `assistant.yaml` and an old `config/calibration.yaml` are ignored; delete them when
   you can. `config_version` stays 8.
@@ -135,6 +140,11 @@ a minor change may break compatibility and is marked as such.
   load; now it takes 51 MB and less than a second. An array formula was published as `<openpyxl… object at 0x…>`, and it made
   `ipsis sync` rebuild the index every time. A formula whose result is empty stays empty. A CSV saved as UTF-16 is read, and one
   that is broken says in which row.
+- **The Avatar tab of the panel could not save the size** with the factory placement: `message` was missing from the list, so it
+  came up empty and the change was rejected.
+- **The generated `DEPLOY.md` had a doubled command** (`docker compose run … docker compose run …`) that failed.
+- **`herramientas/evaluacion/general.py` always failed** because it compared with a baseline of the retired v1 engine. It now
+  compares only when you give it a report with `--baseline`; `--no-baseline` and `--record-baseline` are gone.
 
 ## [1.1.0] - 2026-10-17
 
@@ -173,8 +183,6 @@ The presentation by result shape and the audio and video lane are on by default 
   assistant name "Assistant" and the domain description "the available information" (they were "Document assistant" and
   "the loaded documents"); existing projects keep the values in their `config/assistant.yaml`. Text only: retrieval and
   the placeholders of the messages are unchanged.
-- Added a [review and proposed contract for database snapshots and deterministic record
-  lookup](docs/plan/README.md#fuentes-tabulares). Database synchronization and access policies described there are future work.
 - **Structural preparation is the default** (`retrieval.preparation.mode: structural_v1`; see
   [ADR 0009](docs/decisions/0009-structural-preparation-by-default.md)). It indexes small children with title
   and section and expands to the whole unit for ranking, which raised top-1 accuracy in the passage bank and on
@@ -462,7 +470,7 @@ The presentation by result shape and the audio and video lane are on by default 
   30/32 (light) and 32/34 (medium), no out-of-domain or hard-negative
   alternatives.
 
-- **Proactive posture ([ADR 0008](docs/decisions/0008-proactive-posture-and-metadata-similarity.md)):**
+- **Proactive posture ([ADR 0008](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/decisions/0008-proactive-posture-and-metadata-similarity.md)):**
   after a false premise or a question without an answer, `no_answer` can
   carry up to `posture.max_alternatives` (3) similar literal lines from the
   documents, cited and verified, under the new tone situation
@@ -479,7 +487,7 @@ The presentation by result shape and the audio and video lane are on by default 
   and validation after the fourth round; the first held-out run (0.87/0.85)
   failed the 0.9 bar and removed core-measure families. The query,
   universal and conversation banks keep every state and rule.
-  [Measurements](docs/methodology/mediciones/v5-alternativas/README.md).
+  [Measurements](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/mediciones/v5-alternativas/README.md).
 
 - **Follow-up extraction corrections:** retain opening-topic terms outside
   the core for one follow-up and preserve their original order. Determine
@@ -491,7 +499,7 @@ The presentation by result shape and the audio and video lane are on by default 
   Preserve raw model spans and offsets in diagnostics. Add language-declared
   compatibility for end/procedure fallback without lowering cosine/margin
   or answer thresholds. Lexical behavior v5 invalidates stale calibrations.
-  [Correction measurements](docs/methodology/mediciones/v4-correcciones/README.md)
+  [Correction measurements](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/mediciones/v4-correcciones/README.md)
   retain the initial V4 defects and each development round separately.
   Recover all eight targeted turns with no lost correct answers or new
   direct errors against F1 and initial V4 in the three banks. All 1,072 tests
@@ -504,7 +512,7 @@ The presentation by result shape and the audio and video lane are on by default 
   five newly direct positive answers have incomplete or incorrect selected
   spans, including two wrong roles in `medium`. Secondary banks also expose
   mistaken intent labels. Preserve these limits, raw results and rejected
-  measurements in the [V4 report](docs/methodology/v4-results.md).
+  measurements in the [V4 report](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/v4-results.md).
 
 - **Intent similarity fallback:** ten independent examples per intention in
   es/en/pt, encoded once at startup. Reuse the query vector for unknown
@@ -638,7 +646,7 @@ The presentation by result shape and the audio and video lane are on by default 
   Medium 68 → 72 correct on the query bank and 10 → 16 on the informal bank;
   with clarification and the modifier rule, one extra accepted error and
   +0.8 s at p50 on a 2-thread CPU; see
-  [informal paraphrases](docs/methodology/informal-paraphrases.md).
+  [informal paraphrases](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/informal-paraphrases.md).
 - **Faster medium:** the reranker scores only the first 5 fused candidates
   (`cascade.rerank_candidates`; all of them before). Same answers on 678
   questions (308 correct, 11 errors), p50 5.3 s → 2.5 s and p95 7.3 s → 4.2 s
@@ -652,7 +660,7 @@ The presentation by result shape and the audio and video lane are on by default 
 - **Guarantee bank** (`tests/datos/banco_garantias`, 134 questions × es/en/pt
   over six new documents) to narrow the risk bound of direct answers: medium
   96.6 % correct on 319 direct answers across banks, guaranteed ≥ 94.4 % at
-  95 %; see [informal paraphrases](docs/methodology/informal-paraphrases.md).
+  95 %; see [informal paraphrases](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/informal-paraphrases.md).
 - **Validation bank and fourth round** (`tests/datos/banco_validacion`, 99
   questions × es/en/pt over six more documents, written before the fixes):
   semantic reading skips the introduction of a document with sections;
@@ -664,7 +672,7 @@ The presentation by result shape and the audio and video lane are on by default 
   the validation bank: errors 9 → 4 with the same 146 correct, 97.3 %
   precision, guaranteed ≥ 94.0 % (was ≥ 90.1 %); design banks 308 → 322
   correct, 11 → 7 errors, informal bank 16 → 21 of 60. See
-  [informal paraphrases](docs/methodology/informal-paraphrases.md).
+  [informal paraphrases](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/informal-paraphrases.md).
 - **Personal pronouns in the packs:** Portuguese had no first- or
   second-person pronoun among its stopwords ("eu", "minha", "você", "numa");
   they are added, with "te", "usted", "conmigo"… in Spanish and "myself",
@@ -751,7 +759,7 @@ The presentation by result shape and the audio and video lane are on by default 
   "a cada quanto…?") requires a period in the answer (`exige_pista`), and a
   `costo` intention ("¿cuánto cuesta…?") requires an amount (`entidades_pista:
   [monto]` or a currency word). See
-  [informal paraphrases](docs/methodology/informal-paraphrases.md).
+  [informal paraphrases](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/methodology/informal-paraphrases.md).
 
 ### Removed
 
@@ -1003,7 +1011,7 @@ names they had in this version.
 - **Stage cascade** and the `cascada_v1` policy with explainable signals
   (`s_ret`, `s_oov`, focus, `s_foco`, `s_cov`, `s_rr`, `s_qa`), an early exit
   without models and agreement in heavy. See
-  [ADR 0004](docs/decisions/0004-lexical-cascade-and-removal-of-regex-guards.md).
+  [ADR 0004](https://github.com/ClaudioH19/ipsis/blob/4e02fb2/docs/decisions/0004-lexical-cascade-and-removal-of-regex-guards.md).
 - **Own lexical layer:** a single `terminos()` with Snowball stemming, BM25
   with hashed ids and IDF in Qdrant, readable corpus statistics and TF-IDF.
 - **Multilingual:** `es`, `en` and `pt` language packs (stemmer, entities

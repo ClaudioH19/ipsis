@@ -89,7 +89,7 @@ Para usar comandos no contêiner com Qdrant local:
 
 ```bash
 docker compose stop asistente
-docker compose run --rm --no-deps asistente docker compose run --rm --no-deps asistente ipsis doctor
+docker compose run --rm --no-deps asistente ipsis doctor
 docker compose --profile https up -d
 ```
 
@@ -100,13 +100,12 @@ ou `config/styles.yaml`.
 
 ## Atualização
 
-Medium usa e5-small + mMiniLM + mDeBERTa. Escolha
+`ipsis models list` mostra os modelos de cada perfil. Escolha
 alternativas em `config/engine.yaml::profile_overrides.models` (`dense`,
 `reranker`, `reader`), mantendo `retrieval.model: null`. A imagem lê esses
 ajustes ao baixar modelos. Após alterações, indexe e reconstrua com
-`docker compose build --no-cache asistente`. No repositório fonte,
-`python herramientas/evaluacion/general.py --download` executa a regressão
-documental; o golden real do projeto continua necessário para avaliar respostas.
+`docker compose build --no-cache asistente` e verifique com perguntas reais do
+projeto que as fontes continuam sendo as esperadas.
 
 - **Documentos ou configuração:** no seu computador, execute `ipsis load`,
   `ipsis index` e `ipsis deploy prepare` de novo; copie a pasta e execute

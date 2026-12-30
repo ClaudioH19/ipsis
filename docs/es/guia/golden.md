@@ -1,10 +1,6 @@
 # Tu golden set
 
-> El enrutador v2 no necesita un golden dataset para funcionar. Los bancos de
-> consultas siguen siendo útiles para evaluar recuperación, relevancia y
-> contexto; las métricas de respuestas directas no certifican su ranking. (El
-> comando `ipsis calibrate`, que elegía umbrales de respuesta para el motor v1
-> retirado, ya no existe.)
+> ipsis no necesita un golden set para funcionar. Sirve para medir si la búsqueda encuentra el pasaje correcto en tus documentos.
 
 El golden set es el banco de preguntas reales del cliente con el que se mide
 el asistente. Vive en la carpeta `golden/` de cada proyecto y nunca
@@ -12,7 +8,7 @@ se mezcla con el banco sintético de las pruebas (`tests/datos/banco/`).
 
 El banco versionado queda en `golden/bank/` (`manifest.json` más los casos
 en JSONL). Se arma a partir de un CSV simple que completa una persona. Con 30 a 60 preguntas revisadas
-por una persona conocedora del corpus sirve para ajustar y comparar perfiles
+por una persona conocedora del corpus sirve para ajustar y comparar perfiles.
 Debe cubrir las seis categorías internas (exacta, paráfrasis, sin respuesta,
 premisa falsa, ambigua, conversacional) y separar casos `dev` y `test`.
 
@@ -23,7 +19,7 @@ ipsis golden template            # golden/golden.csv con preguntas sugeridas des
 # completa el CSV en Excel, LibreOffice o un editor
 ipsis golden import golden/golden.csv
 ipsis golden validate              # ¿sigue coincidiendo con el corpus?
-ipsis evaluate                     # cobertura, falsos «ok» y latencia del perfil
+ipsis evaluate                     # si encuentra el pasaje, y la latencia
 ```
 
 1. **Plantilla.** `ipsis golden template [--n N]` elige secciones diversas de
@@ -77,29 +73,17 @@ ipsis evaluate --output reports/evaluation.json
 ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
 ```
 
-Todos los perfiles usan el criterio `respuesta_completa_v2`: el literal esperado
-debe estar en la respuesta publicada y en evidencia del documento y rango del
-golden. Tener el dato solo dentro de una cita que no se usa en la respuesta no
-cuenta como acierto. `related` tampoco cuenta como respuesta directa correcta.
+- **`recall@k` y `mrr`:** si el pasaje del golden está entre los primeros *k* que encuentra la búsqueda híbrida, y qué tan
+  arriba. Se miden **antes** del reranker, así que `medium` y `light` dan lo mismo.
+- **`exactitud_offsets`:** si las citas coinciden con el texto fuente.
+- **Latencia:** media y p95, total y por etapa. `benchmark` la compara con el presupuesto del perfil.
 
-- `directas_con_literal` y `cobertura_literal`: aciertos de respuesta completa
-  y su proporción sobre las preguntas respondibles.
-- `riesgo_aceptadas`: falsos `ok` más directas sin el dato esperado, dividido por
-  las respuestas directas. Una abstención no entra en ese denominador.
-- `tramos_qa_evaluados`, `tramos_qa_sin_literal` y `exactitud_tramo_qa`: calidad
-  del tramo seleccionado respecto al literal del golden. Sin lector, no aplica.
-  Resaltar «dos» cuando se esperan «dos días hábiles» falla aquí, aunque la
-  respuesta completa pueda contener la información correcta.
-  Si el golden exige una cláusula larga, un actor correctamente seleccionado
-  también puede fallar esta comparación; el fallo no significa por sí solo
-  que el dato QA sea falso. Cura `literal_answer` con el dato mínimo y sus unidades
-  o condiciones necesarias.
-- `exactitud_offsets`: fidelidad de las citas contra el texto fuente.
+El motor publica fuentes y nunca decide una respuesta, así que las cifras sobre respuestas directas (`directas`, falsos `ok`,
+cobertura literal, tramo QA) salen siempre en cero o vacías. Se conservan para poder leer informes antiguos. Un 0 % ahí no es
+una falla, y un «pasa» no prueba la calidad.
 
-`evaluate` devuelve 1 si hay falsos `ok` o directas sin el dato esperado; un
-resaltado insuficiente, por sí solo, se reporta aparte. Un literal en la respuesta
-no verifica toda su semántica: revisa acciones, condiciones y pasajes añadidos.
+Para ver el orden que ve la persona, haz algunas preguntas del golden con `ipsis ask --diagnostics`. En un clon del
+repositorio, `herramientas/evaluacion/ranking_pasajes.py` lo mide sobre un banco completo
+([guía](../../../herramientas/evaluacion/README.md)).
 
-Los nuevos reportes llevan versión 2 y declaran el criterio. Los anteriores
-se pueden leer, pero `compare` rechaza mezclar criterios: vuelve a evaluar
-ambas configuraciones. No se modifican los reportes históricos.
+`compare` rechaza informes medidos con criterios distintos: vuelve a evaluar ambos.

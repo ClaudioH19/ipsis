@@ -587,7 +587,6 @@ bankfile:
   small: 'the golden set has {n} rows: good as a quick check; to compare profiles you want at least {minimum}'
   few_unanswerable: 'only {n} of {total} rows are no_answer or false_premise (less than {minimum:.0%}): the risk of false ok answers cannot be measured well'
   no_traps: 'there are no ''same_topic_trap'' rows: add unanswerable questions about the same topics as the answerable ones (e.g. «What does the warranty cover?» next to «When does it expire?»)'
-  not_certifiable: 'good for practical tuning, not for certifying: with 0 errors you need at least {needed} accepted answers in test to claim α=0.05 at 95% (there are ~{n} answerable rows in test)'
   invalid_type: '{origin}: invalid type {type!r}; use {valid}'
   needs_answer: '{origin}: an answerable row needs literal_answer copied from the document'
   only_answerable: '{origin}: only answerable rows carry literal_answer'
@@ -847,6 +846,7 @@ panel:
   eyes: Eyes
   save_colors: Save colors
   placement: Placement
+  beside_message: Beside the assistant's phrase
   header: Header
   top_corner: Top corner
   bottom_corner: Bottom corner

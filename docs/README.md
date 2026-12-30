@@ -6,6 +6,7 @@
 | [guide/](guide/) | How to install, use, configure, evaluate, customize and deploy the assistant |
 | [methodology/](methodology/README.md) | One note per technique: what it does, how, limits and tests |
 | [decisions/](decisions/) | Numbered architecture decision records (ADR) |
+| [plan/](plan/README.md) (es) | What is still open, and nothing else |
 | [es/](es/README.md) | The guides in Spanish |
 
 ## Architecture
@@ -22,6 +23,10 @@ each decision is audited, with diagrams.
 | `tests/` | Tests mirroring `ipsis/`, plus `datos/` (synthetic corpora and banks) and `integracion/` |
 | `examples/` | Web integrations: HTML, Astro, Svelte, React, Angular, Python and WordPress |
 | `herramientas/avatar/` | Reproducible build of the avatar engine and Folio (development only) |
+| `herramientas/evaluacion/` | Measuring the search and the profiles ([guide](../herramientas/evaluacion/README.md)) |
+| `herramientas/sinonimos/` | Rebuilds the dictionary data without network ([guide](../herramientas/sinonimos/README.md)) |
+| `herramientas/ci/` | The container check of GitHub Actions |
+| `laboratorio_reranker/` | An experiment to train a small reranker; the package does not use it |
 | `docs/` | This documentation |
 | `.github/` | Issue forms and the pull request template |
 

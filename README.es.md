@@ -30,7 +30,7 @@ de certeza a partir del ranking.
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-es.png">
-  <img alt="Widget v2: resultados numerados, tarjetas, secciones y contexto literal desplegado" src="docs/assets/widget-sources-es.png" width="75%">
+  <img alt="El widget con una fuente abierta, su contexto literal y las demás fuentes detrás" src="docs/assets/widget-sources-es.png" width="75%">
 </picture>
 <p><sub>Widget real con fuentes de ejemplo de la vista previa autónoma, tema ocean.</sub></p>
 </div>
@@ -40,9 +40,11 @@ de certeza a partir del ranking.
 - **Búsqueda documental:** recuperación híbrida, variantes léxicas y ranking;
   `medium` añade un reranker semántico. Los scores no son probabilidades.
 - **Varias preguntas en un mensaje:** cada pregunta se busca por separado y se muestra
-  en su propia sección, con sus fuentes y su propio «Mostrar más resultados».
+  en su propia sección, con sus propias fuentes.
 - **Lectura verificable:** texto y posiciones literales, contexto desplegable,
   párrafos y encabezados del documento, tablas con columnas y desplazamiento horizontal.
+- **Alrededor de la fuente:** las fotos y esquemas de la sección junto a su pasaje, y leer o
+  buscar en el resto del documento. Ambas se pueden apagar.
 - **Documentos e inventarios:** PDF con texto, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
   CSV, TSV, JSON y SQLite, o una base PostgreSQL o MySQL conectada. Encuentra solo las tablas, sus columnas y
   sus relaciones; no cuenta, no suma ni recalcula fórmulas.
@@ -86,9 +88,9 @@ ipsis serve --demo --open
 ```
 
 La página de prueba queda en `http://127.0.0.1:8000/widget/demo.html`.
-Escribe una pregunta, revisa las fuentes y abre su contexto. **Mostrar más
-resultados** añade otras opciones de la misma consulta. Una consulta nueva
-reemplaza la lista; no hereda automáticamente el tema de la pregunta anterior.
+Escribe una pregunta, revisa las fuentes y abre su contexto. **Ninguna es
+la mía** añade otras opciones de la misma consulta. Una consulta nueva
+las reemplaza; no hereda automáticamente el tema de la pregunta anterior.
 
 Cuando cambien los archivos de `documents/` (nuevos, renombrados o borrados), ejecuta `ipsis sync`:
 actualiza el catálogo y reconstruye el índice (ver [mantener el índice al día](docs/es/guia/uso.md#mantener-el-índice-al-día)).
@@ -158,17 +160,14 @@ se leen en el contexto; el texto original sigue disponible.
 
 ## 🎬 Demostración
 
-Grabaciones del widget en un viewport de tamaño teléfono (390×844) sobre
-reglamentos universitarios públicos. Toca una imagen para ver su video.
+El widget con el motor y los modelos reales, sobre un reglamento de prácticas inventado. Toca una imagen para ver su video.
 
 <div align="center">
-<a href="docs/assets/demo/demo-mobile.mp4"><img alt="Demostración móvil: preguntas formales e informales con fuentes" src="docs/assets/demo/demo-mobile.png" width="30%"></a>
-<a href="docs/assets/demo/themes.mp4"><img alt="Los nueve temas incluidos en modo claro y oscuro" src="docs/assets/demo/themes.png" width="30%"></a>
-<p><sub>Izquierda: una pregunta formal y dos informales. Derecha: los nueve temas, claro y oscuro.</sub></p>
+<a href="docs/assets/demo/desktop.mp4"><img alt="Demostración en escritorio: una pregunta, tres casos, leer alrededor de la fuente y buscar en el documento" src="docs/assets/demo/desktop.png" width="70%"></a>
+<a href="docs/assets/demo/mobile.mp4"><img alt="Demostración móvil: la misma pregunta, con una hoja abierta y las demás detrás" src="docs/assets/demo/mobile.png" width="21%"></a>
 </div>
 
-Se grabaron con un navegador de escritorio que emula un viewport móvil, no en un
-teléfono físico, como una secuencia de capturas: los tiempos no son representativos.
+Se grabaron con un navegador de escritorio, no en un teléfono físico: los tiempos no son representativos.
 
 ## 🌐 Widget y personalización
 
@@ -188,7 +187,7 @@ También puedes incrustarlo en un contenedor con `<ipsis-chat mode="embedded"
 api="..."></ipsis-chat>`. Hay ejemplos para
 [HTML, Astro, Svelte, React, Angular, Python y WordPress](examples/README.md).
 
-Puedes elegir tarjetas, separadores o márgenes editoriales, cambiar colores
+Puedes elegir hojas de papel, separadores o márgenes editoriales, cambiar colores
 claros y oscuros, tipografías de texto y títulos, radios, espacios y la bienvenida.
 El panel ofrece estas opciones en **Widget → Estilo completo**.
 
@@ -207,7 +206,7 @@ conserva los textos personalizados y el CSS extra.
 
 <table>
 <tr>
-<td width="50%"><img alt="Widget móvil con tarjetas y contexto de las fuentes" src="docs/assets/widget-mobile-es.png"></td>
+<td width="50%"><img alt="Widget móvil con una fuente abierta y su contexto" src="docs/assets/widget-mobile-es.png"></td>
 <td width="50%"><img alt="Preguntas frecuentes del asistente: catálogo por tema" src="docs/assets/widget-faq-es.png"></td>
 </tr>
 <tr><td align="center">Lectura en móvil</td><td align="center">Preguntas frecuentes por tema</td></tr>
@@ -216,8 +215,11 @@ conserva los textos personalizados y el CSS extra.
 Las seis preguntas sugeridas rellenan el campo sin enviarlo. **Preguntas
 frecuentes** permite explorar el catálogo por tema: uso, fuentes, inventarios,
 alcance, privacidad, apariencia, documentos, servicio y mantenimiento.
-El menú **Ayuda**, que se abre con el icono «?» del encabezado, reúne los mensajes de orientación. Puedes expandirlos cuando
-necesites leerlos completos; una búsqueda nueva los vuelve a compactar.
+El menú **Ayuda**, que se abre con el icono «?» del encabezado, reúne los mensajes de orientación.
+
+Los diez temas, con las mismas fuentes de ejemplo:
+
+<div align="center"><img alt="Los diez temas incluidos: classic, minimal, editorial, contrast, search, search_compact, ocean, forest, midnight y glass" src="docs/assets/themes.png" width="90%"></div>
 
 | Ruta | Uso |
 |---|---|

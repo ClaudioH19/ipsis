@@ -120,7 +120,7 @@ def _variables_anteriores(texto: str) -> str:
 
 
 def _migrar_textos(raiz: Path, cambios: list[str]) -> None:
-    """``config/textos.yaml`` pasa al paquete de idioma (P3.5).
+    """``config/textos.yaml`` pasa al paquete de idioma.
 
     Solo lo que el proyecto había cambiado se conserva, en
     ``config/language.yaml``.
@@ -267,7 +267,7 @@ def _migrar_v3(raiz: Path) -> list[str]:
         _escribir_yaml(motor, datos_motor, _encabezado(motor))
         cambios.append(t("core.engine_v3", path=rutas.MOTOR))
 
-    # Las palabras de idioma viven en el paquete de idioma desde P3.1.
+    # Las palabras de idioma viven en el paquete de idioma.
     carpeta_dominios = raiz / rutas.CONFIGURACION / "dominios"
     if (carpeta_dominios / "idiomas").is_dir():
         shutil.rmtree(carpeta_dominios / "idiomas")

@@ -170,9 +170,7 @@ def cli(argv=None):
     p.add_argument("--qualities", default="bueno,medio,malo", help="bueno,medio,malo; none para medir solo --extra-bank")
     p.add_argument("--extra-bank", type=Path, action="append", default=[])
     p.add_argument("--output", type=Path, default=RAIZ / ".cache/regresion-general")
-    p.add_argument("--baseline", type=Path, default=BANCO / "linea_base.json")
-    p.add_argument("--no-baseline", action="store_true", help="Medición exploratoria; no exige la referencia")
-    p.add_argument("--record-baseline", action="store_true", help="Guardar una referencia nueva, tras revisar resultados")
+    p.add_argument("--baseline", type=Path, help="Reporte anterior (general.json) con el que comparar")
     p.add_argument("--strict", action="store_true", help="Exigir cero errores aceptados y presupuesto absoluto")
     p.add_argument("--download", action="store_true", help="Descargar los modelos requeridos antes de medir")
     args = p.parse_args(argv)
@@ -185,27 +183,22 @@ def cli(argv=None):
         p.error("Calidades permitidas: bueno,medio,malo; none requiere --extra-bank")
     if any(len(xs) != len(set(xs)) for xs in (perfiles, variantes, calidades)):
         p.error("No se permiten selecciones duplicadas")
-    if not args.no_baseline and not args.record_baseline and not args.baseline.is_file():
-        p.error("Falta la referencia; usa --no-baseline para explorar y revisa antes de --record-baseline")
+    if args.baseline and not args.baseline.is_file():
+        p.error(f"No existe {args.baseline}")
+    referencia = json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else None
     os.environ.setdefault("IPSIS_ONNX_THREADS", "2")
     manifiestos = [BANCO / c / "manifiesto.json" for c in calidades] + args.extra_bank
     salida = args.output.resolve()
     reporte = ejecutar(perfiles, variantes, manifiestos, salida, args.download)
-    if not args.no_baseline and not args.record_baseline:
-        reporte["fallos"] += comparar(reporte, json.loads(args.baseline.read_text(encoding="utf-8")))
+    if referencia:
+        reporte["fallos"] += comparar(reporte, referencia)
     if args.strict:
         for r in reporte["resultados"]:
             if errores(r["casos"]) or r["latencia"]["p95"] > r["presupuesto_p95_ms"]:
                 reporte["fallos"].append(f"{r['nombre']} / {r['dataset_id']}: incumple modo estricto")
-    reporte["modo"] = "referencia_nueva" if args.record_baseline else "exploratorio" if args.no_baseline else "regresion"
+    reporte["modo"] = "regresion" if referencia else "exploratorio"
     for extension, contenido in (("json", json.dumps(reporte, ensure_ascii=False, indent=2)+"\n"), ("md", markdown(reporte))):
         (salida / f"general.{extension}").write_text(contenido, encoding="utf-8")
-    if args.record_baseline:
-        if reporte["fallos"]:
-            print("No se guarda una referencia con fallos de ejecución o validación", flush=True)
-        else:
-            args.baseline.parent.mkdir(parents=True, exist_ok=True)
-            args.baseline.write_text(json.dumps(reporte, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(f"Reporte: {salida / 'general.md'}; fallos: {len(reporte['fallos'])}", flush=True)
     return int(bool(reporte["fallos"]))
 

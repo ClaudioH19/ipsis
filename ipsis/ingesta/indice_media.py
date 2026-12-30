@@ -1,4 +1,4 @@
-"""Índice del carril multimedia (plan multimedia, M1): las fichas de ``media/`` en una colección propia.
+"""Índice del carril multimedia: las fichas de ``media/`` en una colección propia.
 
 Cada ficha activa aporta una unidad (título, descripción y palabras clave) y cada capítulo otra (título de la ficha más
 título y descripción del capítulo). Se indexan en una colección de Qdrant **separada** de la de documentos

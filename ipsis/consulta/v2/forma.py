@@ -1,4 +1,4 @@
-"""Forma de una página de resultados (plan de presentación, P1.1).
+"""Forma de una página de resultados (ADR 0010).
 
 Describe cómo se parecen entre sí las primeras fuentes publicadas, para que el widget elija el mensaje y la disposición
 («Esto dice…», «Depende de tu caso», «Lo encontré en dos documentos»). **No cambia qué se publica ni su orden**: es una

@@ -1,4 +1,4 @@
-"""Forma de las páginas de resultados y separación de puntajes (plan de presentación, P0.2).
+"""Forma de las páginas de resultados y separación de puntajes.
 
 Responde: ¿existe una separación entre la primera y la segunda fuente con la que la primera casi nunca se equivoca? Esa
 separación decide si el widget puede decir «Esto dice…» (forma ``clara``) sin parecer que se equivoca cuando la

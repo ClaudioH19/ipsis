@@ -143,11 +143,10 @@ def test_separacion_por_estrato_reparte_exactas_y_parafrasis():
     assert split == separar_dev_test(list(reversed(filas)), estratos)
 
 
-def test_avisos_de_tamano_balance_y_certificacion():
+def test_avisos_de_tamano_y_balance():
     avisos = avisos_de_tamano(_filas(10, 2))
     assert any("prueba rápida" in a and "30" in a for a in avisos)  # chico: aviso, no error
     assert any("no_answer o false_premise" in a for a in avisos)
-    assert any("no para certificar" in a and "59" in a for a in avisos)
 
 
 def test_a_banco_ubica_clasifica_y_valida_contra_el_corpus():

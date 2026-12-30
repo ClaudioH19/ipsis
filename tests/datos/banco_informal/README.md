@@ -22,5 +22,4 @@ Como todo banco sintético, es de regresión y no certifica un cliente.
 Fuentes: `<idioma>/casos.yaml`. Derivados versionados (`banco.jsonl`,
 `manifiesto.json`): `python tests/datos/banco_informal/construir.py`.
 Medición: `python herramientas/evaluacion/general.py --profiles light,medium
---qualities none --extra-bank tests/datos/banco_informal/es/manifiesto.json …
---no-baseline`.
+--qualities none --extra-bank tests/datos/banco_informal/es/manifiesto.json …`.

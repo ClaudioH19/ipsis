@@ -104,5 +104,4 @@ dense model). The candidate models stay in the catalog and can be tried
 through `profile_overrides`; the model variants of the general regression
 (`herramientas/evaluacion/general.py --variants`) are built on medium. The
 improvement effort moves to the focus gate and paraphrase handling, which
-benefit both profiles. Evidence: [evaluation v2](../methodology/evaluacion-v2/README.md),
-[candidate research](../methodology/modelos-heavy-2026-10-08/README.md).
+benefit both profiles. The reports are in the git history, up to commit `4e02fb2`.

@@ -30,7 +30,7 @@ into confidence percentages.
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-en.png">
-  <img alt="V2 widget: numbered results, cards, sections and expanded literal context" src="docs/assets/widget-sources-en.png" width="75%">
+  <img alt="The widget with one source open, its literal context and the other sources behind it" src="docs/assets/widget-sources-en.png" width="75%">
 </picture>
 <p><sub>Real widget with sample sources from the standalone preview, ocean theme.</sub></p>
 </div>
@@ -40,9 +40,11 @@ into confidence percentages.
 - **Document search:** hybrid retrieval, lexical variants and ranking;
   `medium` adds a semantic reranker. Scores are not probabilities.
 - **Several questions in one message:** each question is searched on its own and shown
-  in its own section, with its sources and its own "Show more results".
+  in its own section, with its own sources.
 - **Verifiable reading:** literal text and offsets, expandable context,
   document paragraphs and headings, tables with columns and horizontal scrolling.
+- **Around the source:** the photos and diagrams of the section next to their passage, and
+  reading or searching the rest of the document. Both can be turned off.
 - **Documents and inventories:** text PDFs, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
   CSV, TSV, JSON and SQLite, or a connected PostgreSQL or MySQL database. It finds the tables, their columns and
   their relations by itself; it does not count, sum or recalculate formulas.
@@ -86,9 +88,9 @@ ipsis serve --demo --open
 ```
 
 The test page is at `http://127.0.0.1:8000/widget/demo.html`.
-Enter a question, review the sources and open their context. **Show more
-results** adds other options from the same query. A new query replaces the
-list; it does not automatically inherit the previous question's topic.
+Enter a question, review the sources and open their context. **None of
+these is mine** adds other options from the same query. A new query replaces them;
+it does not automatically inherit the previous question's topic.
 
 When files in `documents/` are added, renamed or deleted, run `ipsis sync`: it updates the
 catalog and rebuilds the index (see [keeping the index up to date](docs/guide/usage.md#keeping-the-index-up-to-date)).
@@ -157,17 +159,14 @@ their original text remains available.
 
 ## 🎬 Demo
 
-Recordings of the widget running on a phone-sized viewport (390×844) over
-public university regulations. Select an image to play its video.
+The widget with the real engine and models over an invented internship regulation, in Spanish. Select an image to play its video.
 
 <div align="center">
-<a href="docs/assets/demo/demo-mobile.mp4"><img alt="Mobile demo: formal and informal questions with sources" src="docs/assets/demo/demo-mobile.png" width="30%"></a>
-<a href="docs/assets/demo/themes.mp4"><img alt="The nine built-in themes in light and dark mode" src="docs/assets/demo/themes.png" width="30%"></a>
-<p><sub>Left: one formal and two informal questions. Right: the nine themes, light and dark.</sub></p>
+<a href="docs/assets/demo/desktop.mp4"><img alt="Desktop demo: one question, three cases, reading around the source and searching inside the document" src="docs/assets/demo/desktop.png" width="70%"></a>
+<a href="docs/assets/demo/mobile.mp4"><img alt="Mobile demo: the same question, with one sheet open and the others behind it" src="docs/assets/demo/mobile.png" width="21%"></a>
 </div>
 
-Both were recorded with a desktop browser emulating a mobile viewport, not on a
-physical phone, as a sequence of captures: timings are not representative.
+Recorded with a desktop browser, not on a physical phone: timings are not representative.
 
 ## 🌐 Widget and customization
 
@@ -187,7 +186,7 @@ You can also embed it in a container with `<ipsis-chat mode="embedded"
 api="..."></ipsis-chat>`. There are examples for
 [HTML, Astro, Svelte, React, Angular, Python and WordPress](examples/README.md).
 
-Choose cards, dividers or editorial margins; adjust light and dark colors,
+Choose sheets of paper, dividers or editorial margins; adjust light and dark colors,
 body and heading fonts, corners, spacing and welcome text. The panel exposes
 these settings under **Widget → Full style**.
 
@@ -206,7 +205,7 @@ content text and extra CSS.
 
 <table>
 <tr>
-<td width="50%"><img alt="Mobile widget with result cards and source context" src="docs/assets/widget-mobile-en.png"></td>
+<td width="50%"><img alt="Mobile widget with one source open and its context" src="docs/assets/widget-mobile-en.png"></td>
 <td width="50%"><img alt="Assistant FAQ catalog with topic selection" src="docs/assets/widget-faq-en.png"></td>
 </tr>
 <tr><td align="center">Reading on mobile</td><td align="center">Questions by topic</td></tr>
@@ -215,8 +214,11 @@ content text and extra CSS.
 Six suggested questions fill the input without submitting it. **Frequently
 asked questions** lets users explore topics covering search, sources,
 inventories, scope, privacy, appearance, documents, service and maintenance.
-The **Help** menu, opened with the "?" icon in the header, groups guidance messages. Expand them when you need the full
-text; a new query returns them to their compact view.
+The **Help** menu, opened with the "?" icon in the header, groups the guidance messages.
+
+The ten themes, with the same sample sources:
+
+<div align="center"><img alt="The ten built-in themes: classic, minimal, editorial, contrast, search, search_compact, ocean, forest, midnight and glass" src="docs/assets/themes.png" width="90%"></div>
 
 | Route | Purpose |
 |---|---|

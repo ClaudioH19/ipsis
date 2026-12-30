@@ -1,6 +1,6 @@
 # Precisión del primer resultado desde la ingesta
 
-Resumen de las mediciones del plan de precisión (octubre de 2026), que respaldan el
+Mediciones de octubre de 2026 que respaldan el
 [ADR 0003](../decisions/0003-onnx-and-profiles.md) (reranker por idioma) y el
 [ADR 0009](../decisions/0009-structural-preparation-by-default.md) (preparación estructural
 por defecto). Las herramientas están en `herramientas/evaluacion/` (`ranking_pasajes.py`,
@@ -84,19 +84,13 @@ son comparables; la comparación válida es la del motor.
 
 ## Ventana del reranker y alcance
 
-- **Ventana (F2.2):** con la estructural la evidencia queda fuera de los 256 tokens en el 22 % de las
+- **Ventana:** con la estructural la evidencia queda fuera de los 256 tokens en el 22 % de las
   preguntas reales, pero subir `reranker_max_tokens` a 384 o 512 no mejora (0,857 → 0,839). No se
   implementó un presupuesto en tokens.
-- **Alcance y rasgos distintivos (F3.2):** de los 8 errores de primer lugar que quedaban, 6 eran pares
+- **Alcance y rasgos distintivos:** de los 8 errores de primer lugar que quedaban, 6 eran pares
   P1/P2 cuya respuesta es una fila de tabla que no dice a qué práctica pertenece. Agregar el alcance al
   texto indexado empeora (0,786); los rasgos distintivos (`distinctive_terms: 5`, umbral TF-IDF 0,6) dan
   0,893. Son 2 casos sobre 56: tendencia, no conclusión. La variante por vectores vecinos no aporta más.
-
-## Pendiente
-
-- **F3.3** (condicional): errores de rango 2 a 5 en la misma categoría que el acierto; no se analizó.
-  Con hit@3 de 0,946 y hit@5 de 0,982 sobre documentos reales queda poco margen.
-- **F4.3**: requiere aprobación del usuario.
 
 ## Cautelas
 

@@ -1,4 +1,4 @@
-"""Fichas multimedia: un YAML por audio o video en ``media/`` (plan multimedia, M0.1).
+"""Fichas multimedia: un YAML por audio o video en ``media/`` (ADR 0011).
 
 Una ficha es metadata escrita por una persona: título, descripción, palabras clave y capítulos. ipsis no abre ni
 analiza el archivo de audio o video: lo que se busca y se muestra es ese texto, literal

@@ -48,8 +48,7 @@ compatibility use the current follow-up. The reader uses it when it expresses
 a recognized relation or multiple content terms; a bare qualifier ("and in
 summer?") keeps the interpreted question to retain what it modifies. For actor
 questions, the reader window isolates the sentence on the current action:
-the previous turn asking who signs must not override who now drafts. See
-the [correction measurements](../methodology/mediciones/v4-correcciones/README.md).
+the previous turn asking who signs must not override who now drafts.
 
 A question is a follow-up of the current topic when its topic terms (those
 in the corpus, minus the pack's generic words) are:
@@ -105,10 +104,7 @@ Conversations bank, inherited correctly (of 38 per language), before → after
 | inherited correctly | 26 → 36 | 25 → 35 | 21 → 34 |
 | inherited where it should not | 0 → 0 | 0 → 0 | 0 → 0 |
 
-The [V4 evaluation](../methodology/v4-results.md) records both profiles,
-the three banks and the four correct literal conversational answers lost relative to F1.
-Negative-turn and inheritance checks remain separate from positive literal
-answer quality.
+These figures are of the v1 engine. In v2 it has not been measured.
 
 ## Consequences
 

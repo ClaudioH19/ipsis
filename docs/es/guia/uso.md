@@ -217,9 +217,9 @@ Detalle en [golden.md](golden.md).
 | `ipsis golden import <archivo>` | Valida el CSV, JSONL o SQuAD 2.0, ubica las respuestas, separa dev y test, y escribe `golden/bank/` |
 | `ipsis golden validate` | Comprueba el banco contra el corpus actual |
 | `ipsis golden export --format squad2\|csv [--output RUTA]` | Exporta el banco |
-| `ipsis evaluate [--bank MANIFIESTO] [--output RUTA]` | Métricas del perfil activo, con la cota de falsos `ok` |
+| `ipsis evaluate [--bank MANIFIESTO] [--output RUTA]` | Si la búsqueda encuentra el pasaje de cada pregunta, y la latencia |
 | `ipsis compare <a.json> <b.json> [--output RUTA]` | Compara dos reportes de `ipsis evaluate` |
-| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compara perfiles: seguridad, cobertura, latencia y costo |
+| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compara perfiles: latencia, presupuesto y costo |
 
 ### Widget
 

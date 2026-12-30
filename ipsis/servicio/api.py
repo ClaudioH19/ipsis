@@ -251,8 +251,7 @@ class RespuestaConsulta(BaseModel):
     confidence: Confianza
     latency_ms: int
     exact_answer: Optional[RespuestaExacta] = None
-    # Solo en ``no_answer`` con la postura proactiva (ADR 0008): lo más parecido
-    # que sí está, literal y citado. No responde la pregunta.
+    # Siempre vacío: lo llenaba el motor v1. Se conserva para no romper a los clientes que lo leen (ADR 0012).
     alternatives: list[Fragmento] = Field(default_factory=list)
     # Qué tan segura es: high (directa con lector), medium (directa sin lector),
     # low (relacionado). Ausente si no hay respuesta (abstención, aclaración, saludo).
@@ -355,7 +354,7 @@ def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
             publica["has_more"] = contrato["has_more"]
         if contrato.get("forma_resultados"):
             publica["result_shape"] = _FORMAS[contrato["forma_resultados"]]
-        # Hasta que haya archivos locales servidos (plan multimedia, M4) solo se publican las fichas con enlace.
+        # Hasta que haya archivos locales servidos solo se publican las fichas con enlace.
         fichas = [f for f in contrato.get("multimedia") or [] if f.get("url")]
         if fichas:
             publica["media"] = [{k: f.get(k) for k in _CAMPOS_MEDIA} for f in fichas]

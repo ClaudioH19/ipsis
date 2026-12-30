@@ -1,14 +1,8 @@
 # Preparación documental estructurada
 
-Estado: vigente. Es la preparación predeterminada desde el 2026-10-15
-([ADR 0009](../decisions/0009-structural-preparation-by-default.md)): los
-proyectos nuevos la reciben con `ipsis init` y los v2 que no habían elegido
-preparación se migran a `config_version: 8` y deben ejecutar `ipsis index`;
-`retrieval.preparation.mode: legacy` vuelve a los fragmentos de tamaño fijo. Versión
-documental `estructura-1`, parser `docx-estructura-1`, fragmentación
-`unidades-estructura-1.2` y lectura `campos-1`. Es independiente del selector de
-motor. La nota se escribió cuando la preparación era experimental; la evidencia de su
-mejora está en el ADR 0009 y esta nota no la demuestra por sí sola.
+Es la preparación predeterminada; por qué, y cuánto mejora, está en el
+[ADR 0009](../decisions/0009-structural-preparation-by-default.md).
+`retrieval.preparation.mode: legacy` vuelve a los fragmentos de tamaño fijo.
 
 ## Propósito y recorrido
 
@@ -26,12 +20,9 @@ sobre el tema del documento.
    en negrita delimitan grupos, pero no se convierten en títulos inferidos.
 4. Indexar hijos pequeños con título, sección y referencias de contexto.
    Guardar padres completos en un almacén separado y verificable.
-5. En v2, recuperar hijos y ampliar al padre declarado antes del reranking.
-   Varios hijos del mismo padre no suman votos. El cross-encoder ve la sección
-   declarada y la fuente; QA recibe una representación por campos con mapa a
-   las celdas. Las citas conservan exclusivamente texto literal. La variante
-   por campos para búsqueda/reranking regresó en el control de duración;
-   se conserva la representación contextual anterior en esas capas.
+5. Al preguntar, recuperar hijos y ampliar al padre declarado. Varios hijos del
+   mismo padre no suman votos. El reranker ve el hijo recuperado con sus
+   encabezados. Las citas conservan exclusivamente texto literal.
 
 ## Uso seguro y revisable
 
@@ -51,12 +42,11 @@ celdas combinadas, avisos, unidades del lector y texto canónico. El JSON
 Para preparar e indexar en una sola ejecución, añadir `--index`. Para indexar
 después de revisar, ejecutar `ipsis index` desde la carpeta nueva. Se requiere
 la caché de modelos habitual; la preparación sin `--index` no carga modelos.
-El comando configura v2, preparación estructural y Qdrant local en la copia.
+El comando configura la preparación estructural y Qdrant local en la copia.
 
 La configuración externa correspondiente es:
 
 ```yaml
-pipeline: v2
 retrieval:
   preparation:
     mode: structural_v1
@@ -64,14 +54,12 @@ retrieval:
     child_words: 80
 ```
 
-El valor por defecto de `mode` es `legacy`. En modo estructural, el nombre
+En modo estructural, el nombre
 efectivo de colección añade `_estructura1` y el directorio Qdrant añade
 `-estructura1`; por ejemplo `.ipsis/index/qdrant-estructura1`. No se reutiliza
 la colección legacy. Una colección estructural existente no se borra para
 reindexarla: `ipsis index` e `ipsis sync` construyen la siguiente
-`collection_version` y el proyecto pasa a ella al terminar. Cambiar solo
-`pipeline` permite comparar v1/v2 sobre el mismo índice. Volver al proyecto
-anterior conserva conjuntamente configuración e índice anteriores.
+`collection_version` y el proyecto pasa a ella al terminar.
 
 ## Alcance y rasgos distintivos de unidades hermanas
 
@@ -184,8 +172,8 @@ Los grupos posteriores de una tabla grande incorporan al contexto de lectura
 el párrafo previo y sus etiquetas externas, con referencias separadas. La
 publicación conserva el rango literal de la unidad y no lo reemplaza por esa
 representación derivada. La API añade `answer_blocks[].highlights` con
-referencias de posibles fragmentos; QA no elige el pasaje ni asigna `ok` o
-confianza alta. El widget todavía no pinta esos destacados ni bloques tabulares.
+referencias de posibles fragmentos si `v2.qa_highlights` está activo; el lector no
+elige el pasaje. El widget no pinta esos destacados.
 
 El parser trabaja en memoria con el DOCX y el texto extraído. La representación
 incluye documento completo, padres e hijos, por lo que el almacenamiento tiene
@@ -230,9 +218,3 @@ combinadas y filas con posiciones omitidas:
 [Docling declara DOCX entre sus formatos](https://docling-project.github.io/docling/usage/supported_formats/),
 pero todavía no se ha ejecutado una comparación local equivalente de fidelidad,
 dependencias y CPU. No se afirma superioridad de este parser frente a Docling.
-
-El índice anterior y ambos motores permanecen disponibles. Cuando se escribió esta
-nota la preparación y el motor v2 eran experimentales y su promoción requería la
-evaluación de F6; desde entonces v2 es el motor predeterminado (2026-10-12) y la
-estructural la preparación predeterminada ([ADR 0009](../decisions/0009-structural-preparation-by-default.md),
-2026-10-15).

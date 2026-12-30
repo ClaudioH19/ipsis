@@ -1,6 +1,6 @@
 # ADR 0007: versioned lexical sources and offline rebuilds
 
-- Status: accepted for data preparation and conservative runtime integration.
+- Status: accepted.
 - Date: 2026-10-06.
 - The data is as described here. How the search uses it changed in [ADR 0017](0017-synonyms-in-the-search.md).
 
@@ -93,33 +93,8 @@ Data resources take 264,459,554 bytes including the earlier resources.
 - Dataset size and runtime behavior are distinct: automatic loading is not
   enabled by this data-preparation change. No answer-quality improvement is
   claimed from the counts alone.
-- Before activation, measure false direct answers and lost correct answers
-  per profile/language. An automatic dictionary must not be inserted wholesale
-  into `equivalentes()`, which affects focus validation, independently of
-  the OOV guard on retrieval expansion.
-- Runtime uses only filtered groups for BM25 expansion, reusing the original
-  dense vector and retaining the original question for focus, QA and policy.
-  It counts senses in the full WordNet lexicon first; excluded senses still
-  block ambiguous lemmas. Stem collisions, relation words, manual groups and
-  project overrides block automatic expansion. No transitive group union.
-- Project `domain.yaml::synonyms` matches whole phrases (such as OC / orden
-  de compra) and overrides overlapping single-word groups. A replacement
-  requires all its content roots in the corpus.
-- Effective lexical hashes enter calibration provenance: behavior version,
-  language rules, project groups and both WordNet resource byte streams.
-  Missing or different hashes invalidate previously calibrated thresholds.
-  Restart the service after lexical changes; a new motor has fresh topic
-  memory and query caches. Dataset updates require a process restart.
-- Evaluate literal correctness on the selected QA span; an expected fact
-  elsewhere in its enclosing sentence is not a correct answer. Keep the
-  corrected baseline's previous wrong spans by ID, without changing policy
-  thresholds or treating those errors as acceptable production behavior.
+- A project's `domain.yaml::synonyms` matches whole phrases (such as OC / orden de compra) and goes before the dictionaries.
+- Dataset updates require restarting the service: each project rebuilds its cache of useful synonyms.
 
-Runtime validation is recorded in
-[the F2 evaluation](../methodology/mediciones/f2/README.md): 1,031 tests pass,
-two are skipped, and all 18 profile/language/bank combinations retain
-their states and correct/wrong answer identities. Three alternating timing
-rounds meet the light latency budget in every language. Original timing
-failures and variance are retained; no general speedup is inferred from
-these measurements. Startup and RSS are measured separately. Cache the
-query's content analysis and normalized stopwords to avoid repeated stemming.
+How the search uses the data, with its measurements, is in [ADR 0017](0017-synonyms-in-the-search.md). The first use, in the v1
+engine, was retired with it ([ADR 0012](0012-retire-the-v1-engine.md)).

@@ -26,12 +26,8 @@ known inventory value. Replies with HTTP 200 but empty or incorrect bodies fail.
 The helper saves a JSON report even on failure; Actions also uploads container
 status and logs and stops only its own test deployment afterwards.
 
-The manual `.github/workflows/regresion-general.yml` retains the historical
-direct-answer evaluation and artifacts. Its optional `comparar_referencia` input
-enables comparison with the frozen baseline. Those answer/abstention metrics
-are not ranking metrics: v2 intentionally returns sources for review. This
-evaluation is separate from the automatic service startup gate; the baseline
-has not been rewritten to conceal that difference.
+The manual `.github/workflows/regresion-general.yml` indexes and queries the same facts in
+four formats and three qualities with the real models, and keeps the reports.
 
 To reproduce the container check on Linux with Docker Compose and uv:
 

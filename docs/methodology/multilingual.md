@@ -1,98 +1,47 @@
 # Multilingual: language packs
 
-Status: current.
+Everything that depends on the language lives in a pack, not in the Python code.
 
-## 1. Purpose
+## What a pack has
 
-Make the library work in any language with no language text in the Python
-code: everything that depends on the language lives in a pack.
+- `ipsis/recursos/idiomas/<code>.yaml`: stemmer, function and generic words, synonym groups, entities written with words
+  (numbers, months, periods, references to parts of a document), exception and condition markers, interrogative words,
+  greetings, messages and widget texts.
+- `ipsis/recursos/tonos/<code>/<tone>.yaml` and `_reglas.yaml`: the 7 tones and the rules of their linter.
+- `config/language.yaml` (optional): the project's changes.
 
-## 2. Scope and non-scope
+Included: `en`, `es` and `pt`.
 
-- **Scope:** stemmer, entities written with words (numbers, months, periods,
-  references to parts of the document), exception and condition markers,
-  conversational patterns, messages, widget texts and tones.
-- **Non-scope:** detecting the language of each question, and corpora with
-  several languages at once.
+## How it is chosen
 
-## 3. Versioned inputs and outputs
-
-- `ipsis/recursos/idiomas/<code>.yaml`: the language pack.
-- `ipsis/recursos/tonos/<code>/<tone>.yaml` and `_reglas.yaml`: the 7 tones
-  and their linter.
-- `config/language.yaml` (optional): the project's overrides.
-- The index manifest stores the stemmer: changing the language requires
-  reindexing.
-
-## 4. Algorithm and tie-breaking
-
-- `assistant.yaml::language` picks the pack. A regional variant (`pt-br`)
-  uses its base language's pack. A code without a pack works with the
-  universal rules, unstemmed `terminos()` and English texts; `ipsis doctor`
-  warns about it.
-- **Universal entities:** figures, percentages, numeric dates and amounts
-  with a currency. Their `valor_norm` does not depend on the language
-  (`2024-03-15`, `6_mes`).
-- **Pack entities:** those written with words ("six months", "March
-  fifteenth", "article four").
+- `assistant.yaml::language` picks the pack. A regional variant (`pt-br`) uses its base language's pack. A code without a
+  pack works with universal rules, unstemmed terms and English texts, and `ipsis doctor` warns about it.
+- `ipsis init` uses `--language` or, without it, the interface language (`en`, or `es` with `IPSIS_LANG=es`).
+- **Universal entities:** figures, percentages, numeric dates and amounts with a currency. Their normalized value does not
+  depend on the language (`2024-03-15`, `6_mes`). **Pack entities** are those written with words ("six months").
 - **Sentences:** a single `dividir_oraciones()` with `. ? ! 。 ！ ？ ؟ ।`.
-- **Tones:** 7 tones × 19 situations × 7 to 12 variants per language (162 per tone). The variant
-  is chosen by (session, turn, situation) and does not repeat in consecutive
-  turns.
+- **Tones:** the variant is chosen by session, turn and situation and does not repeat in consecutive turns.
 
-## 5. Assumptions
+The index stores the stemmer: changing the language requires `ipsis index`.
 
-Question and corpus in the project language. The models are multilingual: a
-question in another language may work, but a high `s_oov` tends to lead to
-abstaining (the safe side).
+## Invariants
 
-## 6. Invariants
-
-- No language text in Python (a code rule). The widget receives its texts
-  from the pack via `/config` and only carries English fallback texts in case
+- No language text in Python. The widget receives its texts through `/config` and only carries English ones in case
   `/config` does not answer.
-- The included tones are neutral: no regionalisms, no gendered forms for the
-  person and no greetings that depend on the time of day (neutrality test). In
-  a project's own texts it is a warning.
-- The tone linter requires a single line of up to 200 characters, without
-  digits, URLs, HTML or Markdown, and with ¡ ¿ closed.
+- The included tones are neutral: no regionalisms, no gendered forms for the person and no greetings that depend on the
+  time of day. In a project's own texts it is a warning.
+- A tone text is one line of up to 200 characters, without digits, URLs, HTML or Markdown, and with ¡ ¿ closed.
 
-## 7. Parameters and defaults
+## Limits
 
-Included packs: `en`, `es` and `pt`. Default language of `ipsis init`: the one
-given with `--language`; otherwise the interface language (`en`, or `es` with
-`IPSIS_LANG=es`).
+- The language of each question is not detected, and a corpus should be in one language. The models are multilingual, so a
+  question in another language may work, but it is not measured.
+- Languages without a pack are experimental.
 
-## 8. Complexity and resources
+## Tests
 
-Loaded once per process, cached.
+`tests/lenguaje/`: packs, entities, the tone linter and neutrality.
 
-## 9. Failures and fallback
+## References
 
-Invalid language code: an error listing the available ones. Without a pack:
-universal rules in English and a warning.
-
-## 10. Security and privacy
-
-No effect.
-
-## 11. Technical tests
-
-`tests/lenguaje/` (packs, entities, the linter over 3,402 templates and
-neutrality) and the universal bank in three languages.
-
-## 12. Limitations
-
-- No per-question language detection.
-- The universal bank is multilingual, not cross-lingual: it does not measure
-  questions in one language over a corpus in another.
-
-## 13. References and provenance
-
-- [snowballstemmer](https://pypi.org/project/snowballstemmer/) (29 stemmers,
-  28 languages).
-- Unicode UAX #29 for word boundaries (`\w+`).
-
-## 14. Status
-
-Stable for `en`, `es` and `pt`; experimental for other languages.
+[snowballstemmer](https://pypi.org/project/snowballstemmer/) and Unicode UAX #29 for word boundaries (`\w+`).

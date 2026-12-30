@@ -1,4 +1,4 @@
-"""Umbral del carril multimedia (plan multimedia, M2.2): ¿desde qué coseno conviene mostrar una ficha?
+"""Umbral del carril multimedia: ¿desde qué coseno conviene mostrar una ficha?
 
 Crea un proyecto temporal con el corpus del banco de términos y las fichas del banco multimedia, lo indexa con el modelo real
 y, por pregunta, registra el mejor candidato del carril (``BuscadorMedia.candidatos_agrupados``: ficha, capítulo y coseno

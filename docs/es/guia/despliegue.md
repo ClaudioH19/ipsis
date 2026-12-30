@@ -29,13 +29,8 @@ incorrecto fallan. El script guarda un informe JSON incluso si falla; Actions
 además sube el estado y los logs de los contenedores y, al final, detiene solo
 su propio despliegue de prueba.
 
-El workflow manual `.github/workflows/regresion-general.yml` conserva la
-evaluación histórica de respuestas directas y sus artefactos. Su entrada
-opcional `comparar_referencia` activa la comparación con la línea base
-congelada. Esas métricas de respuesta y abstención no son métricas de ranking:
-v2 devuelve fuentes para revisar a propósito. Esta evaluación es independiente
-de la puerta automática de arranque del servicio; la línea base no se reescribió
-para ocultar esa diferencia.
+El workflow manual `.github/workflows/regresion-general.yml` indexa y consulta los mismos
+hechos en cuatro formatos y tres calidades con los modelos reales, y guarda los informes.
 
 Para reproducir la comprobación del contenedor en Linux con Docker Compose y uv:
 

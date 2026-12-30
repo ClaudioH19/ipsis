@@ -1,8 +1,7 @@
 """Catálogo de modelos ONNX soportados.
 
 Cada entrada dice qué archivos descargar de Hugging Face, con qué licencia y
-cómo usar el modelo. Los datos se verificaron en la tarea P5.1 del plan V3
-(ver ``docs/decisions/0003-onnx-and-profiles.md``).
+cómo usar el modelo (ver ``docs/decisions/0003-onnx-and-profiles.md``).
 """
 from __future__ import annotations
 
@@ -97,7 +96,7 @@ CATALOGO: dict[str, ModeloSpec] = {
             id_hf="dewdev/mdeberta-v3-base-squad2-onnx",
             tarea="lector", licencia="MIT (timpal0l/mdeberta-v3-base-squad2)", parametros=278_220_802,
             # fp32: la variante int8 publicada pierde la señal (logits planos) y
-            # la int16 no carga en onnxruntime. Verificado en P7.2.
+            # la int16 no carga en onnxruntime.
             archivos_onnx={"*": "onnx/model.onnx"},
         ),
         ModeloSpec(

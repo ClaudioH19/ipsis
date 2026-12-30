@@ -92,7 +92,7 @@ the service first when Qdrant is local:
 
 ```bash
 docker compose stop asistente
-docker compose run --rm --no-deps asistente docker compose run --rm --no-deps asistente ipsis doctor
+docker compose run --rm --no-deps asistente ipsis doctor
 docker compose --profile https up -d
 ```
 
@@ -102,13 +102,12 @@ Tone/avatar use `ipsis personality` or `config/personality.yaml`; widget setting
 
 ## Updating
 
-Medium uses e5-small + mMiniLM + mDeBERTa. Select
+`ipsis models list` shows the models of each profile. Select
 alternatives through `config/engine.yaml::profile_overrides.models` (`dense`,
 `reranker`, `reader`), keeping `retrieval.model: null`. The image reads these
 overrides when downloading models. Reindex and rebuild after changes with
-`docker compose build --no-cache asistente`. In the source repository,
-`python herramientas/evaluacion/general.py --download` runs document regression;
-the real project's golden set remains necessary for answer evaluation.
+`docker compose build --no-cache asistente`, and check with real questions of the
+project that the sources are still the expected ones.
 
 - **Documents or configuration:** on your computer, run `ipsis load`,
   `ipsis index` and `ipsis deploy prepare` again; copy the folder and run

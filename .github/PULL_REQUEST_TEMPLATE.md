@@ -5,7 +5,7 @@
 ## How it was tested
 
 - [ ] `python -m pytest -m "not slow and not browser"`
-- [ ] `python herramientas/evaluacion/general.py --download` (all profiles and formatting qualities; reports reviewed)
+- [ ] `python herramientas/evaluacion/ranking_pasajes.py …` before and after (if it touches the search; [guide](../herramientas/evaluacion/README.md))
 - [ ] `python -m pytest -m browser` (if it touches the widget or the panel)
 - [ ] New or updated tests
 

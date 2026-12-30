@@ -27,9 +27,8 @@ def perfil_con_modelos(nombre):
 def test_regresion_documental_real(perfil, tmp_path, monkeypatch):
     monkeypatch.setenv("IPSIS_ONNX_THREADS", "2")
     m = general()
-    # La línea base histórica (2026-10-10) se midió con el motor v1, ya retirado, y no es reproducible: la
-    # comparación con ella queda en la medición manual (herramientas/evaluacion/general.py --baseline). Aquí se exige que
-    # los dos perfiles midan las tres calidades de documento sin fallos con el motor actual.
+    # Se exige que los dos perfiles midan las tres calidades de documento sin fallos. El motor no da respuestas directas,
+    # así que no hay aciertos que comparar: el orden de las fuentes se mide con ranking_pasajes.py.
     actual = m.ejecutar([perfil], [], [BANCO / c / "manifiesto.json" for c in ("bueno", "medio", "malo")],
                        tmp_path / "reportes")
     assert not actual["fallos"], actual["fallos"]

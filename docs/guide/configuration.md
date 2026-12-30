@@ -312,7 +312,8 @@ ipsis models export org/model --int8  # development: converts to ONNX
   - whether it is cached, and its size.
 
   Everything comes from the catalog (`ipsis/modelos/catalogo.py`). light uses
-  only the dense model; medium uses dense, reranker and reader.
+  only the dense model; medium also the reranker. Its reader is listed too, but
+  it is loaded only with `v2.qa_highlights`.
 - **`download`** fetches only what is missing. A model shared between
   profiles, such as e5-small (light and medium), is downloaded once.
   - With `--profile` it does not change the active profile, and it works
@@ -351,7 +352,7 @@ abbreviations and contraction pieces as function words ("q", "pa", "pra",
 the corpus vocabulary ("pasword" → "password", "covran" → "cobra", "abreel" →
 "abre el", "estacio namiento" → "estacionamiento"; never a real word the corpus
 lacks, such as "feriados", nor a proper noun). `ipsis ask --diagnostics` shows each correction.
-See [informal paraphrases](../methodology/informal-paraphrases.md).
+See [typos](../methodology/lexical.md#typos).
 
 Any other code works with a fallback:
 

@@ -327,9 +327,9 @@ files.
 | `GET /admin/avatars` · `POST /admin/avatars` | Lists, or imports `{"name": "my-avatar", "definition": {…}}` |
 | `GET /admin/styles` · `PUT /admin/styles` | Widget theme and placement (`styles.yaml`), with the same validation as the terminal |
 | `GET /admin/styles/flat` · `POST /admin/styles/set` | Every `section.key` value, or `{"assignments": ["colors.accent=#0ea5e9"]}` |
-| `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lists the visual presets, or applies one: `{"name": "editorial"}` (`classic`, `minimal`, `editorial`, `contrast`) |
+| `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lists the visual presets, or applies one: `{"name": "editorial"}` |
 | `GET /admin/status` | Profile, index, the documents and the `ipsis doctor` checks |
-| `GET /admin/documents` · `POST /admin/documents?name=FILE` | Lists the catalog, or uploads one document as the raw body (PDF, DOCX, MD or TXT, up to 20 MiB; only the base name is kept). Like `ipsis load`: it does not reindex |
+| `GET /admin/documents` · `POST /admin/documents?name=FILE` | Lists the catalog, or uploads one document as the raw body (any format `ipsis load` reads, up to 20 MiB; only the base name is kept). Like `ipsis load`: it does not reindex |
 | `POST /admin/reindex` · `GET /admin/task` | Reindexes in the background (409 if a reload is already running); `task` reports `running`, `done` or `error`. Meanwhile `/ask` answers 503; if it fails, the assistant goes back to the previous index |
 
 Changes, over HTTP or from the terminal, show without restarting:
@@ -353,7 +353,7 @@ service.
 | **Avatar** | Imports an `.avatar.json` (validated before saving), chooses the avatar, its colors, placement and size, and assigns each event to an animation. The ▶ button triggers the event in the preview |
 | **Widget** | Applies a preset and changes the accent color, position, size, launcher and how citations show. "Full style" edits every value of `styles.yaml`: light and dark colors, typography, shapes, shadows and animations |
 | **Status** | Profile, index and readiness; and the `ipsis doctor` checks |
-| **Documents** | The catalog; uploads PDF, DOCX, Markdown or TXT files (up to 20 MiB each) and reindexes in the background, showing the progress |
+| **Documents** | The catalog; uploads files of any format `ipsis load` reads (up to 20 MiB each) and reindexes in the background, showing the progress |
 
 Tone, avatar and widget change only the presentation. **Status** and
 **Documents** change what the assistant answers: new documents become answerable after reindexing.

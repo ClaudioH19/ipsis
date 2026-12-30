@@ -44,9 +44,6 @@ SUBTIPO_INTERNO = {"same_topic_trap": "trampa_mismo_tema", "trampa_mismo_tema": 
 SUBTIPO_PUBLICO = {"trampa_mismo_tema": "same_topic_trap"}
 MINIMO_FILAS = 30
 PROPORCION_MINIMA_SIN_RESPUESTA = 0.30
-# Con 0 errores, la cota de Clopper-Pearson al 95% baja de 5% recién con 59
-# respuestas aceptadas (docs/methodology/calibration.md, histórico del motor v1).
-ACEPTADAS_PARA_CERTIFICAR = 59
 UMBRAL_EXACTA = 0.6  # s_cov(pregunta, evidencia) ≥ 0,6 → exacta; si no, parafrasis
 
 _CATEGORIA_Y_ESTADO = {
@@ -345,8 +342,7 @@ def separar_dev_test(filas: list[FilaGolden], estratos: dict[str, str] | None = 
 
 
 def avisos_de_tamano(filas: list[FilaGolden]) -> list[str]:
-    """Avisos de tamaño, balance y certificación. Ninguno impide importar: un
-    golden chico sirve de prueba rápida, solo no permite medir el riesgo."""
+    """Avisos de tamaño y balance. Ninguno impide importar: un golden chico sirve de prueba rápida."""
     avisos = []
     if len(filas) < MINIMO_FILAS:
         avisos.append(t("bankfile.small", n=len(filas), minimum=MINIMO_FILAS))
@@ -355,9 +351,6 @@ def avisos_de_tamano(filas: list[FilaGolden]) -> list[str]:
         avisos.append(t("bankfile.few_unanswerable", n=sin, total=len(filas), minimum=PROPORCION_MINIMA_SIN_RESPUESTA))
     if not any(f.subtipo == "same_topic_trap" for f in filas):
         avisos.append(t("bankfile.no_traps"))
-    respondibles_test = sum(f.tipo == "answerable" for f in filas) // 2
-    if respondibles_test < ACEPTADAS_PARA_CERTIFICAR:
-        avisos.append(t("bankfile.not_certifiable", needed=ACEPTADAS_PARA_CERTIFICAR, n=respondibles_test))
     return avisos
 
 
@@ -734,7 +727,7 @@ def exportar_squad2(banco: BancoEvaluacion, documentos: dict[str, str]) -> tuple
 
 
 __all__ = [
-    "ACEPTADAS_PARA_CERTIFICAR", "COLUMNAS", "ErrorGolden", "FilaGolden", "MINIMO_FILAS", "ResultadoImportacion",
+    "COLUMNAS", "ErrorGolden", "FilaGolden", "MINIMO_FILAS", "ResultadoImportacion",
     "SUBTIPOS", "TIPOS", "Ubicacion", "a_banco", "asignar_ids", "avisos_de_tamano", "leer_csv", "leer_golden",
     "leer_jsonl", "leer_squad2", "oracion_de", "separar_dev_test", "ubicar_respuesta",
     "Plantilla", "Seccion", "elegir_secciones", "escribir_plantilla", "generar_plantilla", "secciones_de",

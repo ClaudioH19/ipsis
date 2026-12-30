@@ -1,14 +1,14 @@
 # Banco universal de regresión
 
 Prueba el **software**, no la instalación de un cliente. Es el mismo para todos,
-corre sin red y nunca entrena ni calibra.
+corre sin red y nunca entrena nada.
 
 | | Banco universal (aquí) | Golden del cliente (`golden/`) |
 |---|---|---|
 | Prueba | El software: capacidades generales | La instalación de un cliente sobre su corpus |
 | Corpus | Microdocumentos sintéticos de este repositorio | Los documentos del cliente |
-| Uso | Pruebas, regresión, comparación entre versiones | Evaluación y calibración de umbrales |
-| Manifiesto | `uso: regresion` (`exigir_calibrable` lo rechaza) | `uso: evaluacion` |
+| Uso | Pruebas, regresión, comparación entre versiones | Evaluación de la instalación |
+| Manifiesto | `uso: regresion` | `uso: evaluacion` |
 
 El sistema no se ajusta para pasar este banco: si falla, se registra en la
 línea base y se analiza con `ipsis benchmark` (ver
@@ -50,6 +50,5 @@ Ejemplo de par mínimo:
 
 La prueba lenta (`tests/evaluacion/test_banco_universal.py`, marcas `slow` y
 `modelos`) comprueba que v2 no marque ningún caso como `ok` (publica fuentes y no
-decide, ADR 0012) y que cada caso deja su decisión auditable. La línea base de
-falsos `ok` de la cascada v1 se retiró con ese motor; la calidad de la
-recuperación se vigila con `tests/datos/banco_general`.
+decide, ADR 0012) y que cada caso deja su decisión auditable. La calidad de la
+recuperación se mide con `tests/datos/banco_pasajes`.

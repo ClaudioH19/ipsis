@@ -65,7 +65,7 @@ row that is not empty, as before, in 24. These are difficult sheets, taken from 
 
 ## Limits
 
-- **It finds records; it does not count, sort or add.** See "Fuentes tabulares" in the [plan](../plan/README.md).
+- **It finds records; it does not count, sort or add.** See the [plan](../plan/README.md#preguntas-que-se-calculan).
 - A question that chains several conditions over several tables is often not answered by a single record.
 - A relation whose column has an unrelated name (`ReportsTo`, which points to employees) is only found if it is declared or its values are distinctive.
 - Privacy goes by column names in Spanish, English and Portuguese. Free text with personal data is not detected, and names of people are not hidden.

@@ -27,7 +27,7 @@ models).
 ```mermaid
 flowchart LR
     subgraph Site["Your website"]
-        W["Widget<br/>widget.js + avatar.js"]
+        W["Widget<br/>widget.js + avatar.js<br/>reader.js on demand"]
     end
     subgraph Server["Your server"]
         C["Caddy<br/>HTTPS"] --> API["FastAPI service<br/>ipsis serve"]
@@ -86,6 +86,8 @@ Rules, checked by `tests/test_arquitectura.py`:
 |---|---|
 | `contratos.py` | Protocols of the swappable components: parser, chunker, dense and sparse encoders, retriever, fusion, reranker, verifier and the query engine |
 | `esquemas.py` | Strict Pydantic schemas crossing boundaries: `ChunkRecord`, `RetrievalCandidate`, `LecturaQA`, `EvidenceSpan`, `AssistantResult`, diagnostics |
+| `documentos.py`, `lectura.py` | The prepared document: blocks, tables and cells with their offsets, and the text the models read |
+| `progreso.py`, `traza.py` | Progress events and the trace of a question (`--diagnostics`), off by default |
 | `registro.py` | Registry of factories by type and name |
 
 ### `configuracion/` — project files
@@ -100,6 +102,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `perfiles.py` | Profiles `light`, `medium` and `bm25` (models, budget, retrieval mode, per-language rerankers); merge profile ← `engine.yaml` |
 | `personalidad.py` | `personality.yaml`: tone, avatar and the event catalog |
 | `rutas.py` | Relative paths of a project |
+| `variantes_modelos.py` | Alternative models to compare with `medium` (development) |
 
 ### `lenguaje/` — everything that depends on the language
 
@@ -108,20 +111,28 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `paquete.py` | Language packs (`es`, `en`, `pt`) and the universal fallback |
 | `texto.py` | `terminos()` (the only path from text to terms) and `dividir_oraciones()` |
 | `lexico.py` | BM25, TF-IDF, MMR and the lexical coverage `s_cov` |
-| `consultas.py` | Reading a question: relation and generic words, project synonyms and content terms |
+| `consultas.py`, `lexico_base.py` | Content terms and generic words of a question |
+| `ortografia.py` | Typo correction towards the words of the documents ([lexical](methodology/lexical.md#typos)) |
+| `subpreguntas.py` | Splits a message with several questions ([ADR 0014](decisions/0014-several-questions-in-one-message.md)) |
 | `sinonimos.py` | Synonyms for BM25: project groups, language lists and the dictionaries cut down to a corpus ([ADR 0017](decisions/0017-synonyms-in-the-search.md)); lexical provenance hash |
 | `entidades.py` | Universal and pack entities (dates, amounts, deadlines, references) |
 | `dominio.py` | Your own domain rules (`domain.yaml`) |
 | `tonos.py` | Answer tones, their linter and neutrality |
+| `voz.py` | Fixed interface messages and the frequently asked questions |
 
 ### `ingesta/` — from files to fragments
 
 | Module | What it does |
 |---|---|
 | `catalogo.py` | `documents/catalog.yaml`: what is loaded and active |
-| `parsear.py` | PDF, DOCX, Markdown and TXT to text with structure and offsets |
+| `parsear.py`, `latex.py` | PDF, DOCX, Markdown, LaTeX and TXT to text with structure and offsets |
+| `preparacion.py`, `unidades.py`, `hermanos.py`, `lectura.py` | The [structural preparation](methodology/preparacion-estructural.md): sections, tables, small pieces to search, and what tells similar sections apart ([ADR 0009](decisions/0009-structural-preparation-by-default.md)) |
+| `tabulares.py`, `hojas.py`, `fuentes_datos.py`, `descubrir.py`, `conexiones.py` | Spreadsheets, CSV, JSON and databases: finds the tables, their keys and relations, and writes each row as a record ([ADR 0018](decisions/0018-one-way-to-read-any-table.md)) |
+| `imagenes.py`, `figuras_pdf.py` | The images of a document and the text they go with ([ADR 0016](decisions/0016-images-of-the-documents.md)) |
+| `fichas.py`, `indice_media.py` | Video and audio records ([ADR 0011](decisions/0011-media-records-in-a-separate-lane.md)) |
+| `sincronizar.py` | Compares the catalog with the folder, for `ipsis sync` |
 | `ocr.py` | Optional OCR of PDF pages without text (Tesseract), with cache and confidence per page |
-| `chunking.py` | Fixed-size strategies (`CH-F256`, and `CH-F256S`, which never crosses sections); new projects use the structural preparation instead (`preparacion.py`, `unidades.py`, [ADR 0009](decisions/0009-structural-preparation-by-default.md)) |
+| `chunking.py` | Fixed-size pieces (`CH-F256`, and `CH-F256S`, which never crosses sections), only with `mode: legacy` |
 | `metadata.py` | Entities, TF-IDF keywords and a deterministic category |
 | `ingesta.py` | The full `ipsis index` sequence |
 
@@ -144,12 +155,16 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `manifiesto.py` | What the index was built with (model, stemmer, corpus hash) |
 | `sinonimos.py` | `synonyms.json`: the dictionary synonyms that are useful for the index (a cache) |
 | `payload.py` | Qdrant payload ↔ `ChunkRecord` |
+| `contextos.py` | The prepared documents next to the index, checked by hash |
+| `lectura_documento.py` | Reading around a source and searching inside its document ([ADR 0015](decisions/0015-read-around-a-source.md)) |
+| `imagenes.py` | The saved images of an index |
+| `presentacion.py` | Paragraphs and tables of a source, without changing its text |
 
 ### `consulta/` — the engine
 
 | Module | What it does |
 |---|---|
-| `v2/` | The engine: `motor.py` runs the stages and times them; `forma.py`, `resultados.py`, `paginacion.py` and `reranking.py` shape, publish and page the ranked sources |
+| `v2/` | The engine: `motor.py` runs the stages and times them; `forma.py`, `resultados.py`, `paginacion.py` and `reranking.py` shape, publish and page the ranked sources; `linea_clave.py` marks a line, off by default ([ADR 0013](decisions/0013-key-line-in-ranked-sources.md)) |
 | `recuperador.py` | The Qdrant retriever (dense + BM25 with RRF) |
 | `plantillas.py` | Loads the fixed texts: tone, connectors and conversational answers |
 | `salida.py` | Builds the result and the HTTP contract of an answer |
@@ -164,13 +179,13 @@ Rules, checked by `tests/test_arquitectura.py`:
 |---|---|
 | `banco.py` | The versioned bank format |
 | `golden.py` | CSV, JSONL and SQuAD 2.0 ↔ bank; question template |
-| `metricas.py` | Coverage, false `ok`, Clopper-Pearson risk, latencies |
+| `metricas.py` | Recall, MRR, fidelity of the offsets and latencies |
 | `benchmark.py`, `comparacion.py` | Per-profile reports and comparison |
 
 ### `aplicacion/` — use cases
 
-One per area, shared by the CLI and the API: `proyecto`, `corpus`,
-`consulta`, `modelos`, `golden`, `evaluacion`, `benchmark`, `diagnostico`
+One per area, shared by the CLI and the API: `proyecto`, `corpus`, `datos`
+(sources with tables), `sincronizar`, `preparacion`, `consulta`, `modelos`, `golden`, `evaluacion`, `benchmark`, `diagnostico`
 (`ipsis doctor` and `/ready`), `registro` (queries and `ipsis audit`),
 `personalidad`, `avatar`, `widget`, `estilos`, `modo` (development or
 production), `despliegue` and `publico` (public ↔ internal names).
@@ -185,13 +200,14 @@ production), `despliegue` and `publico` (public ↔ internal names).
 | `servicio/api.py` | FastAPI: `/ask`, `/config`, `/ready`, static files, CORS, cache and errors; translates the engine contract to the public one |
 | `servicio/admin.py` | `/admin` (API with a token) and `/admin/panel`: personality and styles, and also status, document upload and reindexing (`aplicacion/panel.py`); a reload replaces the engine in the background (`servicio/api.py::recargar_motor`) |
 | `servicio/seguridad.py` | Rate limit and widget keys |
-| `servicio/estaticos/` | `widget.js`, `avatar.js` (the bundled avatar engine) and the panel |
+| `servicio/estaticos/` | `widget.js`, `reader.js` (reading a document, loaded on demand), `avatar.js` (the bundled avatar engine) and the panel |
 
 ### `recursos/` — data shipped in the package
 
 `plantillas/` (what `ipsis init` copies), `mensajes/` (the en/es message
-catalog), `idiomas/`, `tonos/<language>/`, `perfiles/`, `avatares/` (Folio)
-and `despliegue/` (templates of `ipsis deploy prepare`).
+catalog), `idiomas/`, `tonos/<language>/`, `voz/` (interface messages),
+`sinonimos/`, `perfiles/`, `estilos/`, `avatares/` (Folio) and `despliegue/`
+(templates of `ipsis deploy prepare`).
 
 ## 4. Life of a question
 
@@ -200,7 +216,7 @@ flowchart TD
     P([Question]) --> C{courtesy}
     C -- "hello, thanks, help…" --> RF([Fixed answer])
     C -- no --> PR["preparation<br/>typo correction against<br/>the corpus vocabulary"]
-    WN[("filtered local WordNet<br/>source + sense + POS")] -.->|"query word absent from the corpus, one sense only"| R
+    WN[("synonyms<br/>project, language and dictionaries")] -.->|"only for a word absent from the corpus"| R
     PR --> R["retrieval<br/>original e5 vector + expanded BM25<br/>RRF fusion, spelling variants interleaved"]
     R --> CT["context<br/>neighboring literal passages<br/>(read from the document, not re-indexed)"]
     CT --> RR["reranking<br/>cross-encoder, progressive,<br/>inside the query budget"]
@@ -223,14 +239,8 @@ ranked literal sources for a person to review, with their citations, and says
 questions apart from the continuation cursors of "keep searching". The
 conversation memory (follow-ups such as "and abroad?") is not part of v2
 yet: the code that implemented it (`consulta/seguimiento.py`) is kept as the
-base of the plan in [docs/plan](plan/README.md). The stages in detail:
-[engine map](methodology/motor-v2.md) and
+base of the plan in [docs/plan](plan/README.md). In detail:
 [ranked sources](methodology/fuentes-v2.md).
-
-The former `heavy` profile was removed on 2026-10-08 (ADR 0003), and the v1
-engine (answer cascade, calibration and abstention alternatives) in October 2026. See
-[general regression](../herramientas/evaluacion/README.md) for reproducible
-measurements and alternative-model comparisons.
 
 ### Understanding the question
 
@@ -251,10 +261,13 @@ the lexical resources in [lexical](methodology/lexical.md).
 
 ```mermaid
 flowchart LR
-    D["documents/<br/>PDF · DOCX · MD · TXT"] --> PA[parse<br/>text + sections + offsets]
+    D["documents/<br/>PDF · DOCX · MD · LaTeX · TXT"] --> PA[parse<br/>text + sections + offsets]
+    T["spreadsheets · CSV · JSON<br/>SQLite · connected database"] --> DE[discover<br/>tables, keys, relations]
+    DE -- "one record per row" --> CH
     D -.->|"PDF page without text"| OCR["OCR (optional)<br/>Tesseract, confidence per page"]
     OCR -.-> PA
-    PA --> CH[chunking<br/>never across sections]
+    PA --> CH[structural preparation<br/>never across sections or tables]
+    PA -.->|"document_images"| IM[images.zip]
     CH --> ME[metadata<br/>entities, keywords]
     ME --> EM[e5 encoder<br/>passage: …]
     ME --> BM[BM25<br/>stemmed terms]
@@ -264,7 +277,8 @@ flowchart LR
     Q --> MA[manifest.json<br/>model, stemmer, hash]
 ```
 
-`ipsis index` rebuilds everything. `ipsis doctor` compares the manifest with
+`ipsis index` rebuilds everything beside the current index and switches to it at
+the end; `ipsis sync` does it only if something changed. `ipsis doctor` compares the manifest with
 the profile and the language, and a fingerprint of the documents with the
 indexed one, to tell when reindexing is needed.
 
@@ -291,8 +305,10 @@ sequenceDiagram
 | Route | What for |
 |---|---|
 | `POST /ask` | The question |
+| `POST /document/read` · `POST /document/find` | Read around a source and search inside its document (`document_reading`) |
+| `GET /document/image/{image_id}` | An image of a published passage (`document_images`) |
 | `GET /config` | What the widget needs: language texts, tone microcopy, styles, placement and avatar |
-| `GET /widget.js`, `/avatar.js`, `/styles.css`, `/avatars/*.avatar.json` | Static files (long cache in production) |
+| `GET /widget.js`, `/reader.js`, `/avatar.js`, `/styles.css`, `/avatars/*.avatar.json` | Static files (long cache in production) |
 | `GET /health` · `GET /ready` | Alive · ready, with the project diagnosis (503 when something blocks) |
 | `/admin/*`, `/admin/panel` | Personality, styles, status, documents and reindexing over HTTP, with a token and HTTPS |
 | `GET /source` | Source code (AGPL §13) |

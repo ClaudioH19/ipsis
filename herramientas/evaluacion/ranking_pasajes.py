@@ -1,4 +1,4 @@
-"""Rango de la fuente correcta por etapa (F0.2 de docs/methodology/precision-ingesta.md).
+"""Rango de la fuente correcta por etapa (docs/methodology/precision-ingesta.md).
 
 Dice si el error de «la fuente correcta no sale primera» es de recuperación o de
 orden. Por cada pregunta respondible de un banco con evidencias (por ejemplo
@@ -25,7 +25,7 @@ Requiere los modelos en caché
     python herramientas/evaluacion/ranking_pasajes.py <banco> --perfil medium \\
         --con-cabecera --salida /tmp/e1 --comparar /tmp/linea_base/ranking.json
 
-La partición por defecto es ``dev``; ``test`` se mide solo al cerrar (F5.1).
+La partición por defecto es ``dev``; ``test`` se mide solo al cerrar un cambio.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ GRABADOR: GrabadorCandidatos | None = None
 class GrabadorPublicados:
     """Registra, por pregunta, las fuentes que publica el motor v2, en su orden y sin su texto
     (``--volcar-publicados``): puntaje y su tipo, documento, ruta de sección, alcance, términos distintivos y si cada
-    una toca una evidencia. Alimenta ``forma_resultados.py`` (plan de presentación, P0). El banco real es privado:
+    una toca una evidencia. Alimenta ``forma_resultados.py``. El banco real es privado:
     no se escribe ni el texto de los pasajes ni el de la pregunta, solo el ``id`` del caso."""
 
     def __init__(self, ruta, perfil: str):

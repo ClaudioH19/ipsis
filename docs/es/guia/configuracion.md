@@ -325,7 +325,8 @@ ipsis models export org/modelo --int8 # desarrollo: convierte a ONNX
   - si está en la caché, y cuánto ocupa.
 
   Todo sale del catálogo (`ipsis/modelos/catalogo.py`). light usa solo el
-  denso; medium usa denso, reranker y lector.
+  denso; medium también el reranker. Su lector figura en la lista, pero solo se
+  carga con `v2.qa_highlights`.
 - **`download`** baja solo lo que falta. Un modelo compartido entre perfiles,
   como e5-small (light y medium), se descarga una sola vez.
   - Con `--profile` no cambia el perfil activo, y funciona fuera de un
@@ -366,7 +367,7 @@ análisis corrige erratas con el vocabulario del corpus («pasword» →
 «estacionamiento»; nunca una palabra real que el corpus no trae, como
 «feriados», ni un nombre propio).
 `ipsis ask --diagnostics` muestra cada corrección. Ver
-[paráfrasis informales](../../methodology/informal-paraphrases.md) (en inglés).
+[erratas](../../methodology/lexical.md#typos) (en inglés).
 
 Otro código funciona con un respaldo:
 

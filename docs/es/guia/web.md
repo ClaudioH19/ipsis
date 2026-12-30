@@ -11,7 +11,7 @@ Para configurarlo en HTML, Astro, Svelte, React, Angular o Python, consulta
 [integraciones web](integraciones.md): ejemplos ejecutables, CORS,
 configuración y cómo conservar el widget al navegar entre rutas.
 
-![Widget v2 con fuentes numeradas y contexto literal](../../assets/widget-sources-es.png)
+![El widget con una fuente abierta y las demás detrás](../../assets/widget-sources-es.png)
 
 ## Probar el widget y configurar el proyecto
 
@@ -254,8 +254,8 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
 ## Citas
 
 Cada fuente muestra primero su pasaje, con el texto literal, y debajo de dónde
-sale: sección y documento. «Leer contexto completo» añade el archivo, la
-versión y la posición en caracteres.
+sale: sección y documento. Tocar esa línea despliega el contexto, con
+el archivo, la versión y la posición en caracteres.
 
 ## Textos
 
@@ -273,7 +273,7 @@ versión y la posición en caracteres.
 
 ## Estilo
 
-Los resultados se distinguen con tarjetas (`cards`), separadores (`lines`) o
+Los resultados son hojas de papel (`cards`), separadores (`lines`) o
 un margen editorial (`editorial`). Los presets `classic`, `minimal`,
 `editorial`, `contrast`, `search`, `search_compact`, `ocean`, `forest`,
 `midnight` y `glass` combinan estos diseños con sus colores y tipografías. Dos de ellos van más
@@ -330,18 +330,14 @@ pregunta y tema; la respuesta fija se resuelve en el servicio. Las consultas
 con información documental añadida siguen consultando el índice. Las 142
 variantes de mensajes son un catálogo distinto de las preguntas reconocidas.
 
-La orientación ocupa dos líneas por defecto. **Mostrar completo** permite
-leerla en un área desplazable; **Contraer** devuelve el espacio a las fuentes.
-El menú **Ayuda** (el icono «?» del encabezado) muestra las acciones sobre la
-lista, sin cambiar su altura.
-La barra de carga y las transiciones de las tarjetas hacen visibles las
-consultas nuevas; respetan `animations.enabled` y el movimiento reducido.
+El menú **Ayuda** (el icono «?» del encabezado) se abre sobre los resultados,
+sin cambiar su altura. Todas las animaciones respetan `animations.enabled` y el
+movimiento reducido.
 
 Todo el aspecto vive en `config/styles.yaml` y se aplica sin reiniciar el
 servicio:
 
-- **Presets:** `ipsis widget theme list` y `ipsis widget theme apply editorial`
-  (`classic`, `minimal`, `editorial`, `contrast`).
+- **Presets:** `ipsis widget theme list` y `ipsis widget theme apply editorial`.
 - **Cada valor:** `ipsis widget style show` y, por ejemplo,
   `ipsis widget style set colors.accent=#0ea5e9 shape.panel_radius=10px
   typography.family="Inter, sans-serif"`. Secciones: `colors`,

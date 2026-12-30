@@ -35,7 +35,7 @@ questions never leave the server.
 
 Synthetic Spanish bank (`tests/datos/banco_multimedia/es/`: 20 records, 90 questions: 30 with a record, 30 about a document
 topic with no suitable record, 30 out of domain; 10 informal), `intfloat/multilingual-e5-small`, one run of
-`herramientas/evaluacion/carril_multimedia.py` (`docs/methodology/mediciones/multimedia/`). The threshold is the smallest
+`herramientas/evaluacion/carril_multimedia.py` ([results](../methodology/umbral-multimedia.md)). The threshold is the smallest
 one with zero records shown without matching in `dev` (rounded up): **0.874**. Results at 0.874:
 
 | Set | Shown without matching | Right record shown | Chapter right |

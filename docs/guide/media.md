@@ -61,12 +61,12 @@ optimistic and measure your own:
 python herramientas/evaluacion/carril_multimedia.py --banco <your bank> --salida /tmp/mm/carril
 ```
 
-The report is in [`docs/methodology/mediciones/multimedia/carril.md`](../methodology/mediciones/multimedia/carril.md). If the
+The report is in [media threshold](../methodology/umbral-multimedia.md). If the
 card appears when it should not, raise `min_score`; if it never appears, lower it a little and re-measure.
 
 ## What the widget shows
 
-After the sources and "Show more results", a separate block: "There is also a video about this", with the type, duration,
+After the sources, a separate block: "There is also a video about this", with the type, duration,
 version, title, chapter and minute, the record's description ("According to the video description") and an "Open the video"
 button that opens the link in a new tab. There is no embedded player. It never changes the document sources or their order,
 and appears only on the first page. The API returns it as `media` ([widget guide](web.md)).

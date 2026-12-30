@@ -60,12 +60,12 @@ son optimistas; mide las tuyas:
 python herramientas/evaluacion/carril_multimedia.py --banco <tu banco> --salida /tmp/mm/carril
 ```
 
-El informe está en [`docs/methodology/mediciones/multimedia/carril.md`](../../methodology/mediciones/multimedia/carril.md). Si la
+El informe está en [umbral del carril multimedia](../../methodology/umbral-multimedia.md). Si la
 tarjeta aparece cuando no debe, sube `min_score`; si nunca aparece, bájalo un poco y vuelve a medir.
 
 ## Qué muestra el widget
 
-Tras las fuentes y «Mostrar más resultados», un bloque aparte: «También hay un video sobre esto», con tipo, duración, versión,
+Tras las fuentes, un bloque aparte: «También hay un video sobre esto», con tipo, duración, versión,
 título, capítulo y minuto, la descripción de la ficha («Según la descripción del video») y un botón «Abrir el video» que abre el
 enlace en otra pestaña. No hay reproductor incrustado. Nunca cambia las fuentes de documentos ni su orden, y aparece solo en la
 primera página. La API lo devuelve como `media` ([guía del widget](web.md)).

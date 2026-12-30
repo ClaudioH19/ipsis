@@ -587,7 +587,6 @@ bankfile:
   small: 'el golden tiene {n} filas: sirve como prueba rápida; para comparar perfiles conviene tener al menos {minimum}'
   few_unanswerable: 'solo {n} de {total} filas son no_answer o false_premise (menos de {minimum:.0%}): no se puede medir bien el riesgo de falsos ok'
   no_traps: 'no hay filas ''same_topic_trap'': agrega preguntas sin respuesta sobre los mismos temas que las respondibles (p. ej. «¿Qué incluye la garantía?» junto a «¿Cuándo vence?»)'
-  not_certifiable: 'sirve para ajuste práctico, no para certificar: con 0 errores hacen falta al menos {needed} respuestas aceptadas en test para afirmar α=0,05 al 95% (hay ~{n} respondibles en test)'
   invalid_type: '{origin}: tipo {type!r} inválido; usa {valid}'
   needs_answer: '{origin}: una fila answerable necesita literal_answer copiada del documento'
   only_answerable: '{origin}: solo las filas answerable llevan literal_answer'
@@ -847,6 +846,7 @@ panel:
   eyes: Ojos
   save_colors: Guardar colores
   placement: Ubicación
+  beside_message: Junto a la frase del asistente
   header: Cabecera
   top_corner: Esquina superior
   bottom_corner: Esquina inferior

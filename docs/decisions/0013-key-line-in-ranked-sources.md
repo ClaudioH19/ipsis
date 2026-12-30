@@ -51,6 +51,6 @@ contract (`key_line`), the widget and the tests are what a better selector needs
 - Encode each chunk's lines once at indexing time, so the cost leaves the query and the cache starts warm.
 - Combine selectors: the dense and the reader agree on 70 % of the cases with 93 % precision (offline); a cheap reader
   restricted to the top candidate line may be affordable.
-- Measure with questions from real people before enabling it ([plan P5](../plan/README.md)).
+- Measure with questions from real people before enabling it.
 
 The widget budget moved from 40 to 41 KB gzip with this change; it had 50 bytes of headroom.

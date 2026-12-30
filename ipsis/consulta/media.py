@@ -1,4 +1,4 @@
-"""Búsqueda del carril multimedia (plan multimedia, M2.1): fichas de audio y video que corresponden a la pregunta.
+"""Búsqueda del carril multimedia: fichas de audio y video que corresponden a la pregunta.
 
 Busca en la colección ``…__media`` (``ipsis/ingesta/indice_media.py``) con el mismo modelo denso y el mismo cliente que
 los documentos. No toca las fuentes de documentos: el motor v2 la llama después de publicarlas.
@@ -13,7 +13,7 @@ Dos medidas, que no son lo mismo:
 Una ficha puede aparecer por sí misma o por uno de sus capítulos, y se muestra la unidad de mayor coseno: el capítulo si
 la pregunta es sobre él (lleva al minuto exacto) y la ficha si es sobre el video en general. El plan decía «si coinciden la
 ficha y un capítulo, el capítulo», pero eso mandaría al minuto de un capítulo cualquiera una pregunta sobre todo el video;
-``carril_multimedia.py`` (M2.2) mide el acierto del capítulo y puede ajustar la regla.
+``carril_multimedia.py`` mide el acierto del capítulo y puede ajustar la regla.
 """
 from __future__ import annotations
 

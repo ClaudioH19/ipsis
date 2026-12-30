@@ -1,12 +1,9 @@
 """Reporte del benchmark por perfiles (``ipsis benchmark --profiles``).
 
-Funciones puras sobre observaciones ya producidas: compara seguridad,
-cobertura, latencia y costo de cada perfil sobre los mismos casos. Las
-métricas de calidad son las de ``reporte_cobertura`` (P10.1).
-
-Un banco de regresión (el universal) sirve para **comparar** perfiles: sus
-cotas no certifican el riesgo de ningún cliente (eso lo hace ``ipsis calibrate``
-con el golden del cliente).
+Funciones puras sobre observaciones ya producidas: compara la calidad
+(``reporte_cobertura``), la latencia y el costo de cada perfil sobre los mismos
+casos. Un banco de regresión sirve para **comparar** perfiles, no dice cómo irá
+con los documentos de un cliente.
 """
 from __future__ import annotations
 

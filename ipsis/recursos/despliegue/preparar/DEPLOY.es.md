@@ -89,7 +89,7 @@ del contenedor, detén primero el servicio si Qdrant es local:
 
 ```bash
 docker compose stop asistente
-docker compose run --rm --no-deps asistente docker compose run --rm --no-deps asistente ipsis doctor
+docker compose run --rm --no-deps asistente ipsis doctor
 docker compose --profile https up -d
 ```
 
@@ -99,14 +99,12 @@ los estilos usan `ipsis widget style` o `config/styles.yaml`.
 
 ## Actualizar
 
-Medium usa e5-small + mMiniLM + mDeBERTa. Otros modelos
-se eligen en `config/engine.yaml::profile_overrides.models` (claves `dense`,
+Los modelos de cada perfil se ven con `ipsis models list`. Otros se eligen en
+`config/engine.yaml::profile_overrides.models` (claves `dense`,
 `reranker`, `reader`); conserva `retrieval.model: null` para usar ese denso.
 La imagen lee estos ajustes al descargar. Si cambian, reindexa y reconstruye
-con `docker compose build --no-cache asistente` antes de arrancar. En el
-repositorio fuente, `python herramientas/evaluacion/general.py --download`
-ejecuta la regresión documental; el golden real del proyecto sigue siendo
-necesario para valorar sus respuestas.
+con `docker compose build --no-cache asistente` antes de arrancar, y
+comprueba con preguntas reales del proyecto que las fuentes siguen siendo las esperadas.
 
 - **Documentos o configuración:** en tu equipo, `ipsis load`, `ipsis index`
   y `ipsis deploy prepare` de nuevo; copia la carpeta y ejecuta
