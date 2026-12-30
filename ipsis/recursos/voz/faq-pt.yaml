@@ -93,7 +93,7 @@ questions:
   answer: Permite comparar uma tabela apresentada visualmente com o texto literal publicado da mesma fonte.
 - topic: Tabelas e inventários
   question: Quais formatos de inventário o ipsis aceita?
-  answer: Pode carregar XLSX, XLS, CSV e TSV; veja os limites dos formatos na documentação do projeto.
+  answer: Pode carregar XLSX, XLS, CSV, TSV, JSON e SQLite, ou copiar um banco PostgreSQL ou MySQL; veja os limites dos formatos na documentação do projeto.
 - topic: Tabelas e inventários
   question: Como busco uma linha do inventário?
   answer: Cada registro mantém seus campos; use o nome ou código junto com o dado que precisa conferir.
@@ -147,7 +147,7 @@ questions:
   answer: Recupero os dados como aparecem nas fontes; novos cálculos exigem outra ferramenta e conferir os valores de origem.
 - topic: Alcance
   question: Você consulta bancos de dados em tempo real?
-  answer: Não. Trabalho com as fontes carregadas e indexadas no projeto; se os dados mudarem, carregue e indexe novamente.
+  answer: Não em tempo real. O projeto pode copiar um banco de dados e eu busco nessa cópia; se os dados mudarem, é preciso sincronizá-la de novo.
 - topic: Alcance
   question: Você consulta notícias ou informações da internet?
   answer: A busca do assistente consulta este projeto; não busca notícias na internet para completar as fontes.
@@ -221,7 +221,7 @@ questions:
   answer: Use ipsis load ou a aba Documentos do painel e depois reindexe para permitir a busca.
 - topic: Gerenciar documentos
   question: Quais formatos documentais o ipsis aceita?
-  answer: Aceita PDF com texto, DOCX, Markdown, TXT, XLSX, XLS, CSV e TSV; o OCR de PDF digitalizado é opcional.
+  answer: Aceita PDF com texto, DOCX, Markdown, TXT, XLSX, XLS, CSV, TSV, JSON e SQLite; o OCR de PDF digitalizado é opcional.
 - topic: Gerenciar documentos
   question: Quando devo reindexar meus documentos?
   answer: Depois de carregar ou alterar documentos, ou quando mudanças na preparação ou no modelo exigirem um novo

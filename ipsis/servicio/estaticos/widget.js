@@ -580,6 +580,7 @@
     ".rw-tabla tr:last-child>*{border-bottom:0;}.rw-tabla tr>*:last-child{border-right:0;}",
     ".rw-tabla th{font-weight:650;background:var(--rw-fondo);overflow-wrap:normal;hyphens:none;}",
     ".rw-tabla tbody tr:nth-child(even){background:color-mix(in srgb,var(--rw-fondo) 60%,transparent);}",
+    ".rw-ficha{min-width:0;width:100%;}.rw-ficha td,.rw-ficha th{min-width:0;padding:7px 12px;}.rw-ficha th{width:38%;overflow-wrap:anywhere;}",
     ".rw-fila-clave>*{background:color-mix(in srgb,var(--rw-acento) 14%,transparent);font-weight:600;}",
     ".rw-fila-clave>*:first-child{box-shadow:inset 3px 0 0 var(--rw-acento);}",
     ".rw-linea-clave{margin:.6em 0 .2em;padding:.5em .75em;border-left:3px solid var(--rw-acento);",
@@ -1416,19 +1417,31 @@
         var tabla = document.createElement("table"), cuerpo = document.createElement("tbody"), ocupadas = [];
         tabla.className = "rw-tabla";
         tabla.setAttribute("aria-label", texto("source_table"));
-        b.rows.forEach(function (fila, y) {
+        // Un solo registro se lee hacia abajo, «campo | valor»: a lo ancho, el dato buscado queda fuera de la pantalla.
+        var filas = b.rows, columnas = b.columns;
+        if (filas.length === 2 && columnas > 2 && !pendientes.length &&
+            filas.every(function (f) { return f.cells.length === columnas && f.cells.every(function (c, x) { return c.column === x; }); })) {
+          tabla.classList.add("rw-ficha");
+          columnas = 2;
+          filas = filas[1].cells.map(function (c, x) {
+            return { ficha: 1, cells: [filas[0].cells[x], Object.assign({}, c, { column: 1 })] };
+          }).filter(function (f) { return f.cells[1].text || contenedor.className.indexOf("vista") < 0; });
+          filas.forEach(function (f) { f.cells[0] = Object.assign({}, f.cells[0], { column: 0 }); });
+        }
+        filas.forEach(function (fila, y) {
           var tr = document.createElement("tr"), porColumna = {};
           fila.cells.forEach(function (c) { porColumna[c.column] = c; });
           if (linea && fila.cells.some(function (c) { return c.offset_start < linea[1] && c.offset_end > linea[0]; })) {
             tr.className = "rw-fila-clave";
           }
-          for (var x = 0; x < b.columns; x++) {
+          for (var x = 0; x < columnas; x++) {
             if (ocupadas[y] && ocupadas[y][x]) continue;
-            var c = porColumna[x], td = document.createElement(fila.header ? "th" : "td");
+            var c = porColumna[x], td = document.createElement(fila.header || fila.ficha && !x ? "th" : "td");
             if (c) {
               td.colSpan = c.column_span; td.rowSpan = c.row_span;
               if (c.locator) td.title = c.locator;
               if (fila.header) td.setAttribute("scope", c.column_span > 1 ? "colgroup" : "col");
+              else if (fila.ficha && !x) td.setAttribute("scope", "row");
               var finCelda = indice(c.offset_end);
               cortado(td, indice(c.offset_start), finCelda, finCelda + 1, escribir.bind(null, td));
               for (var j = y; j < y + c.row_span; j++) for (var k = x; k < x + c.column_span; k++) {

@@ -84,7 +84,7 @@ class ComandoServir(Comando):
         catalogo = Path("documents/catalog.yaml")
         catalogo_antes = catalogo.read_bytes() if catalogo.is_file() else b""
         if not es_proyecto:
-            if self.cargar.ejecutar(argparse.Namespace(ruta=str(fuente))) != 0:
+            if self.cargar.ejecutar(argparse.Namespace(ruta=str(fuente), database=None, include=[], exclude=[])) != 0:
                 raise RuntimeError(t("serve.load_failed"))
         catalogo_despues = catalogo.read_bytes() if catalogo.is_file() else b""
 

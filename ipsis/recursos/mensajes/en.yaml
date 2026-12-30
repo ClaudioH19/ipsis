@@ -71,8 +71,8 @@ profile:
   dense_changed: 'The dense model changed: {old} → {new}. The index must be rebuilt (the previous one is kept).'
 load:
   help: Copy a file or folder into the corpus and catalog it.
-  arg_path: File or folder with DOCX, PDF, Markdown, LaTeX, TXT, XLSX, XLS, CSV or TSV.
-  nothing: 'No supported file found in {path!r} (supported: .docx, .pdf, .md, .markdown, .tex, .txt, .xlsx, .xls, .csv, .tsv).'
+  arg_path: File or folder with DOCX, PDF, Markdown, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON or SQLite.
+  nothing: 'No supported file found in {path!r} (supported: .docx, .pdf, .md, .markdown, .tex, .txt, .xlsx, .xls, .csv, .tsv, .json, .jsonl, .db, .sqlite).'
   duplicate: '  = {file}: already loaded as doc_id={doc_id!r} (same content, skipped)'
   added: '  + {file}: doc_id={doc_id!r}, title={title!r}'
   warning: '      [!] {warning}'
@@ -82,6 +82,22 @@ load:
   rejected: '  x {file}: not loaded. {reason}'
   rejected_summary: '{n} file(s) were not loaded (see above); the rest were.'
   next: 'Next step: ''ipsis index''.'
+  opt_database: Environment variable with the address of a database (postgresql://…, mysql://…, mssql://…). It is copied read-only.
+  opt_include: Columns to publish even if they look like personal data, such as customer.phone.
+  opt_exclude: Tables or columns that are not published, such as logs or customer.notes.
+  one_source: give a file or folder, or a database with --database, but not both
+  updated: '  * {file}: updated (doc_id={doc_id!r})'
+  schema_header: '    What was recognized in {doc_id}:'
+  schema_table: '      {table}: {rows} rows · key: {key} · name: {label}'
+  schema_declared: '        {column} -> {table}'
+  schema_found: '        {column} -> {table} (inferred)'
+  schema_more: '      … and {n} more table(s)'
+  hidden_secret: '      Not published (they look like passwords or access keys): {columns}'
+  hidden_personal: '      Not published (they look like personal data): {columns}'
+  hidden_binary: '      Not published (binary content): {columns}'
+  hidden_excluded: '      Not published (you excluded them): {columns}'
+  hidden_how: '      To publish one, repeat the command with --include {example}'
+  schema_public: '      Any visitor will be able to see everything else. To remove something, repeat the command with --exclude table.column'
 sync:
   help: Update the catalog and the index after documents were added, renamed, changed or removed in the folder.
   opt_dry_run: Show what would change and exit, without touching anything.
@@ -108,6 +124,11 @@ sync:
   media_changed: 'The media cards changed since the last index: the index will be rebuilt.'
   images_pending: 'The images of the documents are missing or one changed: they will be saved without indexing the text again.'
   images_restart: 'If ''ipsis serve'' is running, restart it to show them.'
+  database_same: '  = {file}: the database of {variable} did not change'
+  database_changed: '  * {file}: the database of {variable} changed'
+  database_failed: '  x {file}: the previous copy of {variable} is kept; {error}'
+  database_added: '      New in the database, and published: {names}'
+  database_removed: '      No longer in the database: {names}'
 index:
   help: Parse, chunk, embed and store the index.
   opt_corpus: 'Folder with the documents to index (default: ''documents'').'
@@ -1083,3 +1104,17 @@ media:
   chapter_not_object: "chapters[{n}] must be a mapping with 'at' and 'title'"
   chapter_order: 'chapters[{n}].at must be later than the previous chapter'
   chapter_after_duration: 'chapters[{n}].at is not before the duration'
+data:
+  too_large: '{name}: more than {limit} cells; split the file'
+  bad_json: '{name} is not valid JSON: {detail}'
+  bad_database: 'could not open {name} as a SQLite database: {detail}'
+  table_skipped: 'table {table} is not published: it has {rows} rows and with it the database exceeds the maximum of {limit} cells'
+  table_unreadable: 'table {table} could not be read: check the permissions of the database user'
+  columns_hidden: 'not copied from {table}: {columns}'
+  no_tables: 'the database has no table that this user can read'
+  url_in_command: 'write the name of an environment variable, not the address: that way the password stays out of your history and of the project'
+  env_missing: 'the environment variable {name} is missing or empty: store the database address there, e.g. postgresql://user:password@server/database'
+  bad_url: 'the database address is not valid; something like postgresql://user:password@server/database is expected'
+  driver_missing: 'the {name} driver is missing: install ipsis with the "databases" extra'
+  connection_failed: 'could not read the database: {detail}'
+  other_schemas: 'there are tables in other schemas that were not read: {names}'

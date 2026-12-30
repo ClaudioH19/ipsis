@@ -36,11 +36,12 @@ def avisos_de_ocr(avisar):
     return con_progreso(avisar)
 
 
-def cargar_documentos(archivos: list[Path]):
-    """Copia los archivos al corpus y los registra en el catálogo."""
+def cargar_documentos(archivos: list[Path], incluir=(), excluir=()):
+    """Copia los archivos al corpus y los registra en el catálogo. ``incluir`` y ``excluir`` (``tabla`` o ``tabla.columna``)
+    valen para las fuentes con tablas."""
     from ipsis.ingesta.catalogo import agregar_documentos_al_catalogo
 
-    return agregar_documentos_al_catalogo([str(a) for a in archivos])
+    return agregar_documentos_al_catalogo([str(a) for a in archivos], incluir=incluir, excluir=excluir)
 
 
 def indexar_proyecto(carpeta_corpus: str):

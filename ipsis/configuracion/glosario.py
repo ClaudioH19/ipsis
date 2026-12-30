@@ -202,6 +202,7 @@ CATALOGO = {
     "documentos": _c("documents", {
         "archivo": _c("file"), "doc_id": _c("doc_id"), "doc_titulo": _c("doc_title"), "version": _c("version"),
         "vigente": _c("active"), "hash_contenido": _c("content_hash"),
+        "incluir": _c("include"), "excluir": _c("exclude"), "conexion": _c("connection_env"),
     }, lista=True),
 }
 

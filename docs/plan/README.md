@@ -99,28 +99,20 @@ sin calibrar con preguntas de personas reales.
 
 ## Fuentes tabulares
 
-Propuesta, sin implementar. Hoy `ipsis` lee XLSX, XLS, CSV y TSV y localiza registros (fila con encabezados y
-coordenadas); no calcula existencias ni suma filas, no tiene conector de base de datos ni sincronización, y repetir `load` no
-reemplaza con seguridad un inventario. La clave del widget es pública: no separa datos por persona, rol ni bodega. Lo único
-hecho es neutralizar el banco de ayuda de v2 (asistente multipropósito que recupera de las fuentes configuradas y muestra
-su procedencia).
+**Hecho** ([ADR 0018](../decisions/0018-one-way-to-read-any-table.md)): planillas, JSON, SQLite y bases conectadas se leen con un solo
+mecanismo que descubre tablas, claves, nombres y relaciones. Reemplaza al «mapeo explícito por fuente» de la propuesta anterior,
+donde el administrador escribía a mano clave, campos y alias: no servía para una base que ipsis no conoce. Las columnas privadas quedan fuera y
+el administrador corrige con `include` y `exclude`.
 
-Principios de la propuesta:
+**Falta: preguntas que se calculan.** «¿Cuántos pedidos hay?», «el más caro», «los de marzo», «total de stock». El ranking encuentra
+registros, no cuenta ni ordena, y nunca debe decidir una suma. Con el esquema descubierto se puede consultar la copia de forma exacta:
+plantillas fijas de consulta (contar, filtrar, ordenar, sumar) sobre columnas y valores reconocidos en la pregunta, sin generar SQL
+libre. Principios que siguen en pie:
 
-- **Consulta exacta, no ranking.** Registro por clave y campos configurados, con su origen y fecha de corte. Estados:
-  `ok`, `not_found`, `ambiguous`, `field_unavailable`, `stale`, `source_unavailable`. Un cero, una celda vacía y la ausencia
-  de registro son estados distintos. El ranking documental nunca decide valores ni agregaciones.
-- **Mapeo explícito por fuente.** El administrador declara clave, campos, tipos, unidades y alias (válidos solo en esa
-  fuente). Si cambia una columna, la actualización falla; no se elige otra por parecido.
-- **Vista aprobada, solo lectura.** Se lee una vista con tablas, columnas y filas listadas; todo lo no configurado se deniega.
-  Lo excluido no llega a exportaciones, embeddings, payloads, contexto, logs ni copias. Públicos distintos exigen índices
-  separados o autenticación que cubra todas las rutas de lectura. Los secretos viven en el entorno; las consultas están
-  predefinidas y parametrizadas.
-- **Snapshots completos y atómicos.** Se prepara el índice nuevo fuera del activo y se publica junto con registros, catálogo y
-  manifiesto. Si falla, se conserva la generación anterior con su fecha y se rechazan valores exactos al vencer el límite. Una
-  revocación de permisos bloquea de inmediato. Un escaneo periódico no es «tiempo real».
+- Estados separados: `ok`, `not_found`, `ambiguous`, `field_unavailable`, `stale`. Un cero, una celda vacía y la ausencia de registro no son lo mismo.
+- Mostrar siempre qué se entendió (tabla, columna y filtro) y las filas usadas. Si hay más de una lectura, mostrarlas y no elegir.
+- La clave del widget es pública: no separa datos por persona, rol ni bodega. Públicos distintos exigen índices separados o
+  autenticación en todas las rutas de lectura.
 
-Orden: (1) ayuda neutral del motor, hecho; (2) migrar identidad y tonos de v1 preservando nombres elegidos; (3) contrato
-tabular con pruebas de alias, claves compuestas, nulos y cambio de esquema; (4) consulta exacta con aislamiento por audiencia;
-(5) conector y sincronización sobre un motor de base de datos concreto. Por definir al implementar: el primer motor, la
-audiencia del inventario y la antigüedad máxima admisible.
+**Límite actual.** Cada fila es un registro del índice (unos 50 KB de memoria al indexar); por eso una base admite 200.000 celdas. Las
+consultas exactas también quitarían ese límite.

@@ -93,7 +93,7 @@ questions:
   answer: Permite comparar una tabla presentada visualmente con el texto literal publicado de la misma fuente.
 - topic: Tablas e inventarios
   question: ¿Qué formatos de inventario acepta ipsis?
-  answer: Puede cargar XLSX, XLS, CSV y TSV; consulta los límites de formatos en la documentación del proyecto.
+  answer: Puede cargar XLSX, XLS, CSV, TSV, JSON y SQLite, o copiar una base PostgreSQL o MySQL; consulta los límites de formatos en la documentación del proyecto.
 - topic: Tablas e inventarios
   question: ¿Cómo se busca una fila de inventario?
   answer: Cada registro conserva sus campos; usa su nombre o código junto al dato que necesitas revisar.
@@ -149,7 +149,7 @@ questions:
   answer: Recupero los datos tal como están en las fuentes; los cálculos nuevos requieren otra herramienta y revisar los valores de origen.
 - topic: Alcance
   question: ¿Consultas bases de datos en vivo?
-  answer: No. Trabajo con las fuentes cargadas e indexadas en el proyecto; si los datos cambian, hay que volver a cargarlos e indexarlos.
+  answer: No en vivo. El proyecto puede copiar una base de datos y yo busco en esa copia; si los datos cambian, hay que sincronizarla de nuevo.
 - topic: Alcance
   question: ¿Consultas noticias o información de internet?
   answer: La búsqueda del asistente consulta este proyecto; no busca noticias en internet para completar las fuentes.
@@ -224,7 +224,7 @@ questions:
   answer: Usa ipsis load o la pestaña Documentos del panel y luego reindexa para hacerlos buscables.
 - topic: Gestionar documentos
   question: ¿Qué formatos documentales acepta ipsis?
-  answer: Admite PDF con texto, DOCX, Markdown, TXT, XLSX, XLS, CSV y TSV; el OCR de PDF escaneados es opcional.
+  answer: Admite PDF con texto, DOCX, Markdown, TXT, XLSX, XLS, CSV, TSV, JSON y SQLite; el OCR de PDF escaneados es opcional.
 - topic: Gestionar documentos
   question: ¿Cuándo debo reindexar mis documentos?
   answer: Después de cargar o cambiar documentos, o cuando cambie una preparación o modelo que requiera un índice

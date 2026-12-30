@@ -113,11 +113,14 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
         if tabla is not None:
             from ipsis.ingesta.lectura import contexto_tabla
 
-            lectura = contexto_tabla(documento, tabla, [e.element_id for e in grupo])
+            lectura = contexto_tabla(documento, tabla, [e.element_id for e in grupo], por_id)
             padre.metadata["contexto_lectura"] = lectura.model_dump(mode="json")
         padres[pid] = padre
         prefijo = "\n".join([documento.titulo, *padre.seccion_path,
             *[documento.texto_completo[r["offset_inicio"]:r["offset_fin"]] for r in contexto_refs]])
+        # «ArtistId» también se busca como «Artist Id»: solo en el texto que se indexa, no en el que se muestra.
+        if nombres := grupo[0].metadata.get("search_names"):
+            prefijo += "\n" + nombres
         buscables = grupo[1:] if documento.parser_version.startswith("tabular-") and tabla else grupo
         for e in buscables:
             # Filas completas siempre; párrafos largos se dividen sin perder texto.

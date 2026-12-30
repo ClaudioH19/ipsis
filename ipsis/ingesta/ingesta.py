@@ -21,9 +21,9 @@ from ipsis.recursos.mensajes import t
 def parsear_corpus(carpeta_corpus: str, preparacion: str | None = None) -> list[DocumentoParseado]:
     """Parsea todo el catálogo (``documents/catalog.yaml``) con el despacho por
     extensión de ``ipsis/ingesta/parsear.py::parsear_documento``: documentos y
-    archivos tabulares XLSX/XLS/CSV/TSV, sin
+    fuentes con tablas (planillas, JSON y bases de datos), sin
     que este módulo (ni ningún otro consumidor de ``DocumentoParseado``)
-    tenga que saber cuál es cuál."""
+    tenga que saber cuál es cuál. Las fuentes con tablas se leen juntas: una puede apuntar a otra."""
     from ipsis.nucleo.progreso import informar
 
     docs = []
@@ -35,6 +35,7 @@ def parsear_corpus(carpeta_corpus: str, preparacion: str | None = None) -> list[
     if preparacion not in {"legacy", "estructural_v1"}:
         raise ValueError("preparación desconocida")
     entradas = entradas_vigentes()
+    esquemas = esquema_del_corpus(carpeta_corpus, entradas)
     for numero, entrada in enumerate(entradas, 1):
         informar("documento", archivo=entrada["archivo"], actual=numero, total=len(entradas))
         ruta = str(Path(carpeta_corpus) / entrada["archivo"])
@@ -42,12 +43,25 @@ def parsear_corpus(carpeta_corpus: str, preparacion: str | None = None) -> list[
             from ipsis.ingesta.preparacion import como_documento_parseado, preparar_documento
 
             doc = como_documento_parseado(preparar_documento(ruta, doc_id=entrada["doc_id"],
-                doc_titulo=entrada["doc_titulo"], version=entrada["version"]))
+                doc_titulo=entrada["doc_titulo"], version=entrada["version"], esquema=esquemas.get(ruta)))
+        elif ruta in esquemas:
+            from ipsis.ingesta.tabulares import parsear_tabular
+
+            doc = parsear_tabular(ruta, entrada["doc_id"], entrada["doc_titulo"], entrada["version"], esquemas[ruta])
         else:
             doc = parsear_documento(ruta, doc_id=entrada["doc_id"], doc_titulo=entrada["doc_titulo"],
                                      version=entrada["version"])
         docs.append(doc)
     return docs
+
+
+def esquema_del_corpus(carpeta_corpus: str, entradas: list[dict]) -> dict:
+    """El esquema descubierto de todas las fuentes con tablas del catálogo, por ruta (ver ``tabulares.esquema_de``)."""
+    from ipsis.ingesta.tabulares import EXTENSIONES, esquema_de
+
+    con_tablas = [(str(Path(carpeta_corpus) / e["archivo"]), e.get("incluir") or (), e.get("excluir") or ())
+                  for e in entradas if Path(e["archivo"]).suffix.lower() in EXTENSIONES]
+    return esquema_de(con_tablas) if con_tablas else {}
 
 
 def construir_chunks_y_payloads(docs: list[DocumentoParseado], estrategia: str,
@@ -167,6 +181,7 @@ def huella_archivos(carpeta_corpus: str = rutas.DOCUMENTOS, cfg_rec: dict | None
         sufijo = Path(entrada["archivo"]).suffix.lower()
         if sufijo in EXTENSIONES:
             digest.update(VERSION_TABULAR.encode("utf-8"))
+            digest.update(repr((sorted(entrada.get("incluir") or ()), sorted(entrada.get("excluir") or ()))).encode("utf-8"))
         elif estructural_texto and sufijo in {".md", ".markdown", ".tex", ".txt", ".pdf"}:
             from ipsis.ingesta.preparacion import (
                 PARSER_VERSION_LATEX, PARSER_VERSION_MARKDOWN, PARSER_VERSION_PDF, PARSER_VERSION_TEXTO)

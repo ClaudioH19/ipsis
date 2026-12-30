@@ -21,6 +21,7 @@ class ResultadoSync:
     indice_desactualizado: bool = False  # el catálogo está al día, pero el índice falta o no incluye sus documentos
     imagenes_pendientes: bool = False  # faltan las imágenes de los documentos, o cambió alguna de un Markdown
     resumen_imagenes: object | None = None  # si solo hubo que guardar las imágenes, sin reindexar
+    conexiones: list = field(default_factory=list)  # EstadoConexion de cada base conectada
 
 
 def podar_versiones_antiguas(nombre_vigente: str, cfg_rec: dict, directorio: str = rutas.INDICE) -> list[str]:
@@ -63,8 +64,11 @@ def sincronizar(*, solo_plan: bool = False, indexar: bool = True, forzar: bool =
     from ipsis.ingesta import sincronizar as nucleo
     from ipsis.ingesta.indice_media import huella_fichas, media_desactualizado
 
+    from ipsis.aplicacion.datos import actualizar_conexiones
+
+    conexiones = actualizar_conexiones(carpeta, solo_ver=solo_plan)  # antes de comparar: sus copias también son archivos
     plan = nucleo.planificar(carpeta)
-    resultado = ResultadoSync(plan=plan)
+    resultado = ResultadoSync(plan=plan, conexiones=conexiones)
     # Sin media/ no se lee configuración alguna: ``sync`` sigue funcionando como antes en un proyecto mínimo.
     resultado.media_cambio = huella_fichas() is not None and media_desactualizado(config_recuperacion())
     resultado.imagenes_pendientes = imagenes_pendientes(carpeta)

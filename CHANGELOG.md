@@ -8,6 +8,18 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **One way to read any table, and the columns are discovered** ([ADR 0018](docs/decisions/0018-one-way-to-read-any-table.md)).
+  Spreadsheets, CSV, JSON, SQLite files and a connected PostgreSQL, MySQL or MariaDB database are read by the same mechanism.
+  It finds the tables of a sheet (with titles above, side by side, with two-level headers), the key of each one, how a row is
+  named and the relations, also between files. Each row becomes a record that reads on its own: the name of the artist and not
+  `ArtistId: 133`, an order with its products. `ipsis load` prints what was recognized.
+  `ipsis load --database VARIABLE` copies a database in a read-only transaction, with the address in an environment variable, and `ipsis sync` reads it again
+  and names the tables and columns that appear or disappear. It needs the new `databases` extra; files need nothing new.
+  **Anyone who can use the widget can see the data you load.** Columns that look like credentials are never published, and in a database neither is
+  personal data of people; `--include` and `--exclude` correct it. It finds records: it does not count, sort or add.
+  **Projects with spreadsheets need `ipsis sync` once**: until then they answer as before, but `/ready` says they are not ready.
+  Text documents do not change.
+- **A single record is shown as a "field | value" list** in the widget, instead of a wide row with the value off the screen.
 - **The images of the documents, next to their passage** ([ADR 0016](docs/decisions/0016-images-of-the-documents.md)). If the
   section of a source had a photo or a diagram, the widget shows it in its place with its caption, and touching it enlarges it.
   Word, Markdown and PDF. In a PDF, also the diagrams and plots drawn with lines, which are not stored as images: they are found

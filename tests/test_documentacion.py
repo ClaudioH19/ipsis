@@ -184,7 +184,8 @@ def test_la_guia_de_configuracion_describe_la_version_vigente(ruta, patron):
 
 # Cómo nombran los README a cada formato (``\b`` evita que «XLS» se dé por nombrado con «XLSX»; se admite el plural).
 NOMBRE_DE_FORMATO = {".docx": "DOCX", ".pdf": "PDF", ".md": "Markdown", ".markdown": "Markdown", ".tex": "LaTeX",
-                     ".txt": "TXT", ".xlsx": "XLSX", ".xls": "XLS", ".csv": "CSV", ".tsv": "TSV"}
+                     ".txt": "TXT", ".xlsx": "XLSX", ".xls": "XLS", ".csv": "CSV", ".tsv": "TSV",
+                     ".json": "JSON", ".jsonl": "JSON", ".ndjson": "JSON", ".db": "SQLite", ".sqlite": "SQLite", ".sqlite3": "SQLite"}
 
 
 @pytest.mark.parametrize("readme", [README_EN, README_ES], ids=["en", "es"])

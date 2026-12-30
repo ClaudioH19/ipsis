@@ -44,7 +44,8 @@ into confidence percentages.
 - **Verifiable reading:** literal text and offsets, expandable context,
   document paragraphs and headings, tables with columns and horizontal scrolling.
 - **Documents and inventories:** text PDFs, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
-  CSV and TSV. Records retain their fields; it does not sum stock or recalculate formulas.
+  CSV, TSV, JSON and SQLite, or a connected PostgreSQL or MySQL database. It finds the tables, their columns and
+  their relations by itself; it does not count, sum or recalculate formulas.
 - **Spanish, English and Portuguese help:** at least 100 recognized questions
   per language across ten topics, alongside 142 interface message variants.
   Mixed document queries still go through search.
@@ -251,7 +252,7 @@ retired; a project that still says `pipeline: v1` loads as v2.
 | [Configuration](docs/guide/configuration.md) | Project files and precedence |
 | [Widget](docs/guide/web.md) | Themes, API, accessibility and FAQ |
 | [Integrations](docs/guide/integrations.md) | Web frameworks, CORS and examples |
-| [Inventories](docs/guide/inventories.md) | Tables and format limits |
+| [Data](docs/guide/inventories.md) | Spreadsheets, JSON and databases: what is recognized, privacy and limits |
 | [Audio and video](docs/guide/media.md) | Records, threshold and widget card |
 | [Personality](docs/guide/personality.md) | Tones, Folio and panel |
 | [Deployment](docs/guide/deployment.md) | Docker, HTTPS and operations |

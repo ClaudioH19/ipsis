@@ -84,11 +84,14 @@ def inferir_titulo(doc: DocumentoParseado, nombre_archivo: str) -> str:
     recortado; si el documento no tiene ni un bloque, el nombre de archivo
     humanizado. Nunca inventa un título: siempre es texto que ya existe en
     el documento, o el nombre que el propio usuario le puso al archivo."""
-    primero_titulo = next((b.texto for b in doc.bloques if b.tipo_contenido == "titulo"), None)
+    titulos = [b.texto for b in doc.bloques if b.tipo_contenido == "titulo"]
+    # Una fuente con varias tablas no se llama como la primera de ellas: vale el nombre del archivo.
+    varias_tablas = len(titulos) > 1 and any(b.metadata.get("record_id") for b in doc.bloques)
+    primero_titulo = titulos[0] if titulos and not varias_tablas else None
     if primero_titulo:
         return primero_titulo
 
-    primero_narrativo = next((b.texto for b in doc.bloques if b.tipo_contenido == "narrativo"), None)
+    primero_narrativo = next((b.texto for b in doc.bloques if b.tipo_contenido == "narrativo" and not varias_tablas), None)
     if primero_narrativo:
         texto = primero_narrativo.strip()
         return texto[:80].rstrip() + ("..." if len(texto) > 80 else "")
@@ -145,16 +148,21 @@ def _append_entrada_catalogo(ruta_catalogo: str, entrada: dict) -> None:
         f"    version: {_yaml_valor(str(entrada['version']))}\n"
         f"    active: {'true' if entrada['vigente'] else 'false'}\n"
         f"    content_hash: {entrada['hash_contenido']}\n"
+        + "".join(f"    {clave}: {_yaml_valor(valor)}\n" for clave, valor in (
+            ("connection_env", entrada.get("conexion")), ("include", entrada.get("incluir")),
+            ("exclude", entrada.get("excluir"))) if valor)
     )
     ruta.write_text(texto_actual + bloque, encoding="utf-8")
 
 
 _CLAVES_ENTRADA = {"archivo": ("file", "archivo"), "vigente": ("active", "vigente"),
-                   "hash_contenido": ("content_hash", "hash_contenido")}
+                   "hash_contenido": ("content_hash", "hash_contenido"), "version": ("version",),
+                   "incluir": ("include", "incluir"), "excluir": ("exclude", "excluir")}
+_OPCIONALES = {"incluir", "excluir"}  # si la entrada no los tiene, se agregan
 
 
 def actualizar_entrada_catalogo(ruta_catalogo: str, doc_id: str, **cambios) -> None:
-    """Cambia ``archivo``, ``vigente`` y/o ``hash_contenido`` de la entrada ``doc_id`` editando solo esas líneas:
+    """Cambia los campos de ``_CLAVES_ENTRADA`` de la entrada ``doc_id`` editando solo esas líneas:
     los comentarios y el resto del archivo quedan intactos (mismo criterio que ``_append_entrada_catalogo``).
     Entiende las claves en inglés (``file``, ``active``, ``content_hash``) y las antiguas en español."""
     desconocidas = set(cambios) - set(_CLAVES_ENTRADA)
@@ -173,14 +181,19 @@ def actualizar_entrada_catalogo(ruta_catalogo: str, doc_id: str, **cambios) -> N
         fin += 1
     for campo, valor in cambios.items():
         texto = (("true" if valor else "false") if campo == "vigente" else
-                 _yaml_valor(valor) if campo == "archivo" else str(valor))
+                 _yaml_valor(valor) if campo in ("archivo", "version", *_OPCIONALES) else str(valor))
         for i in range(inicio, fin):
             m = re.match(rf"^(\s*(?:- )?)({'|'.join(_CLAVES_ENTRADA[campo])}):\s*.*$", lineas[i])
             if m:
                 lineas[i] = f"{m.group(1)}{m.group(2)}: {texto}"
                 break
         else:
-            raise KeyError(f"{doc_id}: no tiene {_CLAVES_ENTRADA[campo][0]}")
+            if campo not in _OPCIONALES:
+                raise KeyError(f"{doc_id}: no tiene {_CLAVES_ENTRADA[campo][0]}")
+            if valor:
+                sangria = re.match(r"\s*", lineas[marca].replace("- ", "  ", 1)).group(0)
+                lineas.insert(marca + 1, f"{sangria}{_CLAVES_ENTRADA[campo][0]}: {texto}")
+                fin += 1
     ruta.write_text("\n".join(lineas), encoding="utf-8")
 
 
@@ -197,10 +210,13 @@ class DocumentoCargado:
     # Otro documento del catálogo con el mismo nombre de archivo y distinto contenido:
     # el nuevo se agrega aparte y el anterior sigue vigente hasta que se retire.
     homonimo_de: str | None = None
+    # Ya estaba y cambió lo que se publica de él, o se volvió a leer su base.
+    actualizado: bool = False
     # Motivo por el que no se cargó (PDF escaneado, archivo dañado…); el resto sigue.
     rechazo: str | None = None
 
 
+_EXTENSIONES_TABULARES = {".xlsx", ".xls", ".csv", ".tsv", ".json", ".jsonl", ".ndjson", ".db", ".sqlite", ".sqlite3"}
 _EXTENSIONES_IMAGEN = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
 
 
@@ -227,7 +243,8 @@ def _copiar_imagenes(ruta_origen: Path, carpeta_corpus: Path, contenido: bytes) 
 
 
 def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas.DOCUMENTOS,
-                                    ruta_catalogo: str = CATALOGO_PATH) -> list[DocumentoCargado]:
+                                    ruta_catalogo: str = CATALOGO_PATH, *, incluir=(), excluir=(),
+                                    conexion: str | None = None, version: str = "1") -> list[DocumentoCargado]:
     """Copia cada archivo de ``rutas`` a ``carpeta_corpus`` (si no está ya
     ahí) y agrega una entrada nueva a ``documents/catalog.yaml`` -- salvo que su
     HASH de contenido ya esté registrado (misma carga repetida: se avisa y
@@ -258,7 +275,16 @@ def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas
         contenido = ruta_origen.read_bytes()
         hash_contenido = hashlib.sha256(contenido).hexdigest()
 
+        con_reglas = ext in _EXTENSIONES_TABULARES and bool(incluir or excluir)
         if hash_contenido in hashes_existentes:
+            previo = next(e for e in catalogo_actual if e["doc_id"] == hashes_existentes[hash_contenido])
+            reglas = {k: list(v) for k, v in (("incluir", incluir), ("excluir", excluir)) if v}
+            if con_reglas and any(list(previo.get(k) or ()) != v for k, v in reglas.items()):
+                actualizar_entrada_catalogo(ruta_catalogo, previo["doc_id"], **reglas)
+                resultado.append(DocumentoCargado(
+                    archivo=ruta_origen.name, doc_id=previo["doc_id"], doc_titulo=previo["doc_titulo"],
+                    version=str(previo.get("version", "1")), vigente=True, hash_contenido=hash_contenido, actualizado=True))
+                continue
             resultado.append(DocumentoCargado(
                 archivo=ruta_origen.name, doc_id=hashes_existentes[hash_contenido],
                 doc_titulo=t("runtime.already_loaded"), version="-", vigente=True,
@@ -298,14 +324,16 @@ def agregar_documentos_al_catalogo(rutas: list[str], carpeta_corpus: str = rutas
 
         entrada = {
             "archivo": destino.name, "doc_id": doc_id, "doc_titulo": titulo,
-            "version": "1", "vigente": True, "hash_contenido": hash_contenido,
+            "version": version, "vigente": True, "hash_contenido": hash_contenido,
+            **({"incluir": list(incluir), "excluir": list(excluir)} if con_reglas else {}),
+            **({"conexion": conexion} if conexion else {}),
         }
         _append_entrada_catalogo(ruta_catalogo, entrada)
         catalogo_actual.append(entrada)
         hashes_existentes[hash_contenido] = doc_id
 
         resultado.append(DocumentoCargado(
-            archivo=entrada["archivo"], doc_id=doc_id, doc_titulo=titulo, version="1",
+            archivo=entrada["archivo"], doc_id=doc_id, doc_titulo=titulo, version=version,
             vigente=True, hash_contenido=hash_contenido, advertencias=advertencias,
             homonimo_de=homonimo,
         ))

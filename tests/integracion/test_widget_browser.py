@@ -229,6 +229,42 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
 
 
 @pytest.mark.browser
+def test_un_solo_registro_se_lee_como_ficha_sin_perder_campos(navegador, servidor_widget):
+    """Una fila de planilla, JSON o base se lee hacia abajo: a lo ancho, el dato buscado quedaba fuera de la pantalla."""
+    filas = [["id", "nombre", "categoria", "color", "garantia", "precio"],
+             ["2", "Sierra circular", "Herramientas", "", "12 meses", "71990"]]
+    fuente, celdas = "", []
+    for fila in filas:
+        celdas.append([])
+        for x, valor in enumerate(fila):
+            fuente += " | " if x else ""
+            celdas[-1].append({"text": valor, "column": x, "column_span": 1, "row_span": 1, "locator": f"productos.{filas[0][x]}",
+                               "offset_start": len(fuente), "offset_end": len(fuente) + len(valor)})
+            fuente += valor
+        fuente += "\n" if fila is filas[0] else ""
+    publico = _pagina_fuentes(0, False)
+    publico["fragments"] = [{"chunk_id": "r", "doc_title": "Tienda", "section": "productos > Sierra circular", "version": "1",
+         "offset_start": 0, "offset_end": len(fuente), "text": fuente, "source_blocks": [
+             {"kind": "table", "text": fuente, "offset_start": 0, "offset_end": len(fuente), "columns": 6,
+              "rows": [{"header": True, "cells": celdas[0]}, {"header": False, "cells": celdas[1]}]}]}]
+    page = navegador.new_page(viewport={"width": 390, "height": 780})
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    page.goto(servidor_widget)
+    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.locator("#rw-input").fill("precio de la sierra")
+    page.get_by_role("button", name="Search", exact=True).click()
+    vista = page.locator(".rw-resultado-vista")
+    expect(vista.locator("tr")).to_have_text(["id2", "nombreSierra circular", "categoriaHerramientas", "garantia12 meses", "precio71990"])
+    expect(vista.get_by_role("rowheader", name="precio")).to_have_attribute("scope", "row")
+    assert vista.locator("table").evaluate("e => e.parentElement.scrollWidth <= e.parentElement.clientWidth")
+    page.locator(".rw-resultado summary").first.click()
+    contexto = page.locator(".rw-resultado-contexto")
+    expect(contexto.locator("tr")).to_have_count(6)  # el campo vacío también se lee ahí
+    expect(page.locator(".rw-fuente-literal pre")).to_have_text(fuente)
+    page.close()
+
+
+@pytest.mark.browser
 def test_estructura_inconsistente_o_barra_en_prosa_no_inventa_tablas(navegador, servidor_widget):
     page = navegador.new_page()
     fuente = "Usa A | B como alternativas.\n\nLa frase siguiente."

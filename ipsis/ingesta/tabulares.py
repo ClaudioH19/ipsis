@@ -1,4 +1,7 @@
-"""Inventarios: registros completos y coordenadas de origen, sin cálculo."""
+"""Fuentes con tablas (planillas, CSV, JSON y bases de datos): registros completos y su lugar de origen, sin cálculo.
+
+``leer_tablas`` abre cualquiera de ellas y entrega ``Tabla``; ``ipsis.ingesta.descubrir`` reconoce el esquema y este módulo
+escribe un registro por fila. No hay un camino por formato: solo cambia cómo se abre el archivo."""
 from __future__ import annotations
 
 import csv
@@ -7,9 +10,15 @@ import json
 import re
 from pathlib import Path
 
+from ipsis.ingesta.descubrir import Tabla, aplicar_reglas, componer, descubrir, nombre_registro, separar_nombre
+from ipsis.ingesta.fuentes_datos import EXTENSIONES_BASE, EXTENSIONES_JSON, leer_json, leer_sqlite
+from ipsis.ingesta.hojas import hallar_tablas
+
 MAX_CELDAS = 500_000
-PARSER_VERSION = "tabular-1"
-EXTENSIONES = {".xlsx", ".xls", ".csv", ".tsv"}
+MAX_CELDAS_BASE = 200_000  # entre todas las tablas de una base: unos 2 GB de memoria al indexar
+PARSER_VERSION = "tabular-2"
+_PLANILLAS = {".xlsx", ".xls", ".csv", ".tsv"}
+EXTENSIONES = _PLANILLAS | EXTENSIONES_JSON | EXTENSIONES_BASE
 
 
 def _texto(valor, formato="General"):
@@ -17,7 +26,9 @@ def _texto(valor, formato="General"):
         return ""
     if isinstance(valor, bool):
         return "TRUE" if valor else "FALSE"
-    if isinstance(valor, (date, datetime, time)):
+    if isinstance(valor, datetime):  # una fecha sin hora se lee como fecha
+        return valor.date().isoformat() if valor.time() == time(0) else valor.isoformat(" ")
+    if isinstance(valor, (date, time)):
         return valor.isoformat()
     if isinstance(valor, (int, float)):
         if isinstance(valor, float) and valor.is_integer():
@@ -49,7 +60,45 @@ def _celda_excel(celda, almacenada, hoja, avisos):
             valor = almacenada.value
             avisos.append(f"{hoja}!{celda.coordinate}: resultado de fórmula guardado; no se recalcula")
     return {"text": _texto(valor, celda.number_format), "locator": _referencia(hoja, celda.row, celda.column),
-            "value_type": celda.data_type, "number_format": celda.number_format, "formula": formula}
+            "value_type": celda.data_type, "number_format": celda.number_format, "formula": formula,
+            "bold": bool(celda.font and celda.font.b)}
+
+
+def _repetir_combinadas(filas, rangos, avisos, hoja):
+    """Una celda combinada hacia abajo vale para todas sus filas: se repite en cada una con la coordenada de la original."""
+    por_fila = dict(filas)
+    for r1, c1, r2, c2 in rangos:
+        origen = por_fila.get(r1)
+        if r2 > r1 and origen is not None and c1 < len(origen) and origen[c1]["text"].strip():
+            for f in range(r1 + 1, r2 + 1):
+                if f in por_fila and c1 < len(por_fila[f]):
+                    por_fila[f][c1] = dict(origen[c1])
+            avisos.append(f"{hoja}: celdas combinadas; su valor se lee en cada fila que abarcan")
+
+
+def _tablas_de_hoja(hoja, filas, columnas, combinadas, avisos, declarado):
+    """Las tablas que se reconocen en una hoja y, aparte, las filas que no son de ninguna."""
+    def coordenadas(cols):
+        return [{"text": _columna(c + 1), "locator": f"columna {_columna(c + 1)} (etiqueta de coordenada)"} for c in cols]
+
+    def recortar(celdas, cols):
+        return [celdas[c] if c < len(celdas) else {"text": "", "locator": _referencia(hoja, 0, c + 1)} for c in cols]
+
+    regiones = hallar_tablas(filas, columnas, combinadas)
+    for numero, region in enumerate(regiones, 1):
+        ultima = max([len(region.encabezado[1]) if region.encabezado else 0, *(len(f) for _, f in region.filas), 0])
+        cols = region.columnas
+        if cols == list(range(cols[0], cols[-1] + 1)) and cols[-1] == columnas - 1 and ultima > columnas:
+            cols = list(range(cols[0], ultima))
+        nombre = region.titulo or (hoja if len(regiones) == 1 or numero == 1 else f"{hoja} ({numero})")
+        if region.encabezado is None:
+            avisos.append(f"{hoja}: una tabla sin encabezados; se rotula con la letra de cada columna")
+            yield Tabla(hoja, nombre, coordenadas(cols), [(n, recortar(f, cols)) for n, f in region.filas])
+            continue
+        yield Tabla(hoja, nombre, recortar(region.encabezado[1], cols), [(n, recortar(f, cols)) for n, f in region.filas],
+                    region.encabezado[0], declarado, secciones=region.secciones)
+        if region.sueltas:
+            yield Tabla(hoja, "fuera de tablas", coordenadas(range(columnas)), region.sueltas)
 
 
 def _xlsx(ruta, avisos):
@@ -61,15 +110,20 @@ def _xlsx(ruta, avisos):
     try:
         valores = load_workbook(ruta, data_only=True, read_only=True, keep_links=False)
         for hoja in libro.worksheets:
-            if hoja.max_row * hoja.max_column > MAX_CELDAS:
+            # Una hoja con formato aplicado a columnas enteras declara un millón de filas: cuentan las que tienen algo.
+            con_datos = [(c.row, c.column) for f in hoja.iter_rows() for c in f if c.value is not None] \
+                if hoja.max_row * hoja.max_column <= 40 * MAX_CELDAS else [(hoja.max_row, hoja.max_column)]
+            ultima_fila, ultima_columna = (max(x) for x in zip(*con_datos)) if con_datos else (0, 0)
+            if ultima_fila * ultima_columna > MAX_CELDAS:
                 raise ValueError(f"{hoja.title}: rango de más de {MAX_CELDAS} celdas; divide el inventario")
+            if not con_datos:
+                continue
             if hoja.sheet_state != "visible":
                 avisos.append(f"Hoja oculta incluida: {hoja.title}")
-            if hoja.merged_cells.ranges:
-                avisos.append(f"{hoja.title}: celdas combinadas; no se propagan valores entre registros")
+            combinadas = [(r.min_row, r.min_col - 1, r.max_row, r.max_col - 1) for r in hoja.merged_cells.ranges]
             regiones = [(t.displayName, range_boundaries(t.ref), bool(t.headerRowCount)) for t in hoja.tables.values()]
             if not regiones:
-                regiones = [(hoja.title, (1, 1, hoja.max_column, hoja.max_row), False)]
+                regiones = [(hoja.title, (1, 1, ultima_columna, ultima_fila), False)]
             cubiertas = set()
             for nombre, (a, b, c, d), declarado in regiones:
                 if (c-a+1) * (d-b+1) > MAX_CELDAS:
@@ -83,15 +137,18 @@ def _xlsx(ruta, avisos):
                         cubiertas.add((celda.row, celda.column))
                     if any(c["text"].strip() for c in copias):
                         filas.append((fila[0].row, copias))
-                if filas:
-                    sin_header = bool(hoja.tables) and not declarado
-                    if sin_header:
-                        headers = [{"text": _columna(i), "locator": f"columna {_columna(i)} (etiqueta de coordenada)"} for i in range(a, c+1)]
-                        yield hoja.title, nombre, (0, headers), filas, False
-                        continue
-                    if not declarado:
-                        avisos.append(f"{hoja.title}: primera fila no vacía usada como encabezados; revisa la vista")
-                    yield hoja.title, nombre, filas[0], filas[1:], declarado
+                if not filas:
+                    continue
+                if not hoja.tables:
+                    _repetir_combinadas(filas, combinadas, avisos, hoja.title)
+                    anchas = [(r1, c1, c2) for r1, c1, _, c2 in combinadas]
+                    yield from _tablas_de_hoja(hoja.title, filas, ultima_columna, anchas, avisos, False)
+                elif declarado:
+                    yield Tabla(hoja.title, nombre, filas[0][1], filas[1:], filas[0][0], True)
+                else:
+                    headers = [{"text": _columna(i), "locator": f"columna {_columna(i)} (etiqueta de coordenada)"}
+                               for i in range(a, c+1)]
+                    yield Tabla(hoja.title, nombre, headers, filas)
             # No descartar notas ni registros fuera de tablas declaradas.
             if hoja.tables:
                 extras = []
@@ -106,7 +163,7 @@ def _xlsx(ruta, avisos):
                     headers = [{"text": _columna(i+1), "locator": f"columna {_columna(i+1)} (etiqueta de coordenada)"}
                                for i in range(hoja.max_column)]
                     avisos.append(f"{hoja.title}: filas fuera de tablas conservadas por coordenadas de columna")
-                    yield hoja.title, "fuera de tablas", (0, headers), extras, False
+                    yield Tabla(hoja.title, "fuera de tablas", headers, extras)
     finally:
         libro.close()
         if valores is not None:
@@ -138,12 +195,15 @@ def _xls(ruta, avisos):
                         valor = xlrd.error_text_from_code.get(valor, f"error XLS {valor}")
                     formato = libro.format_map[libro.xf_list[hoja.cell_xf_index(y, x)].format_key].format_str
                     celdas.append({"text": _texto(valor, formato), "locator": _referencia(hoja.name, y+1, x+1),
-                                   "number_format": formato, "value_type": str(celda.ctype)})
+                                   "number_format": formato, "value_type": str(celda.ctype),
+                                   "bold": bool(libro.font_list[libro.xf_list[hoja.cell_xf_index(y, x)].font_index].bold)})
                 if any(c["text"].strip() for c in celdas):
                     filas.append((y+1, celdas))
             if filas:
-                avisos.append(f"{hoja.name}: primera fila no vacía usada como encabezados; revisa la vista")
-                yield hoja.name, hoja.name, filas[0], filas[1:], False
+                combinadas = [(a + 1, c, b, d - 1) for a, b, c, d in hoja.merged_cells]
+                _repetir_combinadas(filas, combinadas, avisos, hoja.name)
+                yield from _tablas_de_hoja(hoja.name, filas, hoja.ncols, [(r1, c1, c2) for r1, c1, _, c2 in combinadas],
+                                           avisos, False)
     finally:
         libro.release_resources()
 
@@ -182,16 +242,43 @@ def _csv(ruta, avisos):
             filas.append((numero, [{"text": v, "locator": f"fila {numero}, columna {_columna(i+1)}"}
                                    for i, v in enumerate(valores)]))
     if filas:
-        avisos.append("CSV/TSV: primera fila no vacía usada como encabezados")
-        yield ruta.stem, ruta.stem, filas[0], filas[1:], True
+        ancho = max(len(f) for _, f in filas)
+        yield from _tablas_de_hoja(ruta.stem, filas, ancho, (), avisos, True)
 
 
-def parsear_tabular(ruta, doc_id, doc_titulo, version):
+def leer_tablas(ruta, origen="", incluir=(), excluir=()):
+    """``(tablas, avisos)`` de cualquier fuente con tablas, sin las columnas que no se publican. Todavía sin relacionar."""
+    ruta, avisos = Path(ruta), []
+    extension = ruta.suffix.lower()
+    if extension in EXTENSIONES_JSON:
+        tablas = leer_json(ruta, MAX_CELDAS)
+    elif extension in EXTENSIONES_BASE:
+        tablas, avisos = leer_sqlite(ruta, MAX_CELDAS_BASE, excluir)
+    else:
+        tablas = list({".xlsx": _xlsx, ".xls": _xls, ".csv": _csv, ".tsv": _csv}[extension](ruta, avisos))
+    for tabla in tablas:
+        tabla.origen = origen or ruta.name
+    return aplicar_reglas(tablas, incluir, excluir), avisos
+
+
+def esquema_de(rutas):
+    """Lee y relaciona varias fuentes a la vez: ``[(ruta, incluir, excluir)]`` → ``{ruta: (tablas, avisos, registros)}``.
+
+    Se descubren juntas porque una puede apuntar a otra: ``pedidos.csv`` a ``clientes.json``."""
+    leidas = {str(ruta): leer_tablas(ruta, incluir=incluir, excluir=excluir) for ruta, incluir, excluir in rutas}
+    todas = [t for tablas, _ in leidas.values() for t in tablas]
+    descubrir(todas)
+    registros = componer(todas)
+    return {ruta: (tablas, avisos, registros) for ruta, (tablas, avisos) in leidas.items()}
+
+
+def parsear_tabular(ruta, doc_id, doc_titulo, version, esquema=None):
+    """Un registro por fila. ``esquema`` es la entrada de ``esquema_de`` si se leyó junto con otras fuentes."""
     from ipsis.ingesta.parsear import Bloque, DocumentoParseado
 
     ruta = Path(ruta)
-    avisos, partes, bloques, offset, registros = [], [], [], 0, 0
-    lector = {".xlsx": _xlsx, ".xls": _xls, ".csv": _csv, ".tsv": _csv}[ruta.suffix.lower()]
+    tablas, avisos, registros_de = esquema or esquema_de([(ruta, (), ())])[str(ruta)]
+    avisos, partes, bloques, offset, registros = list(avisos), [], [], 0, 0
 
     def agregar(texto, seccion, metadata, tipo="tabla"):
         nonlocal offset
@@ -200,31 +287,37 @@ def parsear_tabular(ruta, doc_id, doc_titulo, version):
         offset += len(texto) + 1
         bloques.append(Bloque(len(bloques), seccion, len(seccion), tipo, texto, inicio, offset-1, metadata))
 
-    for hoja, nombre, (fila_header, headers), filas, declarado in lector(ruta, avisos):
+    for tabla in tablas:
+        headers, filas = registros_de[id(tabla)]
         ancho = max([len(headers), *(len(c) for _, c in filas)])
-        if not filas:
-            avisos.append(f"{hoja}: sin filas de datos")
+        lugar = [tabla.grupo] + ([tabla.nombre] if tabla.nombre != tabla.grupo else [])
+        if not filas or not ancho:
+            avisos.append(f"{tabla.grupo}: sin filas de datos")
             continue
-        agregar(hoja if nombre == hoja else f"{hoja} / {nombre}", [hoja, nombre], {}, "titulo")
-        for fila, datos in filas:
-            registro = json.dumps([hoja, nombre, fila], ensure_ascii=False)
-            seccion = [hoja] + ([nombre] if nombre != hoja else []) + [f"Fila {fila}"]
+        agregar(" / ".join(lugar), [tabla.grupo, tabla.nombre], {}, "titulo")
+        legibles = [separar_nombre(h["text"]) for h in headers]
+        busqueda = " | ".join(legibles) if legibles != [h["text"] for h in headers] else None
+        for indice, (fila, datos) in enumerate(filas):
+            registro = json.dumps([tabla.grupo, tabla.nombre, fila], ensure_ascii=False)
+            propio = nombre_registro(tabla, indice) or f"Fila {fila}"
+            seccion = lugar + ([tabla.secciones[fila]] if fila in tabla.secciones else []) + [propio]
             for es_header, celdas in ((True, headers), (False, datos)):
                 copias, textos, posicion = [], [], offset
                 for columna in range(ancho):
-                    fila_ref = fila_header if es_header else fila
-                    localizador = (f"fila {fila_ref}, columna {_columna(columna+1)} (posición omitida)"
-                        if ruta.suffix.lower() in {".csv", ".tsv"} else _referencia(hoja, fila_ref, columna+1))
+                    fila_ref = tabla.fila_encabezado if es_header else fila
+                    localizador = (_referencia(tabla.grupo, fila_ref, columna+1) if ruta.suffix.lower() in {".xlsx", ".xls"}
+                                   else f"fila {fila_ref}, columna {_columna(columna+1)} (posición omitida)")
                     c = celdas[columna] if columna < len(celdas) else {"text": "", "locator": localizador}
                     if columna:
                         posicion += 3
-                    copias.append({**c, "column": columna, "column_span": 1, "row_span": 1,
-                                   "offset_start": posicion, "offset_end": posicion + len(c["text"])})
+                    copias.append({**{k: v for k, v in c.items() if k != "bold"}, "column": columna, "column_span": 1,
+                                   "row_span": 1, "offset_start": posicion, "offset_end": posicion + len(c["text"])})
                     textos.append(c["text"])
                     posicion += len(c["text"])
                 agregar(" | ".join(textos), seccion, {"table_id": registro, "record_id": registro,
-                    "source_sheet": hoja, "source_row": fila, "header": es_header and declarado,
-                    "columns": ancho, "cells": copias, "parser_version": PARSER_VERSION})
+                    "source_sheet": tabla.grupo, "source_row": fila, "header": es_header and tabla.encabezado_declarado,
+                    "columns": ancho, "cells": copias, "parser_version": PARSER_VERSION,
+                    **({"search_names": busqueda} if busqueda else {})})
             registros += 1
     if not registros:
         raise ValueError("el inventario no contiene filas de datos recuperables")
@@ -232,14 +325,14 @@ def parsear_tabular(ruta, doc_id, doc_titulo, version):
                              advertencias=sorted(set(avisos)))
 
 
-def preparar_tabular(ruta, *, doc_id, doc_titulo, version="1"):
+def preparar_tabular(ruta, *, doc_id, doc_titulo, version="1", esquema=None):
     """La misma extracción en el contrato estructural: una tabla por registro."""
     import hashlib
     from ipsis.ingesta.preparacion import _hash
     from ipsis.nucleo.documentos import CeldaPreparada, DocumentoPreparado, ReferenciaFuente, TablaPreparada
     from ipsis.nucleo.esquemas import ElementRecord
 
-    doc = parsear_tabular(ruta, doc_id, doc_titulo, version)
+    doc = parsear_tabular(ruta, doc_id, doc_titulo, version, esquema)
     elementos, tablas, grupos = [], [], {}
     for b in doc.bloques:
         if b.metadata.get("record_id"):

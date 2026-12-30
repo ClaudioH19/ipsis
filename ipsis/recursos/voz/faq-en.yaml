@@ -93,7 +93,7 @@ questions:
   answer: It lets you compare a visually rendered table with the literal text published for the same source.
 - topic: Tables and inventories
   question: Which inventory formats does ipsis accept?
-  answer: It can load XLSX, XLS, CSV and TSV; see the project documentation for format limits.
+  answer: It can load XLSX, XLS, CSV, TSV, JSON and SQLite, or copy a PostgreSQL or MySQL database; see the project documentation for format limits.
 - topic: Tables and inventories
   question: How do I search an inventory row?
   answer: Each record keeps its fields; use its name or code with the value you need to review.
@@ -147,7 +147,7 @@ questions:
   answer: I retrieve data as it appears in the sources; new calculations require another tool and checking the original values.
 - topic: Scope
   question: Do you query live databases?
-  answer: No. I work with the sources loaded and indexed in the project; if the data changes, load and index it again.
+  answer: Not live. The project can copy a database and I search that copy; if the data changes, it has to be synchronized again.
 - topic: Scope
   question: Do you look up news or information on the internet?
   answer: The assistant searches this project; it does not search internet news to fill in source content.
@@ -219,7 +219,7 @@ questions:
   answer: Use ipsis load or the panel's Documents tab, then reindex to make them searchable.
 - topic: Managing documents
   question: Which document formats does ipsis accept?
-  answer: It supports text PDFs, DOCX, Markdown, TXT, XLSX, XLS, CSV and TSV; scanned PDF OCR is optional.
+  answer: It supports text PDFs, DOCX, Markdown, TXT, XLSX, XLS, CSV, TSV, JSON and SQLite; scanned PDF OCR is optional.
 - topic: Managing documents
   question: When should I reindex my documents?
   answer: After loading or changing documents, or when preparation or model changes require a new index.

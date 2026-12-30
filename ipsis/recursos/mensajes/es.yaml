@@ -71,8 +71,8 @@ profile:
   dense_changed: 'El modelo denso cambió: {old} → {new}. Hay que reconstruir el índice (el anterior se conserva).'
 load:
   help: Copia un archivo o carpeta al corpus y lo cataloga.
-  arg_path: Archivo o carpeta con DOCX, PDF, Markdown, LaTeX, TXT, XLSX, XLS, CSV o TSV.
-  nothing: 'No se encontró ningún archivo soportado en {path!r} (soportados: .docx, .pdf, .md, .markdown, .tex, .txt, .xlsx, .xls, .csv, .tsv).'
+  arg_path: Archivo o carpeta con DOCX, PDF, Markdown, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON o SQLite.
+  nothing: 'No se encontró ningún archivo soportado en {path!r} (soportados: .docx, .pdf, .md, .markdown, .tex, .txt, .xlsx, .xls, .csv, .tsv, .json, .jsonl, .db, .sqlite).'
   duplicate: '  = {file}: ya estaba cargado como doc_id={doc_id!r} (mismo contenido, se omite)'
   added: '  + {file}: doc_id={doc_id!r}, título={title!r}'
   warning: '      [!] {warning}'
@@ -82,6 +82,22 @@ load:
   rejected: '  x {file}: no se cargó. {reason}'
   rejected_summary: '{n} archivo(s) no se cargaron (ver arriba); el resto sí.'
   next: 'Siguiente paso: ''ipsis index''.'
+  opt_database: Variable de entorno con la dirección de una base (postgresql://…, mysql://…, mssql://…). Se copia en solo lectura.
+  opt_include: Columnas que sí se publican aunque parezcan datos personales, como cliente.telefono.
+  opt_exclude: Tablas o columnas que no se publican, como registros o cliente.notas.
+  one_source: indica un archivo o carpeta, o una base con --database, pero no ambos
+  updated: '  * {file}: actualizado (doc_id={doc_id!r})'
+  schema_header: '    Lo que se reconoció en {doc_id}:'
+  schema_table: '      {table}: {rows} filas · clave: {key} · nombre: {label}'
+  schema_declared: '        {column} -> {table}'
+  schema_found: '        {column} -> {table} (deducida)'
+  schema_more: '      … y {n} tabla(s) más'
+  hidden_secret: '      No se publican (parecen contraseñas o claves de acceso): {columns}'
+  hidden_personal: '      No se publican (parecen datos personales): {columns}'
+  hidden_binary: '      No se publican (contenido binario): {columns}'
+  hidden_excluded: '      No se publican (las excluiste): {columns}'
+  hidden_how: '      Para publicar una, repite el comando con --include {example}'
+  schema_public: '      Todo lo demás lo podrá ver cualquier visitante. Para quitar algo, repite el comando con --exclude tabla.columna'
 sync:
   help: Pone al día el catálogo y el índice cuando se agregan, renombran, cambian o borran documentos de la carpeta.
   opt_dry_run: Muestra qué cambiaría y termina, sin tocar nada.
@@ -108,6 +124,11 @@ sync:
   media_changed: 'Las fichas multimedia cambiaron desde el último índice: se reconstruirá el índice.'
   images_pending: 'Faltan las imágenes de los documentos o cambió alguna: se guardarán sin volver a indexar el texto.'
   images_restart: 'Si ''ipsis serve'' está abierto, reinícialo para mostrarlas.'
+  database_same: '  = {file}: la base de {variable} no cambió'
+  database_changed: '  * {file}: la base de {variable} cambió'
+  database_failed: '  x {file}: se conserva la copia anterior de {variable}; {error}'
+  database_added: '      Nuevo en la base, y se publica: {names}'
+  database_removed: '      Ya no está en la base: {names}'
 index:
   help: Parsea, fragmenta, vectoriza y persiste el índice.
   opt_corpus: 'Carpeta con los documentos a indexar (por defecto: ''documents'').'
@@ -1083,3 +1104,17 @@ media:
   chapter_not_object: "chapters[{n}] debe ser un mapa con 'at' y 'title'"
   chapter_order: 'chapters[{n}].at debe ser posterior al capítulo anterior'
   chapter_after_duration: 'chapters[{n}].at no es anterior a la duración'
+data:
+  too_large: '{name}: más de {limit} celdas; divide el archivo'
+  bad_json: '{name} no es un JSON válido: {detail}'
+  bad_database: 'no se pudo abrir {name} como base SQLite: {detail}'
+  table_skipped: 'la tabla {table} no se publica: tiene {rows} filas y con ella la base pasa del máximo de {limit} celdas'
+  table_unreadable: 'la tabla {table} no se pudo leer: revisa los permisos del usuario de la base'
+  columns_hidden: 'no se copian de {table}: {columns}'
+  no_tables: 'la base no tiene ninguna tabla que este usuario pueda leer'
+  url_in_command: 'escribe el nombre de una variable de entorno, no la dirección: así la contraseña no queda en el historial ni en el proyecto'
+  env_missing: 'la variable de entorno {name} no existe o está vacía: guarda ahí la dirección de la base, p. ej. postgresql://usuario:contraseña@servidor/base'
+  bad_url: 'la dirección de la base no es válida; se espera algo como postgresql://usuario:contraseña@servidor/base'
+  driver_missing: 'falta el controlador {name}: instala ipsis con el extra «databases»'
+  connection_failed: 'no se pudo leer la base: {detail}'
+  other_schemas: 'hay tablas en otros esquemas que no se leyeron: {names}'

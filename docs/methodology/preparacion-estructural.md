@@ -207,7 +207,7 @@ costos de embeddings, búsqueda, cross-encoder y lector se miden por separado.
 | LaTeX (`.tex`) | Se convierte a Markdown legible (`ipsis/ingesta/latex.py`) y se prepara como Markdown; parser `latex-estructura-1`. Títulos (`\chapter`…`\paragraph`, el nivel más alto presente es el 1), listas, `tabular` (filas-párrafo con su `\caption` como párrafo previo), entornos tipo teorema (una línea-título corta) y formato en línea reducido a su texto. **Las fórmulas se conservan como texto fuente** (`$…$` en línea; las de bloque, como párrafo propio) para poder buscarlas. Se descartan comentarios y preámbulo; macros desconocidas se quitan sin fallar. Con aviso |
 | Texto plano (`.txt`) | Párrafos bajo los títulos que reconoce el parser de texto; parser `texto-estructura-1` |
 | PDF | Secciones desde el outline del PDF o, sin él, desde las líneas en letra claramente mayor que el cuerpo; párrafos y listas como en el parser de PDF; parser `pdf-estructura-1`. Se conservan los avisos de OCR y de falta de estructura; un PDF escaneado sin OCR sigue rechazándose. Sin números de página ni tablas |
-| XLSX, XLS, CSV y TSV | Registros completos con etiquetas y coordenadas; parser `tabular-1`, sin recalcular fórmulas. Ver [inventarios](../guide/inventories.md) |
+| XLSX, XLS, CSV, TSV, JSON y SQLite | Registros completos con etiquetas y coordenadas, con las relaciones entre tablas resueltas; parser `tabular-2`, sin recalcular fórmulas. Ver [datos](../guide/inventories.md) |
 
 La tabla expresa capacidades de estructura, no comprensión de manuales,
 recetas, cuentos, leyes o diccionarios. Esos temas requieren evaluación real.

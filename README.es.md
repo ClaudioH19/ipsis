@@ -44,7 +44,8 @@ de certeza a partir del ranking.
 - **Lectura verificable:** texto y posiciones literales, contexto desplegable,
   párrafos y encabezados del documento, tablas con columnas y desplazamiento horizontal.
 - **Documentos e inventarios:** PDF con texto, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
-  CSV y TSV. Conserva registros y campos; no suma stock ni recalcula fórmulas.
+  CSV, TSV, JSON y SQLite, o una base PostgreSQL o MySQL conectada. Encuentra solo las tablas, sus columnas y
+  sus relaciones; no cuenta, no suma ni recalcula fórmulas.
 - **Ayuda en español, inglés y portugués:** al menos 100 preguntas reconocidas
   por idioma en diez temas, además de 142 variantes de mensajes de interfaz.
   Una pregunta mixta sobre documentos sigue usando la búsqueda.
@@ -253,7 +254,7 @@ como v2.
 | [Configuración](docs/es/guia/configuracion.md) | Archivos del proyecto y precedencia |
 | [Widget](docs/es/guia/web.md) | Temas, API, accesibilidad y preguntas frecuentes |
 | [Integraciones](docs/es/guia/integraciones.md) | Frameworks web, CORS y ejemplos |
-| [Inventarios](docs/es/guia/inventarios.md) | Tablas y límites de formatos |
+| [Datos](docs/es/guia/inventarios.md) | Planillas, JSON y bases de datos: qué se reconoce, privacidad y límites |
 | [Audio y video](docs/es/guia/multimedia.md) | Fichas, umbral y tarjeta del widget |
 | [Personalidad](docs/es/guia/personalidad.md) | Tonos, Folio y panel |
 | [Despliegue](docs/es/guia/despliegue.md) | Docker, HTTPS y operación |

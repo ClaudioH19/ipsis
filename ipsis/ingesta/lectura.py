@@ -5,8 +5,10 @@ from ipsis.nucleo.lectura import ContextoLectura, CopiaFuente
 from ipsis.nucleo.documentos import ReferenciaFuente
 
 
-def contexto_tabla(documento, tabla, filas_ids):
-    elementos = {e.element_id: e for e in documento.elementos}
+def contexto_tabla(documento, tabla, filas_ids, elementos=None):
+    """``elementos``: los del documento por id, si quien llama ya los tiene (con miles de tablas, armarlos cada vez pesa)."""
+    if elementos is None:
+        elementos = {e.element_id: e for e in documento.elementos}
     filas = {fid: i for i, fid in enumerate(tabla.filas_ids)}
     texto, copias = "", []
 

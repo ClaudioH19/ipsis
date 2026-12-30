@@ -111,6 +111,7 @@ Keep those extras on the `uv run` commands that need them.
 | `browser` | `uv sync --locked --extra test --extra browser` | Playwright |
 | `export` | `uv sync --locked --extra export` | Export models to ONNX; development only |
 | `ocr` | `uv sync --locked --extra ocr` | Read scanned PDFs; also needs Tesseract |
+| `databases` | `uv sync --locked --extra databases` | Connect a PostgreSQL, MySQL or MariaDB [database](inventories.md#connect-a-database); SQLite files do not need it |
 
 Production does not install torch. If you move the clone, run `uv sync` again.
 

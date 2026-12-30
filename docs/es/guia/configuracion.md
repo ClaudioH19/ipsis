@@ -483,6 +483,10 @@ otro contenido:
 - lo agrega como documento nuevo (`<nombre>-<hash>.<ext>`) y lo avisa;
 - los dos se indexan hasta que el anterior se marque `active: false`.
 
+Una fuente con tablas también puede llevar `include` y `exclude` (listas de `tabla` o `tabla.columna`), que deciden qué se
+publica, y `connection_env`, la variable de entorno con la dirección de la base de la que se copia. Los escribe `ipsis load`:
+ver [Datos](inventarios.md#qué-se-publica).
+
 ## Diagnóstico (`ipsis doctor`)
 
 `ipsis doctor` responde si el proyecto puede funcionar ahora y, si no, qué

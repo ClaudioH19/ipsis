@@ -40,7 +40,7 @@ ipsis index
 `ipsis prepare --index` also builds the index during preparation. The output
 folder must be new and outside the source project. The copy uses v2 and a
 separate structural index; the source keeps its configuration. This variant
-supports DOCX body structures, PDF, Markdown, LaTeX, plain text and XLSX/XLS/CSV/TSV records with explicit
+supports DOCX body structures, PDF, Markdown, LaTeX, plain text and XLSX/XLS/CSV/TSV/JSON/SQLite records with explicit
 extraction warnings (Markdown tables stay as paragraphs; PDF has no tables or page numbers). Preparation does not guarantee better answers. See
 [structural preparation](../methodology/preparacion-estructural.md).
 
@@ -105,7 +105,7 @@ interactive terminal use `/help serve` or `/help widget theme apply`; type
 `/serve ` and press Tab to see option descriptions. Help preserves the loaded
 engine and does not migrate project configuration.
 
-For inventory formats and extraction limits, see [inventories](inventories.md).
+For spreadsheets, JSON and databases, see [data](inventories.md).
 `ipsis serve` opens the themed widget at `/widget/demo.html` and enables
 `/admin/panel`. The terminal prints a temporary admin token if none is
 configured; production mode and widget access controls are preserved.
@@ -161,7 +161,7 @@ using the previous one. Each rebuild leaves the previous version on disk, for ro
 
 | Command | What it does |
 |---|---|
-| `ipsis load <file\|folder>` | Copies the documents (PDF with text, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV) to `documents/` and catalogs them. A file with the same name as one already loaded but different content is added separately: to retire the old one, set `active: false` in `documents/catalog.yaml` |
+| `ipsis load <file\|folder> [--database VARIABLE] [--include COLUMN] [--exclude TABLE]` | Copies the documents (PDF with text, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON, SQLite) to `documents/` and catalogs them. With `--database`, copies the tables of the database whose address is in that environment variable: see [Data](inventories.md). A file with the same name as one already loaded but different content is added separately: to retire the old one, set `active: false` in `documents/catalog.yaml` |
 | `ipsis index [--corpus FOLDER]` | Rebuilds the whole index. Run it after a profile change that asks for it (for document changes, `ipsis sync` is simpler). The previous index is kept until `ipsis sync --prune` |
 | `ipsis sync [--dry-run] [--no-index] [--force] [--prune]` | Brings the catalog and the index up to date with the `documents/` folder (new, renamed, changed and deleted files) and rebuilds the index. See [Keeping the index up to date](#keeping-the-index-up-to-date) |
 

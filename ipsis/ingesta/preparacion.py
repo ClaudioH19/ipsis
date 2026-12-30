@@ -16,11 +16,11 @@ PARSER_VERSION_LATEX = "latex-estructura-1"
 AVISO_VISUAL = "imágenes o formas: contenido visual no extraído"
 
 
-def preparar_documento(ruta, *, doc_id, doc_titulo, version="1"):
+def preparar_documento(ruta, *, doc_id, doc_titulo, version="1", esquema=None):
     from ipsis.ingesta.tabulares import EXTENSIONES, preparar_tabular
 
     if Path(ruta).suffix.lower() in EXTENSIONES:
-        return preparar_tabular(ruta, doc_id=doc_id, doc_titulo=doc_titulo, version=version)
+        return preparar_tabular(ruta, doc_id=doc_id, doc_titulo=doc_titulo, version=version, esquema=esquema)
     if Path(ruta).suffix.lower() == ".docx":
         return preparar_docx(ruta, doc_id=doc_id, doc_titulo=doc_titulo, version=version)
     if Path(ruta).suffix.lower() in {".md", ".markdown"}:
@@ -31,7 +31,7 @@ def preparar_documento(ruta, *, doc_id, doc_titulo, version="1"):
         return preparar_texto(ruta, doc_id=doc_id, doc_titulo=doc_titulo, version=version)
     if Path(ruta).suffix.lower() == ".pdf":
         return preparar_pdf(ruta, doc_id=doc_id, doc_titulo=doc_titulo, version=version)
-    raise ValueError("estructura-1 soporta DOCX, Markdown, LaTeX, texto, PDF, XLSX, XLS, CSV y TSV")
+    raise ValueError("estructura-1 soporta DOCX, Markdown, LaTeX, texto, PDF, XLSX, XLS, CSV, TSV, JSON y SQLite")
 
 
 def _hash(datos):

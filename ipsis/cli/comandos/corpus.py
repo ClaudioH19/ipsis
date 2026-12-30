@@ -20,9 +20,18 @@ class ComandoCargar(Comando):
     ayuda = "load.help"
 
     def registrar(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("ruta", metavar="path", help=t("load.arg_path"))
+        parser.add_argument("ruta", metavar="path", nargs="?", help=t("load.arg_path"))
+        parser.add_argument("--database", metavar="VARIABLE", help=t("load.opt_database"))
+        parser.add_argument("--include", nargs="+", action="extend", default=[], metavar="TABLE.COLUMN", help=t("load.opt_include"))
+        parser.add_argument("--exclude", nargs="+", action="extend", default=[], metavar="TABLE[.COLUMN]",
+                            help=t("load.opt_exclude"))
 
     def ejecutar(self, args: argparse.Namespace) -> int:
+        if bool(args.ruta) == bool(args.database):
+            print(t("cli.error", error=t("load.one_source")))
+            return 1
+        if args.database:
+            return self._conectar(args)
         try:
             archivos = archivos_de_ruta(Path(args.ruta))
         except FileNotFoundError as e:
@@ -34,7 +43,7 @@ class ComandoCargar(Comando):
 
         try:
             with avisos_de_ocr(print):  # el OCR cuenta qué página lee y con qué confianza
-                resultado = cargar_documentos(archivos)
+                resultado = cargar_documentos(archivos, args.include, args.exclude)
         except (FileNotFoundError, ValueError) as e:
             print(t("cli.error", error=e))
             return 1
@@ -46,19 +55,66 @@ class ComandoCargar(Comando):
             if d.ya_existia:
                 print(t("load.duplicate", file=d.archivo, doc_id=d.doc_id))
                 continue
+            if d.actualizado:
+                print(t("load.updated", file=d.archivo, doc_id=d.doc_id))
+                continue
             print(t("load.added", file=d.archivo, doc_id=d.doc_id, title=d.doc_titulo))
             for a in d.advertencias:
                 print(t("load.warning", warning=a))
             if d.homonimo_de:
                 print(t("load.homonym", doc_id=d.homonimo_de))
-        nuevos = sum(1 for d in resultado if not d.ya_existia and not d.rechazo)
+        _imprimir_esquema([d.doc_id for d in resultado if not d.ya_existia and not d.rechazo])
+        nuevos = sum(1 for d in resultado if not d.ya_existia and not d.rechazo and not d.actualizado)
         rechazados = sum(1 for d in resultado if d.rechazo)
         print(t("load.done", n=nuevos))
         if rechazados:
             print(t("load.rejected_summary", n=rechazados))
-        if nuevos:
+        if nuevos or any(d.actualizado for d in resultado):
             print(t("load.next"))
         return 1 if rechazados else 0
+
+    def _conectar(self, args: argparse.Namespace) -> int:
+        from ipsis.aplicacion.datos import ErrorConexion, conectar_base
+
+        try:
+            d, avisos = conectar_base(args.database, args.include, args.exclude)
+        except (ErrorConexion, ValueError) as e:
+            print(t("cli.error", error=e))
+            return 1
+        print(t("load.updated" if d.actualizado else "load.duplicate" if d.ya_existia else "load.added",
+                file=d.archivo, doc_id=d.doc_id, title=d.doc_titulo))
+        for a in [*avisos, *d.advertencias]:
+            print(t("load.warning", warning=a))
+        _imprimir_esquema([d.doc_id])
+        print(t("load.next"))
+        return 0
+
+
+def _imprimir_esquema(doc_ids: list[str], maximo: int = 40) -> None:
+    """Las tablas, claves y relaciones que se reconocieron, y lo que no se publica. Sin fuentes con tablas no dice nada."""
+    from ipsis.aplicacion.datos import esquema_reconocido
+
+    for doc_id, tablas in esquema_reconocido(doc_ids).items():
+        print(t("load.schema_header", doc_id=doc_id))
+        for tabla in tablas[:maximo]:
+            print(t("load.schema_table", table=tabla.nombre, rows=tabla.filas,
+                    key=tabla.clave or "-", label=" + ".join(tabla.etiqueta) or "-"))
+            for columna, destino, declarada in tabla.relaciones:
+                print(t("load.schema_declared" if declarada else "load.schema_found",
+                        column=columna or tabla.nombre, table=destino))
+        if len(tablas) > maximo:
+            print(t("load.schema_more", n=len(tablas) - maximo))
+        ocultas = {}
+        for tabla in tablas:
+            for motivo, columnas in tabla.ocultas.items():
+                ocultas.setdefault(motivo, []).extend(columnas)
+        for motivo, clave in (("secreto", "load.hidden_secret"), ("personal", "load.hidden_personal"),
+                              ("binaria", "load.hidden_binary"), ("excluida", "load.hidden_excluded")):
+            if ocultas.get(motivo):
+                print(t(clave, columns=", ".join(ocultas[motivo])))
+        if ocultas.get("personal"):
+            print(t("load.hidden_how", example=ocultas["personal"][0]))
+        print(t("load.schema_public"))
 
 
 def _imprimir_media(media) -> None:
@@ -153,6 +209,15 @@ class ComandoSincronizar(Comando):
             print(t("sync.lock_hint"))
             return 1
         plan = r.plan
+        for c in r.conexiones:
+            print(t("sync.database_failed" if c.error else "sync.database_changed" if c.cambio else "sync.database_same",
+                    variable=c.variable, file=c.archivo, error=c.error))
+            if c.nuevas:
+                print(t("sync.database_added", names=", ".join(c.nuevas)))
+            if c.quitadas:
+                print(t("sync.database_removed", names=", ".join(c.quitadas)))
+            for a in c.avisos:
+                print(t("load.warning", warning=a))
         if plan.hay_cambios or plan.ignorados:
             print(t("sync.plan_header", folder=carpeta))
         for nuevo in plan.nuevos:
@@ -167,7 +232,7 @@ class ComandoSincronizar(Comando):
             print(t("sync.reactivated", file=nuevo.name, doc_id=entrada["doc_id"]))
         for ignorado in plan.ignorados:
             print(t("sync.ignored", file=ignorado.as_posix(), folder=carpeta))
-        print(t("sync.unchanged", n=plan.sin_cambios))
+        print(t("sync.unchanged", n=plan.sin_cambios - sum(c.cambio for c in r.conexiones)))
         if r.indice_desactualizado:
             print(t("sync.index_outdated"))
         if r.media_cambio:
@@ -197,11 +262,11 @@ class ComandoSincronizar(Comando):
         elif args.no_index:
             if plan.hay_cambios:
                 print(t("sync.catalog_only"))
-        elif not r.podadas:
+        elif not r.podadas and not any(c.error for c in r.conexiones):
             print(t("sync.nothing"))
         if r.podadas:
             print(t("sync.pruned", names=", ".join(r.podadas)))
-        return 1 if any(d.rechazo for d in r.agregados) else 0
+        return 1 if any(d.rechazo for d in r.agregados) or any(c.error for c in r.conexiones) else 0
 
 
 class ComandoPreparar(Comando):

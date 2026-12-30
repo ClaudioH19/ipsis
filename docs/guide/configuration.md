@@ -469,6 +469,10 @@ different content:
 - it adds it as a new document (`<name>-<hash>.<ext>`) and warns about it;
 - both are indexed until the old one is set to `active: false`.
 
+A source with tables can also have `include` and `exclude` (lists of `table` or `table.column`), which decide what is
+published, and `connection_env`, the environment variable with the address of the database it is copied from. `ipsis load`
+writes them: see [Data](inventories.md#what-is-published).
+
 ## Diagnosis (`ipsis doctor`)
 
 `ipsis doctor` answers whether the project can run now and, if not, which
