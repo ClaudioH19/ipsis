@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -19,7 +18,6 @@ from ipsis.nucleo.esquemas import FiltroEntidad, QueryAnalysis
 from ipsis.ingesta.metadata import construir_payload
 from ipsis.ingesta.parsear import parsear_markdown
 from ipsis.indice.payload import chunk_desde_payload, payload_desde_chunk
-from ipsis.recursos import leer_plantilla
 from apoyo import CORPUS
 from apoyo import plantilla_interna
 

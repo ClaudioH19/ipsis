@@ -98,13 +98,13 @@ database as a foreign key, or rename the column.
 
 | Format | Structure and origin |
 |---|---|
-| XLSX | All sheets, hidden ones with a warning. Named Excel tables use their declared ranges and headers. Source references keep the sheet and cell, such as `'Bodega'!C2`. A cell merged downwards counts for all its rows. |
+| XLSX | All sheets, hidden ones with a warning. Hidden columns are also read, with a warning: exclude them if they should not be seen. Named Excel tables use their declared ranges and headers. Source references keep the sheet and cell, such as `'Bodega'!C2`. A cell merged downwards counts for all its rows. |
 | XLS | All sheets and their saved values, with sheet and cell coordinates. |
 | CSV, TSV | Comma, semicolon, tab or pipe separator, detected. Quoted cells can contain separators and line breaks. |
 | JSON, JSONL | Each list of objects is a table. Nested objects become `object.field` columns, and nested lists, tables related to their parent. |
-| SQLite (`.db`, `.sqlite`, `.sqlite3`) | All tables, with their declared keys and relations. The file is opened read-only. |
+| SQLite (`.db`, `.sqlite`, `.sqlite3`) | All tables, with their declared keys and relations. The file is opened read-only. If another program is using it and has unsaved changes (`-wal`), ipsis asks you to close it. Virtual tables are skipped with a warning. |
 
-CSV/TSV use UTF-8 (including BOM), with a Windows-1252 fallback that emits a warning. Their row references count logical
+CSV/TSV use UTF-8 (including BOM) or UTF-16 with BOM, with a Windows-1252 fallback that emits a warning. Their row references count logical
 records: a multiline quoted cell does not start a new one. Empty columns stay in position, zeros remain zeros, and
 text identifiers such as `0007` retain their leading zeros. Excel's simple integer format `0000` is supported for numeric identifiers.
 Dates use ISO text. Currency, percentages and other custom Excel visual formats are not reproduced; the stored numeric value is shown.

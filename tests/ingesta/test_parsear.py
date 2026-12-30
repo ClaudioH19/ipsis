@@ -11,7 +11,6 @@ la suite de tests, no solo en producción.
 """
 from __future__ import annotations
 
-import io
 from pathlib import Path
 
 import pytest

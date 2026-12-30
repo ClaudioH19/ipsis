@@ -201,15 +201,35 @@ def las_que_caben(medidas: dict[str, tuple[int, int]], max_celdas: int, avisos: 
 
 def leer_sqlite(ruta: Path, max_celdas: int, excluir=()) -> tuple[list[Tabla], list[str]]:
     """Las tablas de una base SQLite, abierta solo para leer, con las claves y relaciones que declare."""
+    pendiente = ruta.with_name(f"{ruta.name}-wal")
+    if pendiente.is_file() and pendiente.stat().st_size:
+        raise ValueError(mensaje("data.database_in_use", name=ruta.name))  # leerla así daría datos viejos sin decirlo
     try:
-        base = sqlite3.connect(f"{ruta.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
-        base.text_factory = lambda b: b.decode("utf-8", "replace")
-        nombres = [n for (n,) in base.execute(
-            "select name from sqlite_master where type='table' and name not like 'sqlite!_%' escape '!' order by rowid")]
+        return _leer_sqlite(ruta, max_celdas, excluir)
     except sqlite3.DatabaseError as e:
         raise ValueError(mensaje("data.bad_database", name=ruta.name, detail=str(e))) from e
+
+
+def _tablas_sqlite(base: sqlite3.Connection, avisos: list[str]) -> list[str]:
+    """Las tablas con datos propios. Una tabla virtual (un índice de texto, por ejemplo) y las internas que la sostienen no lo son."""
+    todas = base.execute("select name, sql from sqlite_master where type='table' and name not like 'sqlite!_%' escape '!' "
+                         "order by rowid").fetchall()
+    virtuales = [n for n, sql in todas if (sql or "").lstrip()[:14].casefold() == "create virtual"]
+    avisos.extend(mensaje("data.virtual_skipped", table=n) for n in virtuales)
+    internas = {n for n, tipo in _tipos_sqlite(base) if tipo == "shadow"}
+    return [n for n, _ in todas if n not in virtuales and n not in internas]
+
+
+def _tipos_sqlite(base: sqlite3.Connection) -> list[tuple[str, str]]:
+    return [(r[1], r[2]) for r in base.execute("pragma table_list")]  # vacío en un SQLite anterior a 3.37
+
+
+def _leer_sqlite(ruta: Path, max_celdas: int, excluir) -> tuple[list[Tabla], list[str]]:
+    base = sqlite3.connect(f"{ruta.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
     try:
+        base.text_factory = lambda b: b.decode("utf-8", "replace")
         tablas, avisos, foraneas = {}, [], {}
+        nombres = _tablas_sqlite(base, avisos)
         infos = {n: base.execute(f"pragma table_info({_cita(n)})").fetchall() for n in nombres
                  if n.casefold() not in {x.casefold() for x in excluir}}
         caben = las_que_caben({n: (base.execute(f"select count(*) from {_cita(n)}").fetchone()[0], len(info))

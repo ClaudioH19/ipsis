@@ -97,13 +97,13 @@ en la base como clave foránea o cambia el nombre de la columna.
 
 | Formato | Estructura y origen |
 |---|---|
-| XLSX | Todas las hojas, las ocultas con aviso. Las tablas declaradas conservan sus rangos y encabezados. Las referencias guardan hoja y celda, como `'Bodega'!C2`. Una celda combinada hacia abajo vale para todas sus filas. |
+| XLSX | Todas las hojas, las ocultas con aviso. Las columnas ocultas también se leen, con aviso: exclúyelas si no deben verse. Las tablas declaradas conservan sus rangos y encabezados. Las referencias guardan hoja y celda, como `'Bodega'!C2`. Una celda combinada hacia abajo vale para todas sus filas. |
 | XLS | Todas las hojas y sus valores guardados, con coordenadas de hoja y celda. |
 | CSV, TSV | Separador coma, punto y coma, tabulación o barra, detectado. Admite celdas entrecomilladas con separadores y saltos de línea. |
 | JSON, JSONL | Cada lista de objetos es una tabla. Los objetos anidados quedan como columnas `objeto.campo`, y las listas anidadas, como tablas relacionadas con su origen. |
-| SQLite (`.db`, `.sqlite`, `.sqlite3`) | Todas las tablas, con las claves y relaciones que declaren. El archivo se abre solo para leer. |
+| SQLite (`.db`, `.sqlite`, `.sqlite3`) | Todas las tablas, con las claves y relaciones que declaren. El archivo se abre solo para leer. Si otro programa lo está usando y tiene cambios sin guardar (`-wal`), ipsis pide cerrarlo. Las tablas virtuales se omiten con aviso. |
 
-CSV/TSV admiten UTF-8 con BOM y Windows-1252 con aviso, y cuentan registros lógicos: una celda multilínea no inicia otro. Las celdas
+CSV/TSV admiten UTF-8 con BOM, UTF-16 con BOM y Windows-1252 con aviso, y cuentan registros lógicos: una celda multilínea no inicia otro. Las celdas
 vacías mantienen su lugar, el stock `0` se conserva y los códigos textuales como `0007` mantienen sus ceros; también se admite el
 formato entero simple `0000` de Excel. Las fechas se presentan como texto ISO. Otros formatos visuales de Excel, como moneda o
 porcentaje, muestran el valor numérico almacenado.

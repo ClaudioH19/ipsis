@@ -1,5 +1,4 @@
 """La suite normal también comprueba la regresión real cuando hay modelos."""
-import json
 import importlib.util
 from pathlib import Path
 

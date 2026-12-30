@@ -6,7 +6,6 @@ perfil con v2 y comprueba que ningún caso salga «ok» (v2 publica fuentes).
 from __future__ import annotations
 
 import importlib.util
-import json
 import re
 import socket
 from collections import Counter

@@ -13,6 +13,7 @@ from pathlib import Path
 from ipsis.ingesta.descubrir import Tabla, aplicar_reglas, componer, descubrir, nombre_registro, separar_nombre
 from ipsis.ingesta.fuentes_datos import EXTENSIONES_BASE, EXTENSIONES_JSON, leer_json, leer_sqlite
 from ipsis.ingesta.hojas import hallar_tablas
+from ipsis.recursos.mensajes import t as mensaje
 
 MAX_CELDAS = 500_000
 MAX_CELDAS_BASE = 200_000  # entre todas las tablas de una base: unos 2 GB de memoria al indexar
@@ -53,8 +54,12 @@ def _referencia(hoja, fila, columna):
 def _celda_excel(celda, almacenada, hoja, avisos):
     valor = celda.value
     formula = valor if celda.data_type == "f" else None
+    if formula is not None and not isinstance(formula, str):  # matricial o tabla de datos: un objeto de openpyxl
+        formula = valor = getattr(formula, "text", None) or "="
     if formula:
-        if almacenada.value is None:
+        if almacenada.value is None and almacenada.data_type == "str":
+            valor = None  # el resultado guardado es un texto vacío
+        elif almacenada.value is None:
             avisos.append(f"{hoja}!{celda.coordinate}: fórmula sin resultado guardado; se conserva la fórmula")
         else:
             valor = almacenada.value
@@ -111,8 +116,8 @@ def _xlsx(ruta, avisos):
         valores = load_workbook(ruta, data_only=True, read_only=True, keep_links=False)
         for hoja in libro.worksheets:
             # Una hoja con formato aplicado a columnas enteras declara un millón de filas: cuentan las que tienen algo.
-            con_datos = [(c.row, c.column) for f in hoja.iter_rows() for c in f if c.value is not None] \
-                if hoja.max_row * hoja.max_column <= 40 * MAX_CELDAS else [(hoja.max_row, hoja.max_column)]
+            # ``iter_rows`` crearía las vacías (gigas de memoria), así que se miran las que el archivo trae.
+            con_datos = [(c.row, c.column) for c in hoja._cells.values() if c.value is not None]
             ultima_fila, ultima_columna = (max(x) for x in zip(*con_datos)) if con_datos else (0, 0)
             if ultima_fila * ultima_columna > MAX_CELDAS:
                 raise ValueError(f"{hoja.title}: rango de más de {MAX_CELDAS} celdas; divide el inventario")
@@ -120,6 +125,11 @@ def _xlsx(ruta, avisos):
                 continue
             if hoja.sheet_state != "visible":
                 avisos.append(f"Hoja oculta incluida: {hoja.title}")
+            llenas = {c for _, c in con_datos}
+            ocultas = sorted({c for d in hoja.column_dimensions.values() if d.hidden and d.min
+                              for c in llenas if d.min <= c <= d.max})
+            if ocultas:
+                avisos.append(f"Columnas ocultas incluidas en {hoja.title}: {', '.join(map(_columna, ocultas))}")
             combinadas = [(r.min_row, r.min_col - 1, r.max_row, r.max_col - 1) for r in hoja.merged_cells.ranges]
             regiones = [(t.displayName, range_boundaries(t.ref), bool(t.headerRowCount)) for t in hoja.tables.values()]
             if not regiones:
@@ -152,8 +162,8 @@ def _xlsx(ruta, avisos):
             # No descartar notas ni registros fuera de tablas declaradas.
             if hoja.tables:
                 extras = []
-                cache = valores[hoja.title].iter_rows(min_row=1, max_row=hoja.max_row, min_col=1, max_col=hoja.max_column)
-                for fila, almacenadas in zip(hoja.iter_rows(), cache):
+                hasta = {"min_row": 1, "max_row": ultima_fila, "min_col": 1, "max_col": ultima_columna}
+                for fila, almacenadas in zip(hoja.iter_rows(**hasta), valores[hoja.title].iter_rows(**hasta)):
                     celdas = [_celda_excel(c, v, hoja.title, avisos) if (c.row, c.column) not in cubiertas
                                else {"text": "", "locator": _referencia(hoja.title, c.row, c.column)}
                                for c, v in zip(fila, almacenadas)]
@@ -161,7 +171,7 @@ def _xlsx(ruta, avisos):
                         extras.append((fila[0].row, celdas))
                 if extras:
                     headers = [{"text": _columna(i+1), "locator": f"columna {_columna(i+1)} (etiqueta de coordenada)"}
-                               for i in range(hoja.max_column)]
+                               for i in range(ultima_columna)]
                     avisos.append(f"{hoja.title}: filas fuera de tablas conservadas por coordenadas de columna")
                     yield Tabla(hoja.title, "fuera de tablas", headers, extras)
     finally:
@@ -208,10 +218,20 @@ def _xls(ruta, avisos):
         libro.release_resources()
 
 
+def _registros_csv(ruta, lector):
+    numero = 0
+    try:
+        for numero, valores in enumerate(lector, 1):
+            yield numero, valores
+    except csv.Error as e:
+        raise ValueError(mensaje("data.bad_csv", name=ruta.name, row=numero + 1, detail=e)) from e
+
+
 def _csv(ruta, avisos):
     contenido = ruta.read_bytes()
     try:
-        texto = contenido.decode("utf-8-sig")
+        # Excel guarda «Texto Unicode» en UTF-16, que siempre empieza con su marca.
+        texto = contenido.decode("utf-16" if contenido[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
     except UnicodeDecodeError:
         texto = contenido.decode("cp1252")
         avisos.append("CSV leído con codificación Windows-1252")
@@ -234,7 +254,7 @@ def _csv(ruta, avisos):
                     candidatos.append((max(frecuencias.values()) / len(registros), len(registros[0]), d))
             delimitador = max(candidatos)[2] if candidatos else ","
     filas, total = [], 0
-    for numero, valores in enumerate(csv.reader(io.StringIO(texto, newline=""), delimiter=delimitador, strict=True), 1):
+    for numero, valores in _registros_csv(ruta, csv.reader(io.StringIO(texto, newline=""), delimiter=delimitador, strict=True)):
         total += len(valores)
         if total > MAX_CELDAS:
             raise ValueError("CSV demasiado grande; divide el inventario")

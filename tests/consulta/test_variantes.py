@@ -1,7 +1,6 @@
 """Elección de variantes del tono por sesión y su trazabilidad (P12.2)."""
 from __future__ import annotations
 
-import pytest
 
 from ipsis.consulta.variantes import SelectorVariantes, elegir, en_consulta, usadas
 

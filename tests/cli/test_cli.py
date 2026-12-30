@@ -20,7 +20,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
 from ipsis.cli import main
 from apoyo import escribir_proyecto, leer_proyecto

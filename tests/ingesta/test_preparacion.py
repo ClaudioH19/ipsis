@@ -1,10 +1,8 @@
 """Fidelidad estructural y literal: celdas vacías, merges, orden y procedencia."""
-import json
 
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-import pytest
 
 from ipsis.ingesta.preparacion import preparar_docx
 from ipsis.ingesta.unidades import unidades_documento

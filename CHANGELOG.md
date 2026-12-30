@@ -131,6 +131,10 @@ a minor change may break compatibility and is marked as such.
   deletes the older versions even when there is nothing to rebuild.
 - **A Word file with an XML comment, or without default styles, stopped the indexing of every document.** Other programs write
   such files. The comment is now ignored: it is not content.
+- **Spreadsheets that exhausted the memory or showed code.** A small sheet with formats down to the last row took 3.9 GB and 44 s to
+  load; now it takes 51 MB and less than a second. An array formula was published as `<openpyxl… object at 0x…>`, and it made
+  `ipsis sync` rebuild the index every time. A formula whose result is empty stays empty. A CSV saved as UTF-16 is read, and one
+  that is broken says in which row.
 
 ## [1.1.0] - 2026-10-17
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ipsis.configuracion.archivos import interpretar
-from ipsis.configuracion.esquemas import PipelineV2Config, validar_motor
+from ipsis.configuracion.esquemas import validar_motor
 from ipsis.recursos import leer_plantilla
 
 

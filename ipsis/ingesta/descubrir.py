@@ -436,8 +436,9 @@ def _campo_ajeno(otra: Tabla, columna: int, filas: list[int | None], titulo: str
 
 
 def _colgadas(t: Tabla, tablas: list[Tabla], destinos: dict[int, list]) -> list[_Extra]:
-    extras = []
+    extras, usados = [], {_titulo_relacion(t, r) for r in t.relaciones} | {t.titulo_columna(c) for c in _propias(t)}
     for hija in tablas:
+        varias = sum(r.destino is t for r in hija.relaciones) > 1
         for r in hija.relaciones:
             if r.destino is not t or hija is t:
                 continue
@@ -451,7 +452,9 @@ def _colgadas(t: Tabla, tablas: list[Tabla], destinos: dict[int, list]) -> list[
                            for c in _propias(hija)[:MAX_CAMPOS_AJENOS]]
                 continue
             # (qué tabla da el nombre, fila de la hija → fila que nombra, título). Si la hija solo une, el otro lado.
-            nombran = ([(hija, None, hija.nombre)] if hija.etiqueta else
+            # Dos listas de la misma hija («partido» como local y como visita) llevan además por dónde llegan.
+            propio = f"{hija.nombre} / {_titulo_relacion(hija, r)}" if varias or hija.nombre in usados else hija.nombre
+            nombran = ([(hija, None, propio)] if hija.etiqueta else
                        [(o.destino, destinos[id(o)], f"{hija.nombre} / {_titulo_relacion(hija, o)}")
                         for o in hija.relaciones if o is not r and o.destino.etiqueta])
             for nombra, filas_nombra, titulo in nombran:

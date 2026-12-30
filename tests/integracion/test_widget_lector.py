@@ -4,11 +4,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import expect
 
-from ipsis.aplicacion.proyecto import interfaz_del_idioma
-from tests.indice.test_lectura_documento import TEXTO, _lector
-from tests.integracion.test_widget_browser import navegador, servidor_widget  # noqa: F401
+expect = pytest.importorskip("playwright.sync_api").expect
+
+from ipsis.aplicacion.proyecto import interfaz_del_idioma  # noqa: E402
+from tests.indice.test_lectura_documento import TEXTO, _lector  # noqa: E402
+from tests.integracion.test_widget_browser import navegador, servidor_widget  # noqa: E402, F401
 
 READER = Path(__file__).resolve().parents[2] / "ipsis/servicio/estaticos/reader.js"
 
