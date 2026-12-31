@@ -480,12 +480,6 @@ contracciones: {}
 golden_instrucciones:
   nota_respondible: 'Write a question whose answer is EXPLICITLY in this excerpt of «{documento}» (topic: {terminos}).
     In literal_answer copy the minimal answer exactly as written.'
-  nota_trampa: Write a question about the SAME topic ({terminos}) and the same entity as row {par}, but asking for
-    information that is NOT in any document. Leave literal_answer empty.
-  conversacionales:
-  - hello
-  - thanks
-  - What can you do?
   leeme: |
     GOLDEN SET: TEST QUESTIONS FOR THE ASSISTANT
     ============================================
@@ -498,39 +492,23 @@ golden_instrucciones:
     -----------------
     1. Open golden.csv with Excel, LibreOffice or a text editor.
     2. In each row write a question in the «question» column, the way a real
-       user would.
-    3. Do not change the «id», «type», «pair» or «subtype» columns.
-    4. Rows left without a question are ignored.
-    5. You can add new rows (leave «id» empty; it is generated).
-    6. Save as CSV UTF-8.
+       user would. Write some in words other than the document's: people ask
+       that way too.
+    3. In «literal_answer» copy the minimal answer, exactly as written in the
+       document (same words and numbers).
+         Question:       How long is the warranty?
+         Literal answer: 18 months
+    4. Do not change the «id» or «type» columns.
+    5. Rows left without a question are ignored.
+    6. You can add new rows: leave «id» empty (it is generated) and write
+       answerable in «type».
+    7. Save as CSV UTF-8.
 
-    ROW TYPES
-    ---------
-    answerable
-      The answer EXISTS literally in the documents. In «literal_answer»
-      copy the minimal answer exactly as written.
-        Question:       How long is the warranty?
-        Literal answer: 18 months
-
-    no_answer («same_topic_trap» rows)
-      A question about the SAME topic and entity as its paired row («pair»
-      column) that asks for information NOT present in any document. Leave
-      «literal_answer» empty.
-        GOOD: the document says how long the warranty lasts, but not who
-              approves it  ->  Who approves the warranty?
-        BAD:  What is the capital of Japan?  (unrelated to the documents: it
-              tests nothing useful)
-      They show which similar sources appear when the information is missing.
-
-    false_premise (optional, add rows)
-      Assumes something that does not exist: «What does article 99 say?» when
-      there is no article 99.
-
-    ambiguous (optional, add rows)
-      Cannot be answered without clarification: «How long does it last?».
-
-    conversational
-      Greetings and courtesy; already filled in.
+    OTHER ROW TYPES
+    ---------------
+    «no_answer», «false_premise», «ambiguous» and «conversational» rows are
+    imported too, but they do not count in the evaluation: if the answer is not
+    in the documents, there is no right source to look for.
 
     HELPERS
     -------

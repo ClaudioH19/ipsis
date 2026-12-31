@@ -74,15 +74,10 @@ class VariasPreguntas(_Estricto):
 class GoldenInstrucciones(_Estricto):
     """Textos de ``ipsis golden template`` (ver docs/guide/golden.md).
 
-    ``nota_*`` admiten ``{terminos}`` (términos clave de la sección),
-    ``{documento}`` y ``{par}``. ``conversacionales`` son tres preguntas ya
-    completas.
-    """
+    ``nota_respondible`` admite ``{terminos}`` (términos clave de la sección) y ``{documento}``."""
 
     leeme: str
     nota_respondible: str
-    nota_trampa: str
-    conversacionales: list[str] = Field(min_length=3, max_length=3)
 
 
 class Intencion(_Estricto):
@@ -156,6 +151,7 @@ def idiomas_disponibles() -> list[str]:
 # Claves que solo leía el motor v1 (ADR 0012). Un ``config/language.yaml`` anterior puede traerlas: se ignoran.
 _RETIRADAS = ("bordes_respuesta", "respaldo_intencion", "pronombres_anaforicos", "abreviaturas_informales",
               "patrones_definicion", "preposiciones_modificador", "modificador_antepuesto", "sufijos_derivados")
+_RETIRADAS_GOLDEN = ("nota_trampa", "conversacionales")  # la plantilla solo trae preguntas con respuesta
 _RETIRADAS_INTENCION = ("ejemplos", "respaldo_patrones", "exige_pista", "entidades_pista", "pistas")
 
 
@@ -166,6 +162,9 @@ def _sin_retiradas(datos: dict[str, Any]) -> dict[str, Any]:
                    if isinstance(datos_i, dict) else datos_i for nombre, datos_i in salida["intenciones"].items()}
         # Una intención propia que solo traía claves retiradas ya no dice nada.
         salida["intenciones"] = {n: d for n, d in limpias.items() if d or not salida["intenciones"][n]}
+    if isinstance(salida.get("golden_instrucciones"), dict):
+        salida["golden_instrucciones"] = {k: v for k, v in salida["golden_instrucciones"].items()
+                                          if k not in _RETIRADAS_GOLDEN}
     return salida
 
 

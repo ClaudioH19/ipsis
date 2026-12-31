@@ -68,7 +68,7 @@ class ComandoEvaluar(Comando):
         if not total.n:
             print(t("evaluate.nothing_to_measure", total=n_casos))
             return
-        print(t("evaluate.answerable", n=total.n, total=n_casos))
+        print(t("evaluate.all_answerable" if total.n == n_casos else "evaluate.answerable", n=total.n, total=n_casos))
         print()
         print(t("evaluate.first", ratio=_de(total.primera, total.n)))
         print(t("evaluate.among_first", k=lugares.primeras, ratio=_de(total.entre_primeras, total.n)))

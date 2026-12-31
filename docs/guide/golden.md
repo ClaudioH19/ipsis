@@ -9,9 +9,8 @@ is never mixed with the synthetic bank of the tests (`tests/datos/banco/`).
 The versioned bank lives in `golden/bank/` (`manifest.json` plus the cases in
 JSONL). It is built from a simple CSV that a person fills in. With 30 to 60
 questions reviewed by someone who knows the documents, it is good for tuning
-and comparing profiles. It should cover the six internal categories (exact,
-paraphrase, no answer, false premise, ambiguous, conversational) and split
-`dev` and `test` cases.
+and comparing profiles. It should have questions about every document, some in
+its words and some the way someone who has not read it would ask.
 
 ## Step by step
 
@@ -24,21 +23,24 @@ ipsis evaluate                       # in which place the right source comes, an
 ```
 
 1. **Template.** `ipsis golden template [--n N]` picks diverse sections of
-   your documents (TF-IDF and MMR, no models) and writes rows with
-   `instructions`, `suggested_passage` and `key_terms` to help you. About
-   35% are traps: questions on the **same topic** whose answer is not there.
-   It never overwrites an existing `golden.csv` without `--force`. A
+   your documents (TF-IDF and MMR, no models) and writes one row per section,
+   with `instructions`, `suggested_passage` and `key_terms` to help you. They
+   are all for questions that the section answers, which are the ones that
+   `ipsis evaluate` measures. It never overwrites an existing `golden.csv` without `--force`. A
    `README.txt` in the project language sits next to the CSV.
 2. **Fill in.** Columns:
 
    | Column | Content |
    |---|---|
    | `question` | The way a real user would write it |
-   | `type` | `answerable`, `no_answer`, `false_premise`, `ambiguous` or `conversational` |
-   | `literal_answer` | Only for answerable rows: the minimal answer, copied exactly from the document |
+   | `type` | `answerable`: the answer is in the documents |
+   | `literal_answer` | The minimal answer, copied exactly from the document |
    | `document` | The document where it is (name or id) |
-   | `subtype`, `pair` | `same_topic_trap` and the `id` of the answerable row on the same topic |
    | `id`, `notes` | Optional |
+
+   `no_answer`, `false_premise`, `ambiguous` and `conversational` rows are
+   imported too, with the `subtype` and `pair` columns of earlier templates,
+   but they do not count in the evaluation.
 
    The helper columns are ignored on import. CSV files written before ipsis
    0.9 with Spanish column names (`pregunta`, `tipo`, `respuesta_literal`…)
@@ -78,7 +80,7 @@ ipsis evaluate                       # in which place the right source comes, an
 the answer you marked, in the place of the document you marked.
 
 ```text
-38 of 45 questions have a marked answer; the others do not count.
+Questions measured: 38.
 
   Right source first       31 of 38 (82 %)
   Among the first 3        36 of 38 (95 %)

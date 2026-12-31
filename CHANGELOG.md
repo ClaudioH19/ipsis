@@ -105,6 +105,10 @@ a minor change may break compatibility and is marked as such.
   `herramientas/evaluacion/general.py` count the same. **Breaking:** the JSON of the three has other fields (`schema_version` 3
   for `evaluate` and `compare`, 4 for `benchmark`) and `compare` rejects reports of earlier versions: evaluate again. `evaluate`
   and `benchmark` no longer fail because of false `ok`: `benchmark` ends with an error only over the latency budget.
+- **`ipsis golden template` only asks for questions that your documents answer,** one per section. About a third of its rows
+  were questions without an answer, which `ipsis evaluate` does not count, and three were greetings. The `subtype` and `pair`
+  columns are gone from the template. Files with those rows are still imported, and a language pack with `nota_trampa` or
+  `conversacionales` still loads: they are ignored.
 - **`ipsis evaluate` narrates one line per question set, not nine per question,** and shows the time the way a person sees it.
 - **Results as sheets of paper** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md)). The assistant heads the page
   with a short phrase, one source is open and the others peek out behind it; touching one brings it to the front. The first

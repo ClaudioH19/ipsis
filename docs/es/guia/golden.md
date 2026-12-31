@@ -9,8 +9,8 @@ se mezcla con el banco sintético de las pruebas (`tests/datos/banco/`).
 El banco versionado queda en `golden/bank/` (`manifest.json` más los casos
 en JSONL). Se arma a partir de un CSV simple que completa una persona. Con 30 a 60 preguntas revisadas
 por una persona conocedora del corpus sirve para ajustar y comparar perfiles.
-Debe cubrir las seis categorías internas (exacta, paráfrasis, sin respuesta,
-premisa falsa, ambigua, conversacional) y separar casos `dev` y `test`.
+Conviene que traiga preguntas de todos los documentos, unas con sus palabras y
+otras como las diría quien no los ha leído.
 
 ## Paso a paso
 
@@ -23,21 +23,24 @@ ipsis evaluate                     # en qué lugar sale la fuente correcta, y cu
 ```
 
 1. **Plantilla.** `ipsis golden template [--n N]` elige secciones diversas de
-   tus documentos (TF-IDF y MMR, sin modelos) y escribe filas con
-   `instructions`, `suggested_passage` y `key_terms` para ayudarte. Un
-   ~35% son trampas: preguntas del **mismo tema** cuyo dato no está. No pisa
-   un `golden.csv` existente sin `--force`. Junto al CSV queda un `README.txt`
+   tus documentos (TF-IDF y MMR, sin modelos) y escribe una fila por sección, con
+   `instructions`, `suggested_passage` y `key_terms` para ayudarte. Todas son
+   para preguntas que se responden con esa sección, que son las que mide
+   `ipsis evaluate`. No pisa un `golden.csv` existente sin `--force`. Junto al CSV queda un `README.txt`
    en el idioma del proyecto.
 2. **Completar.** Columnas:
 
    | Columna | Contenido |
    |---|---|
    | `question` | Como la escribiría un usuario real |
-   | `type` | `answerable`, `no_answer`, `false_premise`, `ambiguous` o `conversational` |
-   | `literal_answer` | Solo si es respondible: el dato mínimo, copiado tal cual del documento |
+   | `type` | `answerable`: la respuesta está en los documentos |
+   | `literal_answer` | El dato mínimo que la responde, copiado tal cual del documento |
    | `document` | El documento donde está (nombre o id) |
-   | `subtype`, `pair` | `same_topic_trap` y el `id` de la respondible del mismo tema |
    | `id`, `notes` | Opcionales |
+
+   También se importan filas `no_answer`, `false_premise`, `ambiguous` y
+   `conversational`, con las columnas `subtype` y `pair` de las plantillas
+   anteriores, pero no cuentan en la evaluación.
 
    Las columnas de ayuda se ignoran al importar. Los CSV anteriores a ipsis
    0.9, con columnas en español (`pregunta`, `tipo`, `respuesta_literal`…) y
@@ -74,7 +77,7 @@ ipsis evaluate                     # en qué lugar sale la fuente correcta, y cu
 entera la respuesta que marcaste, en el lugar del documento que marcaste.
 
 ```text
-38 de 45 preguntas tienen una respuesta marcada; las demás no cuentan.
+Preguntas medidas: 38.
 
   Fuente correcta primera   31 de 38 (82 %)
   Entre las 3 primeras      36 de 38 (95 %)

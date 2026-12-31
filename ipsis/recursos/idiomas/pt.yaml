@@ -489,12 +489,6 @@ contracciones:
 golden_instrucciones:
   nota_respondible: 'Escreva uma pergunta cuja resposta esteja EXPLÍCITA neste trecho de «{documento}» (tema: {terminos}).
     Em literal_answer copie o dado mínimo exatamente como aparece.'
-  nota_trampa: Escreva uma pergunta sobre o MESMO tema ({terminos}) e a mesma entidade da linha {par}, mas que peça
-    um dado que NÃO está em nenhum documento. Deixe literal_answer vazia.
-  conversacionales:
-  - olá
-  - obrigado
-  - O que você pode fazer?
   leeme: |
     GOLDEN SET: PERGUNTAS DE TESTE PARA O ASSISTENTE
     ================================================
@@ -507,38 +501,23 @@ golden_instrucciones:
     --------------
     1. Abra golden.csv no Excel, LibreOffice ou um editor de texto.
     2. Em cada linha escreva uma pergunta na coluna «question», como um
-       usuário real escreveria.
-    3. Não altere as colunas «id», «type», «pair» nem «subtype».
-    4. Linhas sem pergunta são ignoradas.
-    5. Você pode adicionar linhas (deixe «id» vazio; ele é gerado).
-    6. Salve como CSV UTF-8.
+       usuário real escreveria. Escreva algumas com palavras diferentes das
+       do documento: as pessoas também perguntam assim.
+    3. Em «literal_answer» copie o dado mínimo que a responde, exatamente como
+       aparece no documento (mesmas palavras, números e acentos).
+         Pergunta:         Quanto tempo dura a garantia?
+         Resposta literal: 18 meses
+    4. Não altere as colunas «id» nem «type».
+    5. Linhas sem pergunta são ignoradas.
+    6. Você pode adicionar linhas: deixe «id» vazio (ele é gerado) e escreva
+       answerable em «type».
+    7. Salve como CSV UTF-8.
 
-    TIPOS DE LINHA
-    --------------
-    answerable
-      A resposta EXISTE literalmente nos documentos. Em «literal_answer»
-      copie o dado mínimo exatamente como aparece.
-        Pergunta:         Quanto tempo dura a garantia?
-        Resposta literal: 18 meses
-
-    no_answer (linhas «same_topic_trap»)
-      Pergunta sobre o MESMO tema e a mesma entidade da sua linha par (coluna
-      «pair»), mas que pede um dado que NÃO está em nenhum documento. Deixe
-      «literal_answer» vazia.
-        BOM:  o documento diz quanto dura a garantia, mas não quem a aprova
-              ->  Quem aprova a garantia?
-        RUIM: Qual é a capital do Japão?  (não tem relação com os documentos:
-              não testa nada útil)
-      Mostram quais fontes parecidas aparecem quando o dado não está.
-
-    false_premise (opcional, adicione linhas)
-      Supõe algo que não existe: «O que diz o artigo 99?» se não há artigo 99.
-
-    ambiguous (opcional, adicione linhas)
-      Não pode ser respondida sem esclarecimento: «Quanto tempo dura?».
-
-    conversational
-      Saudações e cortesia; já vêm preenchidas.
+    OUTROS TIPOS DE LINHA
+    ---------------------
+    Linhas «no_answer», «false_premise», «ambiguous» e «conversational» também
+    são importadas, mas não contam na avaliação: se a resposta não está nos
+    documentos, não há uma fonte correta a procurar.
 
     AJUDAS
     ------

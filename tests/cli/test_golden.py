@@ -35,17 +35,18 @@ def _escribir(ruta: Path, filas: list[dict], separador: str = ",") -> None:
         escritor.writerows(filas)
 
 
-def _completar_un_par(ruta: Path) -> tuple[str, str]:
-    """El cliente completa la primera trampa y su respondible: la respuesta
-    literal sale del fragmento sugerido (texto del documento)."""
+def _completar(ruta: Path) -> tuple[str, str]:
+    """Completa la primera fila con la respuesta literal que sale del fragmento sugerido y agrega dos de los tipos
+    que la plantilla ya no trae, pero que se siguen importando: una trampa en par con ella y una de cortesía."""
     filas = _leer(ruta)
-    trampa = next(f for f in filas if f["subtype"] == "same_topic_trap")
-    respondible = next(f for f in filas if f["id"] == trampa["pair"])
-    respondible["question"] = "¿Qué dice esta sección?"
-    respondible["literal_answer"] = " ".join(respondible["suggested_passage"].split()[:6])
-    trampa["question"] = "¿Quién aprueba esto?"
-    _escribir(ruta, filas)
-    return respondible["id"], trampa["id"]
+    filas[0]["question"] = "¿Qué dice esta sección?"
+    filas[0]["literal_answer"] = " ".join(filas[0]["suggested_passage"].split()[:6])
+    vacias = {**dict.fromkeys(filas[0], ""), "subtype": "", "pair": ""}
+    trampa = {"id": "t001", "question": "¿Quién aprueba esto?", "type": "no_answer", "subtype": "same_topic_trap",
+              "pair": filas[0]["id"]}
+    cortesia = {"id": "c001", "question": "hola", "type": "conversational"}
+    _escribir(ruta, [{**vacias, **f} for f in (*filas, trampa, cortesia)])
+    return filas[0]["id"], trampa["id"]
 
 
 def _banco(proyecto: Path) -> dict[str, dict]:
@@ -61,7 +62,7 @@ def test_plantilla_crea_csv_y_leeme_y_no_pisa_lo_escrito(proyecto: Path, capsys)
     assert (proyecto / "golden" / "README.txt").is_file()
     assert "9 secciones" in capsys.readouterr().out  # explica por qué hay menos de 20 filas
 
-    _completar_un_par(ruta)
+    _completar(ruta)
     escrito = ruta.read_bytes()
     assert main(["golden", "template"]) == 1
     assert "--force" in capsys.readouterr().out
@@ -80,7 +81,7 @@ def test_plantilla_sin_documentos_falla_con_mensaje(tmp_path: Path, monkeypatch,
 # --- ida y vuelta (criterio de P9.3) ----------------------------------------------
 def test_ida_y_vuelta_plantilla_importar_squad2_importar(proyecto: Path):
     assert main(["golden", "template", "--n", "20"]) == 0
-    id_r, id_t = _completar_un_par(proyecto / "golden" / "golden.csv")
+    id_r, id_t = _completar(proyecto / "golden" / "golden.csv")
     assert main(["golden", "import", "golden/golden.csv"]) == 0
     original = _banco(proyecto)
     manifiesto = json.loads((proyecto / "golden" / "bank" / "manifest.json").read_text(encoding="utf-8"))
@@ -121,7 +122,7 @@ def test_ida_y_vuelta_plantilla_importar_squad2_importar(proyecto: Path):
 
 def test_exportar_csv_e_importar_da_el_mismo_banco(proyecto: Path):
     assert main(["golden", "template", "--n", "20"]) == 0
-    _completar_un_par(proyecto / "golden" / "golden.csv")
+    _completar(proyecto / "golden" / "golden.csv")
     assert main(["golden", "import", "golden/golden.csv"]) == 0
     original = _banco(proyecto)
     assert main(["golden", "export", "--format", "csv"]) == 0
@@ -135,7 +136,7 @@ def test_exportar_csv_e_importar_da_el_mismo_banco(proyecto: Path):
 def test_importar_csv_con_punto_y_coma(proyecto: Path):
     assert main(["golden", "template", "--n", "20"]) == 0
     ruta = proyecto / "golden" / "golden.csv"
-    _completar_un_par(ruta)
+    _completar(ruta)
     _escribir(ruta, _leer(ruta), separador=";")
     assert main(["golden", "import", "golden/golden.csv"]) == 0
     assert any(c["respondible"] for c in _banco(proyecto).values())
@@ -173,7 +174,7 @@ def test_validar_detecta_corpus_modificado_sin_tocar_nada(proyecto: Path, capsys
     assert "ipsis golden import" in capsys.readouterr().out
 
     assert main(["golden", "template", "--n", "20"]) == 0
-    _completar_un_par(proyecto / "golden" / "golden.csv")
+    _completar(proyecto / "golden" / "golden.csv")
     assert main(["golden", "import", "golden/golden.csv"]) == 0
     assert main(["golden", "validate"]) == 0
 

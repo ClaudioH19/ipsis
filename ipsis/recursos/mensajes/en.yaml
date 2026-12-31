@@ -390,6 +390,7 @@ evaluate:
   see_docs: See docs/guide/golden.md to build yours.
   running: Questions from {path}
   failed: 'Could not evaluate: {error}'
+  all_answerable: 'Questions measured: {n}.'
   answerable: '{n} of {total} questions have a marked answer; the others do not count.'
   nothing_to_measure: 'None of the {total} questions has a marked answer: there is no right source to look for.'
   ratio: '{value} of {total} ({rate:.0f} %)'
@@ -601,7 +602,7 @@ bankfile:
   pair_incomplete: '{origin}: its pair {pair!r} was left incomplete; it is measured without a pair'
   context_changed: '{origin}: the source paragraph is no longer the same in the corpus; the answer is searched by its text'
   no_text: 'there is no indexable text in the documents: load documents before generating the template'
-  few_sections: 'the corpus has {sections} sections: fewer rows than the {n} requested are generated'
+  few_sections: 'your documents have {sections} sections, so there are fewer rows than the {n} requested: you can add your own'
   uncovered: 'no rows for: {documents} (n too small)'
   offset_mismatch: '{id}: the answer offset does not match its context'
   conversational_skipped: '{n} conversational questions are not exported: SQuAD 2.0 is extractive QA'

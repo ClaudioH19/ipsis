@@ -390,6 +390,7 @@ evaluate:
   see_docs: Consulta docs/es/guia/golden.md para armar el tuyo.
   running: Preguntas de {path}
   failed: 'No se pudo evaluar: {error}'
+  all_answerable: 'Preguntas medidas: {n}.'
   answerable: '{n} de {total} preguntas tienen una respuesta marcada; las demás no cuentan.'
   nothing_to_measure: 'Ninguna de las {total} preguntas tiene una respuesta marcada: no hay fuente correcta que buscar.'
   ratio: '{value} de {total} ({rate:.0f} %)'
@@ -601,7 +602,7 @@ bankfile:
   pair_incomplete: '{origin}: su par {pair!r} quedó sin completar; se mide sin par'
   context_changed: '{origin}: el párrafo de origen ya no está igual en el corpus; la respuesta se busca por su texto'
   no_text: 'no hay texto indexable en los documentos: carga documentos antes de generar la plantilla'
-  few_sections: 'el corpus tiene {sections} secciones: se generan menos filas que las {n} pedidas'
+  few_sections: 'tus documentos tienen {sections} secciones, así que salen menos filas que las {n} pedidas: puedes agregar las tuyas'
   uncovered: 'sin filas para: {documents} (n demasiado chico)'
   offset_mismatch: '{id}: el offset de la respuesta no coincide con su contexto'
   conversational_skipped: '{n} preguntas conversacionales no se exportan: SQuAD 2.0 es QA extractivo'

@@ -230,62 +230,54 @@ def _corpus_sintetico():
     return documentos
 
 
-def test_plantilla_cubre_documentos_con_pares_y_35_por_ciento_de_trampas():
+def test_plantilla_cubre_los_documentos_solo_con_preguntas_que_tienen_respuesta():
     from ipsis.evaluacion.golden import generar_plantilla
 
-    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete("es"), n=20)
+    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete("es"), n=15)
     filas = plantilla.filas
-    assert len(filas) == 20 and plantilla.avisos == []
-    assert {f["document"] for f in filas if f["document"]} == set(TEMAS)
-    trampas = [f for f in filas if f["type"] == "no_answer"]
-    assert len(trampas) == 7  # 35% de 20
-    respondibles = {f["id"]: f for f in filas if f["type"] == "answerable"}
-    for trampa in trampas:
-        assert trampa["subtype"] == "same_topic_trap"
-        par = respondibles[trampa["pair"]]  # cada trampa apunta a una respondible…
-        assert par["document"] == trampa["document"]  # …de la misma sección
-        assert par["suggested_passage"] == trampa["suggested_passage"]
-        assert trampa["pair"] in trampa["instructions"]
-        assert trampa["notes"] == ""  # notas queda libre para quien completa
-    conversacionales = [f for f in filas if f["type"] == "conversational"]
-    assert [f["question"] for f in conversacionales] == ["hola", "gracias", "¿Qué puedes hacer?"]
-    assert all(f["key_terms"] and not any(t.strip().isdigit() for t in f["key_terms"].split(","))
-               for f in respondibles.values())
+    assert len(filas) == 15 and plantilla.avisos == []
+    assert {f["type"] for f in filas} == {"answerable"}  # las que mide ``ipsis evaluate``
+    assert {f["document"] for f in filas} == set(TEMAS)
+    assert len({f["suggested_passage"] for f in filas}) == 15  # una sección distinta en cada fila
+    assert all(f["key_terms"] and not any(t.strip().isdigit() for t in f["key_terms"].split(",")) for f in filas)
+    assert all(f["question"] == f["literal_answer"] == f["notes"] == "" for f in filas)  # las escribe la persona
+
+
+def test_plantilla_con_pocas_secciones_lo_avisa():
+    from ipsis.evaluacion.golden import generar_plantilla
+
+    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete("es"), n=40)
+    assert len(plantilla.filas) == 18
+    assert any("18 secciones" in a and "agregar las tuyas" in a for a in plantilla.avisos)
 
 
 def test_plantilla_se_relee_y_se_importa_tras_completarla(tmp_path):
+    import csv
+
     from ipsis.evaluacion.golden import escribir_plantilla, generar_plantilla
 
     corpus = _corpus_sintetico()
-    ruta_csv, ruta_leeme = escribir_plantilla(generar_plantilla(corpus, cargar_paquete("es"), n=20), tmp_path)
-    assert "same_topic_trap" in ruta_leeme.read_text(encoding="utf-8")
+    ruta_csv, ruta_leeme = escribir_plantilla(generar_plantilla(corpus, cargar_paquete("es"), n=15), tmp_path)
+    assert "answerable" in ruta_leeme.read_text(encoding="utf-8")
     assert ruta_csv.read_bytes().startswith(b"\xef\xbb\xbf")  # BOM: Excel respeta las tildes
-    assert [f.tipo for f in leer_csv(ruta_csv)] == ["conversational"] * 3  # sin completar se ignoran
-
-    # El cliente completa un par: la respondible y su trampa.
-    import csv
+    assert leer_csv(ruta_csv) == []  # sin completar se ignoran
 
     with ruta_csv.open(encoding="utf-8-sig", newline="") as archivo:
         filas = list(csv.DictReader(archivo))
-    respondible = next(f for f in filas if f["id"] == "r001")
-    trampa = next(f for f in filas if f["pair"] == "r001")
-    documento = next(d for d in corpus if d.doc_id == respondible["document"])
-    respondible["question"] = "¿De qué trata la sección?"
-    respondible["literal_answer"] = documento.texto_completo.split(". ")[0].split(" de ", 1)[1]
-    trampa["question"] = "¿Quién aprueba eso?"
+    documento = next(d for d in corpus if d.doc_id == filas[0]["document"])
+    filas[0]["question"] = "¿De qué trata la sección?"
+    filas[0]["literal_answer"] = documento.texto_completo.split(". ")[0].split(" de ", 1)[1]
     with ruta_csv.open("w", encoding="utf-8-sig", newline="") as archivo:
         escritor = csv.DictWriter(archivo, fieldnames=list(filas[0]))
         escritor.writeheader()
         escritor.writerows(filas)
 
     leidas = leer_csv(ruta_csv)
-    assert len(leidas) == 5
+    assert [f.id for f in leidas] == ["r001"]
     textos = {d.doc_id: d.texto_completo for d in corpus}
     est = EstadisticasLexicas.construir(list(textos.values()), cargar_paquete("es"))
-    resultado = a_banco(leidas, textos, CORPUS, estadisticas=est, paquete=cargar_paquete("es"))
-    casos = {c.id: c for c in resultado.banco.casos}
-    assert casos[trampa["id"]].par == "r001" and casos[trampa["id"]].subtipo == "trampa_mismo_tema"
-    assert casos["r001"].respondible
+    (caso,) = a_banco(leidas, textos, CORPUS, estadisticas=est, paquete=cargar_paquete("es")).banco.casos
+    assert caso.id == "r001" and caso.respondible
 
 
 @pytest.mark.parametrize("idioma", ["es", "en", "pt"])
@@ -293,13 +285,15 @@ def test_plantilla_en_cada_idioma(idioma):
     from ipsis.evaluacion.golden import generar_plantilla
 
     paquete = cargar_paquete(idioma)
-    plantilla = generar_plantilla(_corpus_sintetico(), paquete, n=20)
+    plantilla = generar_plantilla(_corpus_sintetico(), paquete, n=15)
     assert plantilla.leeme == paquete.golden_instrucciones.leeme
     assert "{" not in "".join(f["instructions"] for f in plantilla.filas)  # sin variables sin reemplazar
-    assert [f["question"] for f in plantilla.filas if f["type"] == "conversational"] == \
-        paquete.golden_instrucciones.conversacionales
-    import re
 
-    patrones = paquete.conversacional.patrones
-    for pregunta in paquete.golden_instrucciones.conversacionales:  # el motor las reconoce como conversacionales
-        assert any(re.search(p, pregunta.lower()) for lista in patrones.values() for p in lista), pregunta
+
+def test_un_idioma_propio_con_los_textos_retirados_sigue_cargando(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "language.yaml").write_text(
+        "golden_instrucciones:\n  nota_trampa: Pide algo que no esté\n  conversacionales: [hola, gracias, chao]\n"
+        "  nota_respondible: Pregunta por {terminos}\n", encoding="utf-8")
+    textos = cargar_paquete("es", tmp_path).golden_instrucciones
+    assert textos.nota_respondible == "Pregunta por {terminos}"

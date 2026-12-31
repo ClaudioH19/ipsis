@@ -97,6 +97,16 @@ def test_muestra_el_lugar_de_la_fuente_correcta(motor, tmp_path, capsys):
     assert reporte["lugares"]["total"] == {"n": 2, "primera": 1, "entre_primeras": 2, "publicada": 2}
 
 
+def test_si_todas_tienen_respuesta_no_habla_de_las_demas(proyecto, motor, capsys):
+    (proyecto / "golden.csv").write_text(GOLDEN.replace("¿Quién pinta la bodega?,no_answer,,\n", ""), encoding="utf-8")
+    assert main(["golden", "import", "golden.csv"]) == 0
+    motor(lambda _p: ["12 | Tabla cepillada | Maderas Lago | 4300"])
+    capsys.readouterr()
+    assert main(["evaluate"]) == 0
+    salida = capsys.readouterr().out
+    assert "Preguntas medidas: 2." in salida and "no cuentan" not in salida
+
+
 def test_dice_que_preguntas_no_encontraron_su_fuente(motor, capsys):
     motor(lambda _p: ["10 | Perfil estructural"])
     capsys.readouterr()

@@ -33,8 +33,8 @@ TIPOS = ("answerable", "no_answer", "false_premise", "ambiguous", "conversationa
 SUBTIPOS = ("same_topic_trap",)
 # ``instructions``, ``suggested_passage`` y ``key_terms`` son ayudas de la
 # plantilla: se ignoran al importar. ``notes`` queda libre para quien completa.
-COLUMNAS = ("id", "question", "type", "literal_answer", "document", "subtype", "pair", "notes",
-            "instructions", "suggested_passage", "key_terms")
+COLUMNAS = ("id", "question", "type", "literal_answer", "document", "notes", "instructions", "suggested_passage",
+            "key_terms")
 COLUMNAS_ANTERIORES = {"pregunta": "question", "tipo": "type", "respuesta_literal": "literal_answer",
                        "documento": "document", "subtipo": "subtype", "par": "pair", "notas": "notes",
                        "instrucciones": "instructions", "fragmento_sugerido": "suggested_passage",
@@ -469,7 +469,6 @@ def a_banco(
 # ---------------------------------------------------------------------------
 # Plantilla para el cliente (``ipsis golden template``)
 # ---------------------------------------------------------------------------
-PROPORCION_TRAMPAS = 0.35
 LARGO_MAXIMO_SECCION = 1200
 LARGO_MINIMO_SECCION = 40
 LARGO_FRAGMENTO = 240
@@ -552,10 +551,9 @@ def elegir_secciones(secciones: list[Seccion], k: int, est, paquete) -> list[int
 def generar_plantilla(corpus, paquete, n: int = 40) -> Plantilla:
     """Filas de ``golden.csv`` para que el cliente complete.
 
-    ~35% son trampas «mismo tema, dato ausente», cada una en par con una fila
-    respondible de la misma sección; 3 son conversacionales ya completas; el
-    resto son respondibles de secciones diversas. No usa modelos ni genera
-    preguntas: solo elige secciones y escribe instrucciones.
+    Una fila respondible por sección, de secciones diversas: son las que mide
+    ``ipsis evaluate``. No usa modelos ni genera preguntas: solo elige
+    secciones y escribe instrucciones.
 
     El TF-IDF se calcula sobre las secciones (no sobre los chunks del índice):
     así los términos clave distinguen una sección de las demás.
@@ -572,44 +570,27 @@ def generar_plantilla(corpus, paquete, n: int = 40) -> Plantilla:
         raise ErrorGolden([t("bankfile.no_text")])
     est = EstadisticasLexicas.construir([s.texto for s in secciones], paquete)
     avisos: list[str] = []
-    n_conversacionales = len(textos.conversacionales)
-    n_trampas = round(n * PROPORCION_TRAMPAS)
-    n_respondibles = n - n_conversacionales - n_trampas
-    if len(secciones) < n_respondibles:
+    if len(secciones) < n:
         avisos.append(t("bankfile.few_sections", sections=len(secciones), n=n))
-        n_respondibles = len(secciones)
-        # ~35% del total, contando las conversacionales; nunca más trampas que pares.
-        n_trampas = min(n_respondibles, round((n_respondibles + n_conversacionales) * PROPORCION_TRAMPAS
-                                              / (1 - PROPORCION_TRAMPAS)))
-    elegidas = elegir_secciones(secciones, n_respondibles, est, paquete)
+    elegidas = elegir_secciones(secciones, max(n, 1), est, paquete)
     documentos = {d.doc_id for d in corpus}
     cubiertos = {secciones[i].doc_id for i in elegidas}
     if documentos - cubiertos:
         avisos.append(t("bankfile.uncovered", documents=", ".join(sorted(documentos - cubiertos))))
 
-    filas: list[dict] = []
+    filas = []
     for numero, i in enumerate(elegidas, start=1):
         seccion = secciones[i]
         clave = ", ".join(_terminos_clave(seccion.texto, est, paquete))
-        comunes = {"document": seccion.doc_id, "suggested_passage": _fragmento(seccion.texto),
-                   "key_terms": clave}
-        id_respondible = f"r{numero:03d}"
-        filas.append({"id": id_respondible, "type": "answerable", **comunes,
-                      "instructions": textos.nota_respondible.format(documento=seccion.doc_id, terminos=clave,
-                                                              par=id_respondible)})
-        if numero <= n_trampas:
-            filas.append({"id": f"t{numero:03d}", "type": "no_answer", "subtype": "same_topic_trap",
-                          "pair": id_respondible, **comunes,
-                          "instructions": textos.nota_trampa.format(documento=seccion.doc_id, terminos=clave,
-                                                             par=id_respondible)})
-    for numero, pregunta in enumerate(textos.conversacionales, start=1):
-        filas.append({"id": f"c{numero:03d}", "question": pregunta, "type": "conversational"})
+        filas.append({"id": f"r{numero:03d}", "type": "answerable", "document": seccion.doc_id,
+                      "suggested_passage": _fragmento(seccion.texto), "key_terms": clave,
+                      "instructions": textos.nota_respondible.format(documento=seccion.doc_id, terminos=clave)})
     return Plantilla([{c: fila.get(c, "") for c in COLUMNAS} for fila in filas], textos.leeme, avisos)
 
 
 def escribir_plantilla(plantilla: Plantilla, carpeta: str | Path) -> tuple[Path, Path]:
     """Escribe ``golden.csv`` (UTF-8 con BOM, para que Excel respete las tildes)
-    y ``LEEME.txt`` en ``carpeta``."""
+    y ``README.txt`` en ``carpeta``."""
     carpeta = Path(carpeta)
     ruta_csv, ruta_leeme = carpeta / "golden.csv", carpeta / "README.txt"
     escribir_csv(plantilla.filas, ruta_csv)

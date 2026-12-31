@@ -516,12 +516,6 @@ contracciones:
 golden_instrucciones:
   nota_respondible: 'Escribe una pregunta cuya respuesta esté EXPLÍCITA en este fragmento de «{documento}» (tema:
     {terminos}). En literal_answer copia el dato mínimo tal cual aparece.'
-  nota_trampa: Escribe una pregunta sobre el MISMO tema ({terminos}) y la misma entidad que la fila {par}, pero
-    que pida un dato que NO esté en ningún documento. Deja literal_answer vacía.
-  conversacionales:
-  - hola
-  - gracias
-  - ¿Qué puedes hacer?
   leeme: |
     GOLDEN SET: PREGUNTAS DE PRUEBA PARA EL ASISTENTE
     =================================================
@@ -534,40 +528,23 @@ golden_instrucciones:
     ----------------
     1. Abre golden.csv con Excel, LibreOffice o un editor de texto.
     2. En cada fila escribe una pregunta en la columna «question», como la
-       escribiría un usuario real.
-    3. No cambies las columnas «id», «type», «pair» ni «subtype».
-    4. Las filas que dejes sin pregunta se ignoran.
-    5. Puedes agregar filas nuevas (deja «id» vacío; se genera solo).
-    6. Guarda como CSV UTF-8.
+       escribiría un usuario real. Escribe algunas con palabras distintas de
+       las del documento: también así pregunta la gente.
+    3. En «literal_answer» copia el dato mínimo que la responde, exactamente
+       como aparece en el documento (mismas palabras, números y tildes).
+         Pregunta:          ¿Cuánto dura la garantía?
+         Respuesta literal: 18 meses
+    4. No cambies las columnas «id» ni «type».
+    5. Las filas que dejes sin pregunta se ignoran.
+    6. Puedes agregar filas nuevas: deja «id» vacío (se genera solo) y escribe
+       answerable en «type».
+    7. Guarda como CSV UTF-8.
 
-    TIPOS DE FILA
-    -------------
-    answerable
-      La respuesta EXISTE literalmente en los documentos. En
-      «literal_answer» copia el dato mínimo exactamente como aparece
-      (mismas palabras, números y tildes).
-        Pregunta:          ¿Cuánto dura la garantía?
-        Respuesta literal: 18 meses
-
-    no_answer (filas «same_topic_trap»)
-      Pregunta sobre el MISMO tema y la misma entidad que su fila par
-      (columna «pair»), pero que pida un dato que NO está en ningún documento.
-      Deja «literal_answer» vacía.
-        BIEN: el documento dice cuánto dura la garantía, pero no quién la
-              aprueba  ->  ¿Quién aprueba la garantía?
-        MAL:  ¿Cuál es la capital de Japón?  (no tiene que ver con los
-              documentos: no prueba nada útil)
-      Muestran qué fuentes parecidas aparecen cuando el dato no está.
-
-    false_premise (opcional, agrega filas)
-      Da por cierto algo que no existe: «¿Qué dice el artículo 99?» si no hay
-      artículo 99.
-
-    ambiguous (opcional, agrega filas)
-      No se puede responder sin aclarar: «¿Cuánto dura?».
-
-    conversational
-      Saludos y cortesía; ya vienen completas.
+    OTROS TIPOS DE FILA
+    -------------------
+    También se importan filas «no_answer», «false_premise», «ambiguous» y
+    «conversational», pero no cuentan en la evaluación: si la respuesta no está
+    en los documentos, no hay una fuente correcta que buscar.
 
     AYUDAS
     ------
