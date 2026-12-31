@@ -73,10 +73,12 @@ starts with `/` is a command:
 
 | In `ipsis chat` | What it does |
 |---|---|
-| any text | Asks the engine of the project in this folder. Each question is searched on its own: it does not remember the previous one |
+| any text | Asks the engine of the project in this folder. With `conversation_memory: true`, a follow-up question is also searched with the words of the topic, which are always shown |
 | a number, or `/open 2` | Opens another source of the last answer, without searching again |
 | `/context`, `/context next`, `/context previous` | Reads the section of the open source, with the passage marked at the margin, and goes on with its neighbors |
 | `/more` | Finds other sources for the same question; the previous ones keep their number |
+| `/alone` | Searches the last question without the words it inherited |
+| `/new` | Starts another conversation: the next question inherits nothing |
 | `/help` | Lists the commands of the interactive mode |
 | `/diagnostics on\|off` | Shows, after every answer, the stages, the rule, the candidates and the evidence (what `ipsis ask --diagnostics` prints) |
 | `/reload` | Reloads the engine after changing configuration or documents |
@@ -107,7 +109,7 @@ terminal does not show images: it says that the source has them.
 
 The models load once, with the first question. Before running a command the
 engine is closed (the local index admits one client) and it reloads with the
-next question; after a command, `/more` asks to repeat the question. Like `ipsis ask --diagnostics`, it needs `ipsis serve` stopped
+next question; after a command, `/more` asks to repeat the question and the conversation starts again. Like `ipsis ask --diagnostics`, it needs `ipsis serve` stopped
 when the index is local.
 
 Commands show real stages and elapsed time: file reading, passage preparation,

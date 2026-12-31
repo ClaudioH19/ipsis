@@ -8,6 +8,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **Conversation memory, off by default** ([ADR 0019](docs/decisions/0019-conversation-memory-in-v2.md)). With
+  `ipsis configure conversation_memory=true`, a follow-up such as "and II?" is searched on its own and also with the words of the
+  topic. What was added is always shown ("I also searched: …") and can be removed, and "New conversation" starts again. When in
+  doubt it adds nothing. In `POST /ask`: `conversation`, `inherit` and `context_source` in the request, and `conversation` and `inherited` in the
+  answer. In `ipsis chat`: `/alone` and `/new`. With the option off nothing changes, in the answers or in the contract.
 - **The terminal answers like the widget.** `ipsis chat` shows one open source, with its literal passage first, starting where the
   search matched, and the others by their name; the first one is marked as the closest. A number opens another one, `/context`
   reads around it and `/more` finds others. `ipsis ask` shows every source with its passage. The technical detail stays in

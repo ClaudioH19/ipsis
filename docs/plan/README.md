@@ -1,69 +1,43 @@
 # Trabajo pendiente
 
 Solo lo que sigue abierto. Un plan se borra al cerrarse o al descartarse: lo que vale queda en `CHANGELOG.md`, los
-[ADR](../decisions/) y las [notas](../methodology/README.md). Al 2026-12-30 hay dos, y ninguno está iniciado:
+[ADR](../decisions/) y las [notas](../methodology/README.md). Al 2026-12-31 hay tres:
 
-- [Conversación en v2](#conversación-en-v2): que «¿y para extranjeros?» recuerde de qué se hablaba.
-- [Preguntas que se calculan](#preguntas-que-se-calculan): «¿cuántos pedidos hay?», «el más caro».
+- [Memoria de conversación: activarla](#memoria-de-conversación-activarla): está hecha y viene apagada.
+- [Cuando no hay una respuesta clara](#cuando-no-hay-una-respuesta-clara): el caso ya nombrado y las preguntas ajenas. Sin iniciar.
+- [Preguntas que se calculan](#preguntas-que-se-calculan): «¿cuántos pedidos hay?», «el más caro». Sin iniciar.
 
 Falta además medir todo con documentos y preguntas de personas reales: casi todas las cifras del repositorio vienen de bancos
 sintéticos o de textos públicos.
 
-## Conversación en v2
+## Memoria de conversación: activarla
 
-Abierto el 2026-10-19, sin iniciar.
+`conversation_memory` ya funciona en el motor, la API, el widget y la consola ([ADR 0019](../decisions/0019-conversation-memory-in-v2.md)).
+Viene apagada. Queda:
 
-**Problema.** Tres cosas no funcionan:
+- **Corregir los seguimientos informales** (`tests/datos/banco_conversaciones/*/informales.yaml`): los propuso el mismo asistente
+  que construye el sistema, así que una persona tiene que revisar si alguien preguntaría así.
+- **Decidir si se enciende en los proyectos nuevos**, con la tabla del ADR y, mejor, con conversaciones reales. Los existentes no cambian solos.
+- **Que el caso que la persona pone al frente quede en el tema.** Hoy abrir «Práctica II» solo ayuda a reconocer el seguimiento;
+  no se suma a la búsqueda.
 
-1. **No hay memoria de conversación.** `MemoriaConversacion` (`ipsis/consulta/seguimiento.py`) se conserva, pero
-   nada la usa. «¿Y para extranjeros?» se busca sola. Las cifras del
-   [ADR 0006](../decisions/0006-conversation-memory.md) (36/38 seguimientos en español) son del motor v1, ya retirado.
-2. **Ambigüedad sin umbral.** La forma `variants` dice «Depende de tu caso» aunque la pregunta ya nombre el caso
-   («¿cuántas horas tiene la Práctica II?»).
-3. **Ni abstención ni aviso de «parecido».** «¿Capital de Mongolia?» muestra tres fuentes; «tornillo M8 inox» muestra
-   «M8 zincado» sin avisar.
+Lo que no se negocia al tocarla: `herencia_indebida` = 0 en los tres idiomas; lo heredado siempre se ve y se quita; solo se suman
+palabras que la persona escribió y que están en los documentos; la conversación la emite el servidor; un cambio de tema no arrastra
+el anterior.
 
-**Invariantes de la memoria** (no se negocian; si una medición mejora rompiendo uno, no se adopta):
+## Cuando no hay una respuesta clara
 
-- **I1–I2 Aislamiento.** La conversación la emite el servidor (token opaco `secrets.token_urlsafe(24)`). Un token
-  desconocido o vencido no recupera memoria. `session_id` solo pagina. Se prueba con hilos intercalados.
-- **I3–I5 Qué entra.** Solo raíces del corpus con `df > 0` (núcleo ≤ 3 términos, ≤ 4 temas previos), nunca texto libre. El
-  vocabulario de los pasajes no se toma sin señal: solo por `context_source` (un `chunk_id` abierto por la persona y
-  publicado en el último turno de esa conversación).
-- **I6–I7 Sin distracción.** Al heredar se busca con la pregunta interpretada y con la propia, intercaladas sin sumar
-  votos. Qué texto recibe el reranker se decide midiendo; el lector destaca sobre la pregunta propia.
-- **I8–I9 Reglas.** Las de ADR 0006: un cambio de tema deliberado no arrastra el anterior, una pregunta fuera de dominio no
-  cambia el tema. Solo una pregunta nueva avanza la conversación (no la continuación, la ayuda, la cortesía ni un error).
-- **I10–I11 Visible y acotada.** La API publica lo heredado (`interpreted`); el widget muestra «También busqué: *…*» con un
-  botón para quitarlo y «Nueva conversación». Se mantienen `expiry_minutes` (30) y `max_sessions` (1 024).
+Dos cosas no funcionan, y ninguna es de la memoria:
 
-**Reglas fijas:** sin generación (ADR 0001; texto nuevo solo en `recursos/voz` o `recursos/idiomas`, en los tres idiomas);
-apagado hasta M3 (`conversation.enabled_v2: false` deja v2 exactamente como hoy); `herencia_indebida` = 0 en los tres
-idiomas es condición de cualquier cambio; medir en `dev`, informar en `test`; documentos reales fuera del repo;
-nunca inventar cifras.
+1. **El caso ya nombrado.** La forma `variants` dice «Depende de tu caso» aunque la pregunta ya lo nombre («¿cuántas horas tiene la
+   Práctica II?»). Propuesta: exigir que la pregunta no nombre el alcance ni los rasgos de las dos primeras fuentes.
+2. **Ni abstención ni aviso de «parecido».** «¿Capital de Mongolia?» muestra tres fuentes; «tornillo M8 inox» muestra «M8 zincado»
+   sin avisar. Propuestas: no responder si ningún término de contenido está en los documentos tras corregir erratas y buscar
+   sinónimos (con cero abstenciones falsas en los bancos respondibles), y decir «no encontré exactamente eso» cuando falta un código,
+   una cifra o una medida.
 
-**Fases** (una tarea por sesión; las marcadas con ⚠ cambian la conducta por defecto y piden aprobación):
-
-| Fase | Contenido | Pendiente de decidir |
-|---|---|---|
-| M0.1 | `tests/datos/banco_conversaciones/medir.py` sobre v2: herencia correcta, indebida y perdida, hit@1/@3 | |
-| M0.2 | Banco encadenado (`encadenado.py`): las preguntas independientes de `banco_consultas` y `banco_informal`, aisladas frente a seguidas en una conversación | |
-| M0.3 | Seguimientos informales por idioma, con métrica aparte | ⚠ quién los escribe (recomendado: el agente propone 10 por idioma y la persona corrige) |
-| M1.1 | Conversación emitida por el servidor (`MemoriaConversacion.emitir`, campo `conversation`) | ⚠ si `conversation` aparece con la opción apagada (recomendado: no) |
-| M1.2 | Resolución en `MotorV2._consultar` tras cortesía y ortografía, con intercalado | |
-| M1.3 | Experimento: vocabulario del pasaje (sí/no) y reranker con la interpretada o la propia. Se descarta toda variante con `herencia_indebida > 0` o delta encadenado negativo | ⚠ elección de variante a la vista de la tabla |
-| M2.1 | `context_source` validado y señal desde el widget | |
-| M2.2 | Lo heredado visible y reversible | |
-| M3 | Activación por defecto, un ADR nuevo, nota en ADR 0006, CHANGELOG, README | ⚠ aprobación |
-| A1 | `variants` exige que la pregunta no nombre el alcance ni los rasgos de las fuentes 1 y 2; en `medium`, además `margen < ambiguity_margin` | ⚠ banco real y valor de `ambiguity_margin` (recomendado: activar la regla y el margen solo si separa en `test`) |
-| A2 | El caso que la persona pone al frente queda en el tema (requiere M2.1 y A1) | |
-| S1 | Abstención fuera de dominio: ningún término de contenido con `df > 0` tras ortografía y sinónimos. 0 abstenciones falsas en los bancos respondibles | ⚠ aprobación con la tabla |
-| S2 | «No encontré exactamente eso; esto es lo más parecido» cuando los términos distintivos (códigos, cifras, medidas) no están en ninguna fuente | ⚠ forma del mensaje (recomendado: repetir solo términos con dígitos o códigos) |
-
-**Límites.** La memoria vive en el proceso: con varias réplicas una conversación solo sigue si cae siempre en el mismo
-proceso (hoy Docker corre uno). Recargar la página empieza otra conversación. Los bancos son pequeños y los escribió el
-mismo asistente que construye el sistema: las cifras orientan, no prueban. No se agrega un umbral de puntaje para abstenerse
-sin calibrar con preguntas de personas reales.
+Las dos cambian la conducta por defecto: piden aprobación con la tabla a la vista. No se agrega un umbral de puntaje para abstenerse
+sin calibrarlo con preguntas de personas reales.
 
 ## Preguntas que se calculan
 

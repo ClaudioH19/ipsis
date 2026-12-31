@@ -162,3 +162,43 @@ def test_el_banner_muestra_a_folio_y_el_proyecto(tmp_path, monkeypatch):
 def test_ipsis_solo_fuera_de_una_terminal_imprime_el_menu(capsys):
     assert main([]) == 0  # en pytest la salida no es una terminal
     assert "Measure" in capsys.readouterr().out
+
+
+# --- conversación (ADR 0019) -----------------------------------------------------------------
+def _chat_con_memoria(monkeypatch, lineas):
+    """La consola con un motor que recuerda; devuelve lo que recibió cada pregunta."""
+    import ipsis.aplicacion.consulta as consulta
+
+    recibido = []
+
+    def diagnosticar(pregunta, motor, **charla):
+        recibido.append((pregunta, charla))
+        contrato = {"conversacion": charla.get("conversacion") or "charla-1", "fragmentos": [
+            {"chunk_id": f"f{n}", "doc_id": "v", "doc_titulo": "Viáticos", "seccion": f"Sección {n}", "version": "1",
+             "offset_inicio": 100 * n, "texto": f"Texto {n}."} for n in (1, 2)]}
+        if charla.get("conversacion") and charla["heredar"] and pregunta.startswith("¿y"):
+            contrato["heredado"] = "viático diario"
+        return _Diagnostico(estado="ok", respuesta="2 fuentes.", evidencias=[], contrato=contrato)
+
+    monkeypatch.setattr(consulta, "diagnosticar_pregunta", diagnosticar)
+    monkeypatch.setattr(consulta, "recuerda_conversacion", lambda motor: True)
+    chat = ComandoChat(entrada=_entrada(lineas), construir_motor=object)
+    assert chat.ejecutar(argparse.Namespace(diagnostico=False)) == 0
+    return recibido
+
+
+def test_chat_muestra_lo_heredado_y_alone_busca_la_pregunta_sola(monkeypatch, capsys):
+    recibido = _chat_con_memoria(monkeypatch, ["¿Cuánto es el viático diario?", "¿y en el extranjero?", "/alone", "/alone"])
+    salida = capsys.readouterr().out
+    assert salida.count("viático diario\n") == 1 and "/alone searches it on its own" in salida
+    assert [p for p, _ in recibido] == ["¿Cuánto es el viático diario?", "¿y en el extranjero?", "¿y en el extranjero?"]
+    assert [c["heredar"] for _, c in recibido] == [True, True, False]
+    assert [c["conversacion"] for _, c in recibido] == [None, "charla-1", "charla-1"]
+    assert "The last question was already searched on its own." in salida
+
+
+def test_chat_solo_cuenta_la_fuente_que_se_abre_y_new_olvida(monkeypatch, capsys):
+    recibido = _chat_con_memoria(monkeypatch, ["viático", "2", "¿y en el extranjero?", "¿y cuándo?", "/new", "¿y quién?"])
+    assert [c["fuente_abierta"] for _, c in recibido] == [None, "f2", None, None]
+    assert [c["conversacion"] for _, c in recibido] == [None, "charla-1", "charla-1", None]
+    assert "New conversation" in capsys.readouterr().out

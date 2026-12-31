@@ -115,13 +115,20 @@ def construir_motor(
         from ipsis.indice.sinonimos import diccionario_del_indice
 
         sinonimos = diccionario_del_indice(retriever.coleccion.nombre, idioma, retriever.estadisticas_lexico())
+    memoria = None
+    if cfg_dominio.get("memoria_conversacion"):
+        from ipsis.configuracion.esquemas import ConversacionConfig
+        from ipsis.consulta.seguimiento import MemoriaConversacion
+
+        limites = ConversacionConfig.model_validate(cfg.get("conversacion") or {})
+        memoria = MemoriaConversacion(limites.max_sesiones, limites.vencimiento_minutos * 60)
     motor = MotorV2(
         retriever=retriever,
         verificador=registro.crear("evidence_verifier", componentes["evidence_verifier"]),
         idioma=idioma, perfil=perfil_instalacion, plantillas=plantillas,
         control_admision=ControlAdmision(ConfiguracionAdmision(
             concurrencia_maxima=cfg_srv["concurrencia_maxima"])),
-        opciones=opciones_v2, sinonimos=sinonimos,
+        opciones=opciones_v2, sinonimos=sinonimos, memoria=memoria,
     )
     motor.backend = componentes["retriever"]
     from ipsis.configuracion.esquemas import MediaConfig
@@ -185,6 +192,10 @@ def construir_motor(
 SESION_LOCAL = "rag-diagnostico"  # la de las preguntas hechas en este proceso: ipsis chat e ipsis ask --diagnostics
 
 
+def recuerda_conversacion(motor) -> bool:
+    return getattr(motor, "memoria", None) is not None
+
+
 def motor_vacio() -> QueryEngine:
     """Motor sin componentes: contesta «no listo» mientras el real se recarga o aún no existe."""
     from ipsis.consulta.v2 import MotorV2
@@ -223,16 +234,18 @@ class DiagnosticoConsulta:
         return sum(ms for _, ms in self.etapas)
 
 
-def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None) -> DiagnosticoConsulta:
+def diagnosticar_pregunta(pregunta: str, motor: QueryEngine | None = None, **charla) -> DiagnosticoConsulta:
     """Ejecuta ``pregunta`` con el motor del proyecto, en este proceso, y devuelve
     su diagnóstico. No pasa por el servicio HTTP, que no publica el diagnóstico.
-    ``motor`` se inyecta en las pruebas (motor falso)."""
+    ``motor`` se inyecta en las pruebas (motor falso). ``charla``: ``conversacion``, ``heredar`` y ``fuente_abierta``,
+    si el proyecto recuerda la conversación (``recuerda_conversacion``)."""
     propio = motor is None
     motor = construir_motor_del_proyecto() if propio else motor
     try:
         if propio:
             motor.calentar()  # que las latencias sean las de operación, sin la carga de modelos
-        resultado = motor.consultar(pregunta, SESION_LOCAL)
+        resultado = (motor.consultar_con_presupuesto(pregunta, SESION_LOCAL, **charla) if charla
+                     else motor.consultar(pregunta, SESION_LOCAL))
         d = resultado.diagnostico or {}
     finally:
         if propio:
@@ -276,7 +289,8 @@ def _ranking_diagnostico(d: dict) -> list[dict]:
 
 
 __all__ = ["DiagnosticoConsulta", "MotorNoListo", "MotorSaturado", "ContinuacionInvalida", "construir_motor",
-           "construir_motor_del_proyecto", "diagnosticar_pregunta", "motor_vacio", "recargar_presentacion"]
+           "construir_motor_del_proyecto", "diagnosticar_pregunta", "motor_vacio", "recargar_presentacion",
+           "recuerda_conversacion"]
 
 
 def _marca_presentacion() -> tuple:

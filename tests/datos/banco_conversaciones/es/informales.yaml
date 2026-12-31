@@ -1,0 +1,121 @@
+# Seguimientos informales: diez que siguen el tema y cinco que lo cambian. Se escribieron sin ver ningún resultado y
+# se miden aparte: una regla no se ajusta mirando estos casos.
+- id: es-inf-001
+  turnos:
+  - pregunta: "hasta q hora abre la biblioteca"
+    respuesta: "de 8:30 a 20:00"
+  - pregunta: "y el sabado?"
+    hereda: true
+    respuesta: "de 10:00 a 14:00"
+
+- id: es-inf-002
+  turnos:
+  - pregunta: "cuanto dura la garantia de la cafetera"
+    respuesta: "dura 24 meses"
+  - pregunta: "y si se me cae?"
+    hereda: true
+    respuesta: "no cubre daños por caídas"
+
+- id: es-inf-003
+  turnos:
+  - pregunta: "cuanto es el viatico por dia"
+    respuesta: "45.000 pesos dentro del país"
+  - pregunta: "y si voy por menos de 12 horas"
+    hereda: true
+    respuesta: "se paga el 40% del viático diario"
+
+- id: es-inf-004
+  turnos:
+  - pregunta: "cada cuanto vence la clave"
+    respuesta: "vence cada 90 días"
+  - pregunta: "me avisan antes?"
+    hereda: true
+    respuesta: "avisa por correo cinco días antes"
+
+- id: es-inf-005
+  turnos:
+  - pregunta: "cuantos dias puedo teletrabajar"
+    respuesta: "hasta tres días por semana"
+  - pregunta: "a que hora tengo q estar conectado"
+    hereda: true
+    respuesta: "entre las 9:00 y las 17:00 horas"
+
+- id: es-inf-006
+  turnos:
+  - pregunta: "cuanto demora un equipo nuevo"
+    respuesta: "dentro de diez días hábiles"
+  - pregunta: "y a quien se lo pido"
+    hereda: true
+    respuesta: "El jefe de unidad envía una solicitud"
+
+- id: es-inf-007
+  turnos:
+  - pregunta: "cuanto tiempo guardan las muestras de sangre"
+    respuesta: "por un máximo de 72 horas"
+  - pregunta: "a cuantos grados?"
+    hereda: true
+    respuesta: "a 4 °C"
+
+- id: es-inf-008
+  turnos:
+  - pregunta: "me pueden quitar el teletrabajo"
+    respuesta: "La jefatura puede suspender el teletrabajo"
+  - pregunta: "con cuanto aviso"
+    hereda: true
+    respuesta: "con diez días de anticipación"
+
+- id: es-inf-009
+  turnos:
+  - pregunta: "cuantas veces se riega el invernadero"
+    respuesta: "dos veces al día"
+  - pregunta: "y en verano?"
+    hereda: true
+    respuesta: "se agrega un tercer riego"
+
+- id: es-inf-010
+  turnos:
+  - pregunta: "cuando rindo los gastos del viaje"
+    respuesta: "dentro de cinco días hábiles"
+  - pregunta: "y si se me pasa la fecha?"
+    hereda: true
+    respuesta: "el monto se descuenta de la remuneración siguiente"
+
+- id: es-inf-011
+  turnos:
+  - pregunta: "cuanto dura la garantia de la cafetera"
+    respuesta: "dura 24 meses"
+  - pregunta: "y donde queda la biblioteca"
+    hereda: false
+    respuesta: "en el segundo piso del edificio B"
+
+- id: es-inf-012
+  turnos:
+  - pregunta: "quien firma la resolucion de compra"
+    respuesta: "Director de Administración para su firma"
+  - pregunta: "cuanto dura el prestamo de un libro"
+    hereda: false
+    respuesta: "dura 14 días"
+
+- id: es-inf-013
+  turnos:
+  - pregunta: "como cambio mi clave"
+    respuesta: "seleccione «Cambiar contraseña»"
+  - pregunta: "y el riego a que hora funciona?"
+    hereda: false
+    respuesta: "a las 7:00 y a las 19:00"
+
+- id: es-inf-014
+  turnos:
+  - pregunta: "hasta cuando pido un reembolso"
+    respuesta: "hasta 30 días después de recibir el pedido"
+  - pregunta: "cuanto internet necesito para teletrabajar"
+    hereda: false
+    respuesta: "al menos 50 Mbps"
+
+- id: es-inf-015
+  turnos:
+  - pregunta: "cuando me pagan el viatico"
+    respuesta: "dos días antes de la salida"
+  - pregunta: "ok gracias, y quien registra las muestras"
+    hereda: false
+    respuesta: "la técnica Marta Rojas"

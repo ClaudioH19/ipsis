@@ -148,10 +148,15 @@ stayed, and `{state: "event", event, key}` on each reaction.
 
 ## HTTP API
 
-The `session_id` is created on each page load, without `localStorage`.
-Reloading or navigating starts a new conversation; closing and reopening
-the panel preserves it. The server forgets conversations after the configured
-inactivity period (30 minutes by default). Memory is local to each worker.
+The `session_id` is created on each page load, without `localStorage`. It is only used to ask for more sources of a search.
+
+**Conversation.** With `conversation_memory: true` ([configuration](configuration.md#conversation-memory)), `POST /ask`
+returns `conversation`, an opaque value issued by the server. Send it with the next question so that it can be a follow-up;
+without it, or if it expired, another conversation starts. If the question inherited words, they come in `inherited` (with several
+questions in one message, in each group): **always show them** and offer to remove them, by repeating the question with
+`inherit: false`. `context_source` is optional: the `chunk_id` of the source the person opened, to recognize better what they are still
+talking about. With the option off, the three fields are ignored and the answer does not carry them. The widget already does all
+this; reloading the page or pressing "New conversation" starts another one, and closing and reopening the panel keeps it.
 
 The widget uses three public endpoints; you can call them too:
 

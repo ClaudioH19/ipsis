@@ -169,7 +169,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `plantillas.py` | Loads the fixed texts: tone, connectors and conversational answers |
 | `salida.py` | Builds the result and the HTTP contract of an answer |
 | `media.py` | The media lane (video and audio records) |
-| `seguimiento.py` | Conversation memory: topics per session, follow-ups, expiry ([ADR 0006](decisions/0006-conversation-memory.md)). Not wired to v2 yet: base of the conversation plan |
+| `seguimiento.py` | Conversation memory: topics, follow-ups, expiry ([ADR 0006](decisions/0006-conversation-memory.md) and [0019](decisions/0019-conversation-memory-in-v2.md)). Off by default (`conversation_memory`) |
 | `admision.py` | Limit of concurrent queries (503 when saturated) |
 | `variantes.py` | Picks the tone variant by session and turn |
 
@@ -236,11 +236,11 @@ flowchart TD
 v2 does not decide whether a question "has an answer": it publishes the
 ranked literal sources for a person to review, with their citations, and says
 `no_answer` only when nothing is recovered. It keeps no state between
-questions apart from the continuation cursors of "keep searching". The
-conversation memory (follow-ups such as "and abroad?") is not part of v2
-yet: the code that implemented it (`consulta/seguimiento.py`) is kept as the
-base of the plan in [docs/plan](plan/README.md). In detail:
-[ranked sources](methodology/fuentes-v2.md).
+questions apart from the continuation cursors of "keep searching" and, with
+`conversation_memory`, the topic of each conversation: a follow-up such as
+"and abroad?" is searched with the words of the topic and also on its own, the
+two rankings interleaved ([ADR 0019](decisions/0019-conversation-memory-in-v2.md)).
+In detail: [ranked sources](methodology/fuentes-v2.md).
 
 ### Understanding the question
 

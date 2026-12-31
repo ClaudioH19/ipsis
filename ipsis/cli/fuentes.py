@@ -55,6 +55,7 @@ class Grupo:
     pregunta: str
     forma: str = "neutral"
     continuacion: str | None = None
+    heredado: str = ""  # las palabras de preguntas anteriores que también se buscaron
     fuentes: list[Fuente] = field(default_factory=list)
 
 
@@ -92,6 +93,7 @@ class Pila:
         partes = contrato.get("grupos_preguntas") or contrato.get("question_groups")
         for parte in partes or [contrato]:
             grupo = Grupo(parte.get("pregunta") or parte.get("question") or pregunta)
+            grupo.heredado = parte.get("heredado") or parte.get("inherited") or ""
             self.grupos.append(grupo)
             self._sumar(grupo, parte, 0)
         self.abierta = next((g.fuentes[0] for g in self.grupos if g.fuentes), None)
@@ -99,6 +101,10 @@ class Pila:
     @property
     def fuentes(self) -> list[Fuente]:
         return [f for g in self.grupos for f in g.fuentes]
+
+    @property
+    def heredo(self) -> bool:
+        return any(g.heredado for g in self.grupos)
 
     @property
     def varias(self) -> bool:
@@ -334,6 +340,8 @@ def lineas_respuesta(pila: Pila, textos: Textos, ancho: int | None = None, *, tu
             util = max(ANCHO_MINIMO, ancho - 2) if ancho else None
             lineas += [[], *([("  ", ""), *linea] for linea in
                              _en_lineas([(f"{rotulo}: ", "tenue"), (grupo.pregunta, "frase")], util, ""))]
+        if grupo.heredado:  # lo que se sumó de preguntas anteriores siempre se ve
+            lineas += lineas_frase(f"{textos['inherited']} {grupo.heredado}", ancho, "tenue")
         lineas.append([])
         if grupo.fuentes:
             lineas += lineas_grupo(pila, grupo, textos, ancho, todas=todas, imagenes=imagenes)

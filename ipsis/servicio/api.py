@@ -31,6 +31,7 @@ from ipsis.aplicacion.consulta import (
     construir_motor_del_proyecto,
     motor_vacio,
     recargar_presentacion,
+    recuerda_conversacion,
 )
 from ipsis.nucleo.contratos import QueryEngine
 from ipsis.aplicacion.modo import ModoServicio, modo_servicio
@@ -65,6 +66,13 @@ class PeticionConsulta(BaseModel):
     filters: Filtros = Field(default_factory=Filtros)
     deadline_ms: Optional[int] = Field(default=None, ge=1, le=30000)
     continuation: Optional[str] = Field(default=None, min_length=1, max_length=128)
+    # Solo con ``conversation_memory`` (ADR 0019); si está apagada, se ignoran.
+    # ``conversation``: el valor que trajo la respuesta anterior. Sin él, o si venció, empieza una conversación.
+    conversation: Optional[str] = Field(default=None, min_length=1, max_length=128)
+    # ``false``: buscar esta pregunta sola. Repetida con ``false``, la conversación queda como si no hubiera heredado.
+    inherit: bool = True
+    # El ``chunk_id`` de una fuente de la última respuesta que la persona abrió.
+    context_source: Optional[str] = Field(default=None, min_length=1, max_length=512)
 
 
 class CeldaVisual(BaseModel):
@@ -216,6 +224,7 @@ class GrupoPreguntas(BaseModel):
     fragments: list[Fragmento]
     has_more: bool = False
     continuation: Optional[str] = None
+    inherited: Optional[str] = None  # como en ``RespuestaConsulta``, para esta pregunta
     result_shape: Optional[Literal["clear", "variants", "documents", "neutral"]] = None
     media: Optional[list[FichaMedia]] = None
 
@@ -227,6 +236,11 @@ class RespuestaConsulta(BaseModel):
     response_mode: Optional[Literal["ranked_sources"]] = None
     continuation: Optional[str] = None
     has_more: Optional[bool] = None
+    # Solo con ``conversation_memory``: la conversación de esta respuesta, para enviarla en la pregunta siguiente.
+    conversation: Optional[str] = None
+    # Las palabras de preguntas anteriores que también se buscaron. Hay que mostrarlas, con una forma de quitarlas
+    # (repetir la pregunta con ``inherit: false``). Ausente si la pregunta se buscó sola.
+    inherited: Optional[str] = None
     # Cómo se parecen las primeras fuentes publicadas (solo primera página y con ``v2.presentation.enabled``). Describe la
     # página, no afirma que la primera fuente responda; ``clear`` solo aparece con un ``clear_margin`` explícito.
     result_shape: Optional[Literal["clear", "variants", "documents", "neutral"]] = None
@@ -345,6 +359,8 @@ def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
                                    "offset_start": exacta["offset_inicio"], "offset_end": exacta["offset_fin"]}
     if contrato.get("alternativas"):
         publica["alternatives"] = [fragmento(f) for f in contrato["alternativas"]]
+    if contrato.get("conversacion"):
+        publica["conversation"] = contrato["conversacion"]
     if contrato.get("categoria_conversacional"):
         publica["conversational_category"] = contrato["categoria_conversacional"]
     if contrato.get("modo_respuesta") == "fuentes_ordenadas":
@@ -354,6 +370,8 @@ def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
             publica["has_more"] = contrato["has_more"]
         if contrato.get("forma_resultados"):
             publica["result_shape"] = _FORMAS[contrato["forma_resultados"]]
+        if contrato.get("heredado"):
+            publica["inherited"] = contrato["heredado"]
         # Hasta que haya archivos locales servidos solo se publican las fichas con enlace.
         fichas = [f for f in contrato.get("multimedia") or [] if f.get("url")]
         if fichas:
@@ -371,6 +389,8 @@ def _grupo_publico(grupo: dict, fragmento) -> dict:
               "fragments": [fragmento(f) for f in grupo["fragmentos"]], "has_more": bool(grupo.get("has_more"))}
     if grupo.get("continuation"):
         salida["continuation"] = grupo["continuation"]
+    if grupo.get("heredado"):
+        salida["inherited"] = grupo["heredado"]
     if grupo.get("forma_resultados"):
         salida["result_shape"] = _FORMAS[grupo["forma_resultados"]]
     fichas = [f for f in grupo.get("multimedia") or [] if f.get("url")]
@@ -925,6 +945,7 @@ def crear_app(
     def preguntar(peticion: PeticionConsulta, request: Request) -> RespuestaConsulta:
         servicio = _estado(request)
         _refrescar(servicio)
+        recuerda = recuerda_conversacion(servicio.motor)
         with capturar_traza(activo=servicio.registro is not None):
             try:
                 if peticion.continuation is not None:
@@ -933,14 +954,17 @@ def crear_app(
                         raise HTTPException(status_code=400, detail="engine does not support search continuation")
                     if callable(getattr(servicio.motor, "consultar_con_presupuesto", None)):
                         resultado = continuar(peticion.question, peticion.session_id,
-                                              peticion.continuation, deadline_ms=peticion.deadline_ms)
+                                              peticion.continuation, deadline_ms=peticion.deadline_ms,
+                                              **({"conversacion": peticion.conversation} if recuerda else {}))
                     else:
                         resultado = continuar(peticion.question, peticion.session_id, peticion.continuation)
                 else:
                     consultar = getattr(servicio.motor, "consultar_con_presupuesto", None)
                     if callable(consultar):
                         resultado = consultar(peticion.question, peticion.session_id,
-                                              deadline_ms=peticion.deadline_ms)
+                                              deadline_ms=peticion.deadline_ms,
+                                              **({"conversacion": peticion.conversation, "heredar": peticion.inherit,
+                                                  "fuente_abierta": peticion.context_source} if recuerda else {}))
                     else:
                         resultado = servicio.motor.consultar(peticion.question, peticion.session_id)
                 contrato = resultado.contrato_http or resultado.diagnostico["contrato_http"]

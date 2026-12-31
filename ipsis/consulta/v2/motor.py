@@ -26,6 +26,7 @@ class _Consulta:
     pregunta: str
     inicio: float = field(default_factory=time.perf_counter)
     variantes: list[str] = field(default_factory=list)
+    heredado: str = ""  # lo que una pregunta de seguimiento recibió del tema en curso (ADR 0019)
     candidatos: list[Any] = field(default_factory=list)
     pasajes: list[tuple[Any, str]] = field(default_factory=list)
     lecturas: list[Any] = field(default_factory=list)
@@ -45,6 +46,12 @@ class _Consulta:
                 "diagnostico": deepcopy(self.diagnostico)}
 
 
+@dataclass(frozen=True)
+class _Charla:
+    id: str
+    heredar: bool = True
+
+
 class MotorV2:
     """Recupera, ordena y publica fuentes literales (ADR 0010 y 0012)."""
 
@@ -54,7 +61,7 @@ class MotorV2:
 
     def __init__(self, *, retriever=None, verificador=None, idioma=None, perfil=None, plantillas=None,
                  control_admision=None, top_k=None, opciones=None, reranker=None, lector=None,
-                 buscador_media=None, opciones_media=None, sinonimos=None):
+                 buscador_media=None, opciones_media=None, sinonimos=None, memoria=None):
         if top_k is not None and top_k < 1:
             raise ValueError("top_k debe ser positivo")
         self.retriever, self.verificador = retriever, verificador
@@ -67,6 +74,8 @@ class MotorV2:
         self.top_k = self.opciones["resultados_n"] if top_k is None else top_k
         self.reranker, self.lector = reranker, lector
         self.sinonimos = sinonimos  # DiccionarioCorpus: los diccionarios del idioma, recortados a este índice (ADR 0017)
+        # MemoriaConversacion (ADR 0019). ``None``: cada pregunta se busca sola y el contrato no cambia.
+        self.memoria = memoria
         # Carril multimedia (fichas de media/): opcional y siempre después de publicar las fuentes de documentos.
         self.buscador_media = buscador_media
         self.opciones_media = {"presupuesto_ms": 150, **(opciones_media or {})}
@@ -143,9 +152,13 @@ class MotorV2:
     def consultar(self, pregunta, id_sesion):
         return self.consultar_con_presupuesto(pregunta, id_sesion)
 
-    def consultar_con_presupuesto(self, pregunta, id_sesion, deadline_ms=None):
+    def consultar_con_presupuesto(self, pregunta, id_sesion, deadline_ms=None, *, conversacion=None, heredar=True,
+                                  fuente_abierta=None):
+        """``conversacion``: la que emitió la respuesta anterior. ``heredar=False``: buscar la pregunta sola.
+        ``fuente_abierta``: el ``chunk_id`` que la persona abrió de lo último que se le mostró."""
         inicio = time.perf_counter()
-        return self._admitir(lambda: self._consultar(pregunta, id_sesion, inicio, deadline_ms))
+        return self._admitir(lambda: self._consultar(pregunta, id_sesion, inicio, deadline_ms, conversacion, heredar,
+                                                     fuente_abierta))
 
     def _limite(self, inicio, deadline_ms=None):
         return inicio + max(0, self._presupuesto(deadline_ms) - 150) / 1000
@@ -167,7 +180,7 @@ class MotorV2:
             for c in ctx.candidatos if c.signals.reranker_score is not None]
 
 
-    def continuar(self, pregunta, id_sesion, cursor, deadline_ms=None):
+    def continuar(self, pregunta, id_sesion, cursor, deadline_ms=None, *, conversacion=None):
         inicio = time.perf_counter()
         limite = self._limite(inicio, deadline_ms)
 
@@ -197,6 +210,8 @@ class MotorV2:
             ctx.diagnostico["presupuestos"]["presupuesto_aplicado_ms"] = self._presupuesto(deadline_ms)
             resultado = self._publicar(ctx, elegidos, eventos)
             self._anadir_linea_clave(resultado, pregunta, limite)
+            if self.memoria is not None:  # más fuentes de la misma pregunta: no avanza la conversación
+                self.memoria.anotar_fuentes(conversacion, pregunta, [e.chunk_id for e in resultado.evidencias])
             return self._con_cursor(resultado, siguiente if resultado.evidencias else None)
         return self._admitir(publicar)
 
@@ -222,7 +237,7 @@ class MotorV2:
             if self.control_admision is not None:
                 self.control_admision.liberar()
 
-    def _consultar(self, pregunta, id_sesion, inicio, deadline_ms):
+    def _consultar(self, pregunta, id_sesion, inicio, deadline_ms, conversacion=None, heredar=True, fuente_abierta=None):
         ctx = _Consulta(pregunta=pregunta, inicio=inicio)
         from ipsis.lenguaje.voz import categoria_cortesia, respuesta_fija, voz_del_widget
 
@@ -246,10 +261,50 @@ class MotorV2:
             )
         limite = self._limite(inicio, deadline_ms)
         division = self._dividir(pregunta)
-        if division is not None and division.multiple:
-            return self._consultar_multiple(pregunta, id_sesion, inicio, limite, deadline_ms, division)
+        charla = self._empezar_mensaje(pregunta, conversacion, heredar, fuente_abierta)
+        try:
+            if division is not None and division.multiple:
+                resultado = self._consultar_multiple(pregunta, id_sesion, inicio, limite, deadline_ms, division, charla)
+            else:
+                resultado = self._consultar_una(pregunta, id_sesion, ctx, limite, deadline_ms, charla)
+        except Exception:
+            if charla is not None:
+                self.memoria.deshacer(charla.id)  # un error no cambia el tema
+            raise
+        if charla is not None:
+            resultado.contrato_http["conversacion"] = charla.id
+        return resultado
+
+    def _empezar_mensaje(self, pregunta, conversacion, heredar, fuente_abierta):
+        """La conversación de este mensaje, o ``None`` sin memoria."""
+        if self.memoria is None or self.idioma is None:
+            return None
+        if not heredar:
+            self.memoria.deshacer(conversacion, pregunta)  # la persona quitó lo heredado de esa misma pregunta
+        vocabulario = self._vocabulario(fuente_abierta) if self.memoria.se_mostro(conversacion, fuente_abierta) else None
+        charla = _Charla(self.memoria.empezar(conversacion, pregunta), heredar)
+        if vocabulario:
+            self.memoria.recordar_evidencia(charla.id, vocabulario)
+        return charla
+
+    def _vocabulario(self, chunk_id):
+        """Las raíces de una fuente del índice, para reconocer un seguimiento sobre ella; nunca se suman a la búsqueda."""
+        from ipsis.lenguaje.texto import terminos
+
+        fuente = (getattr(self.retriever, "padres", None) or {}).get(chunk_id)
+        return set(terminos(fuente.texto_fuente, self.idioma)) if fuente is not None else set()
+
+    def _anadir_conversacion(self, resultado, ctx, pregunta, charla):
+        """Lo heredado siempre se publica: quien pregunta ve qué más se buscó."""
+        if charla is None:
+            return
+        if ctx.heredado:
+            resultado.contrato_http["heredado"] = ctx.heredado
+        self.memoria.anotar_fuentes(charla.id, pregunta, [e.chunk_id for e in resultado.evidencias])
+
+    def _consultar_una(self, pregunta, id_sesion, ctx, limite, deadline_ms, charla):
         self._presupuestar(ctx, deadline_ms)
-        todos, eventos = self._recuperar_parte(pregunta, ctx, limite)
+        todos, eventos = self._recuperar_parte(pregunta, ctx, limite, charla)
         # Las ventanas se fijan una vez. Solo el orden aún no publicado puede cambiar.
         cursor = self._rankings.guardar(pregunta, id_sesion, ctx, todos, eventos, self.top_k)
         ctx.diagnostico["paginacion"] = {"offset": 0, "ranking_reutilizado": False, "modo": "progresivo"}
@@ -257,42 +312,58 @@ class MotorV2:
         self._anadir_multimedia(resultado, ctx, limite)
         self._anadir_forma(resultado)
         self._anadir_linea_clave(resultado, pregunta, limite)
+        self._anadir_conversacion(resultado, ctx, pregunta, charla)
         return self._con_cursor(resultado, cursor if resultado.evidencias else None)
 
     def _presupuestar(self, ctx, deadline_ms):
         ctx.diagnostico["presupuestos"] = dict(self.opciones)
         ctx.diagnostico["presupuestos"]["presupuesto_aplicado_ms"] = self._presupuesto(deadline_ms)
 
-    def _recuperar_parte(self, pregunta, ctx, limite):
+    def _recuperar_parte(self, pregunta, ctx, limite, charla=None):
         """Preparación, recuperación, contexto, reranking y lectura de **una** pregunta.
 
         Devuelve ``(todos, eventos)``: el ranking completo con sus ventanas de resultado. Lo comparten la consulta de una
         sola pregunta y cada pregunta de un mensaje con varias (``_consultar_multiple``)."""
         with self._etapa("preparacion", ctx):
             ctx.variantes = [" ".join(pregunta.split())]
+            corregida = pregunta
             if self.idioma is not None and self.opciones.get("corregir_erratas", True):
                 from ipsis.lenguaje.ortografia import correcciones, corregir
 
                 cambios = correcciones(pregunta, self.idioma, self.retriever.estadisticas_lexico())
                 if cambios:
                     ctx.diagnostico["ortografia"] = cambios
-                    variante = " ".join(corregir(pregunta, cambios).split())
-                    if variante != ctx.variantes[0]:
-                        ctx.variantes.append(variante)
+                    corregida = " ".join(corregir(pregunta, cambios).split())
+                    if corregida != ctx.variantes[0]:
+                        ctx.variantes.append(corregida)
+            if charla is not None:
+                resolucion = self.memoria.resolver(corregida, charla.id, self.idioma, self.retriever.estadisticas_lexico(),
+                                                   heredar=charla.heredar, escrita=pregunta,
+                                                   documentos_con=getattr(self.retriever, "documentos_con", None))
+                ctx.diagnostico["conversacion"] = {"accion": resolucion.accion, "tema": resolucion.tema,
+                                                   "heredado": resolucion.heredado}
+                if resolucion.seguimiento:
+                    # Se busca con lo heredado y también sola; el reranker lee la que dice de qué se habla.
+                    ctx.heredado = resolucion.heredado
+                    ctx.variantes.insert(0, resolucion.pregunta)
+                    ctx.pregunta = resolucion.pregunta
             expansiones = {v: self._sinonimos(v) for v in ctx.variantes}
             if formas := {p: fs for e in expansiones.values() for p, fs in e.formas.items()}:
                 ctx.diagnostico["sinonimos"] = formas
         with self._etapa("recuperacion", ctx):
             total = self.opciones["recuperar_n"]
             ctx.variantes = ctx.variantes[:total]
+            origenes = [*(["seguimiento"] if ctx.heredado else []), "principal", "ortografia"]
             conjuntos = []
             for i, variante in enumerate(ctx.variantes):
                 cuota = total // len(ctx.variantes) + (i < total % len(ctx.variantes))
-                consulta = QueryAnalysis(pregunta_original=pregunta, pregunta_normalizada=ctx.variantes[0],
+                # El vector denso lee la pregunta como se escribió (sin corregir) y, en la de seguimiento, con lo heredado.
+                consulta = QueryAnalysis(pregunta_original=variante if origenes[i] == "seguimiento" else pregunta,
+                                        pregunta_normalizada=ctx.variantes[0],
                                         contexto={"pregunta_recuperacion": variante,
                                                   "sinonimos": expansiones[variante].pesos})
                 conjuntos.append(recuperar_con_traza(self.retriever, consulta, cuota,
-                                                    origen="principal" if i == 0 else "ortografia"))
+                                                    origen=origenes[i]))
             # Una variante ortográfica no suma votos a un mismo chunk. Se intercala
             # el ranking de las variantes sin modificar los scores de cada búsqueda.
             vistos = set()
@@ -391,7 +462,7 @@ class MotorV2:
 
         return dividir(pregunta, self.idioma, maximo=cfg["max_preguntas"], unir=cfg["cortar_por_interrogativas"])
 
-    def _consultar_multiple(self, pregunta, id_sesion, inicio, limite, deadline_ms, division):
+    def _consultar_multiple(self, pregunta, id_sesion, inicio, limite, deadline_ms, division, charla=None):
         """Un mensaje con varias preguntas: cada una se busca por separado y se publica en su propio grupo.
 
         Cada pregunta recorre el mismo camino que una consulta sola (``_recuperar_parte``) y guarda su ranking en
@@ -405,7 +476,7 @@ class MotorV2:
         for i, parte in enumerate(division.partes):
             ctx = _Consulta(pregunta=parte, inicio=inicio)
             self._presupuestar(ctx, deadline_ms)
-            todos, eventos = self._recuperar_parte(parte, ctx, inicio + (limite - inicio) * (i + 1) / total)
+            todos, eventos = self._recuperar_parte(parte, ctx, inicio + (limite - inicio) * (i + 1) / total, charla)
             cursor = self._rankings.guardar(parte, id_sesion, ctx, todos, eventos, por_pregunta)
             ctx.diagnostico["paginacion"] = {"offset": 0, "ranking_reutilizado": False, "modo": "progresivo",
                                              "pregunta": i + 1}
@@ -413,6 +484,7 @@ class MotorV2:
             self._anadir_multimedia(resultado, ctx, limite)
             self._anadir_forma(resultado)
             self._anadir_linea_clave(resultado, parte, limite)
+            self._anadir_conversacion(resultado, ctx, parte, charla)
             resultados.append(self._con_cursor(resultado, cursor if resultado.evidencias else None))
         return self._unir_resultados(inicio, division, resultados)
 
@@ -433,7 +505,7 @@ class MotorV2:
             grupo = {"indice": i, "pregunta": parte, "estado": contrato["estado"],
                      "fragmentos": contrato["fragmentos"], "continuation": contrato.get("continuation"),
                      "has_more": bool(contrato.get("has_more"))}
-            for clave in ("forma_resultados", "multimedia"):
+            for clave in ("forma_resultados", "multimedia", "heredado"):
                 if contrato.get(clave):
                     grupo[clave] = contrato[clave]
             grupos.append(grupo)
@@ -454,7 +526,8 @@ class MotorV2:
                               "reranking_progresivo": diagnostico.get("reranking_progresivo"),
                               "forma_resultados": diagnostico.get("forma_resultados"),
                               "ortografia": diagnostico.get("ortografia"),
-                              "sinonimos": diagnostico.get("sinonimos"), "advertencias": diagnostico.get("advertencias", [])})
+                              "sinonimos": diagnostico.get("sinonimos"), "conversacion": diagnostico.get("conversacion"),
+                              "advertencias": diagnostico.get("advertencias", [])})
         if division.omitidas:
             aviso = interfaz.get("multi_unsearched")
             advertencias.append(f"{len(division.omitidas)} preguntas sin buscar (tope de {total})")

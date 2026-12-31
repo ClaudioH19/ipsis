@@ -42,6 +42,7 @@ query_log:
   enabled: false          # .ipsis/logs/queries.jsonl, para `ipsis audit`
 document_reading: true    # leer alrededor y buscar en el documento; publica su texto completo (si falta: false)
 document_images: true     # mostrar las imágenes de los documentos junto a su pasaje (si falta: false)
+conversation_memory: false  # que «¿y en el extranjero?» recuerde de qué se hablaba
 ```
 
 ## Versionado
@@ -562,27 +563,43 @@ bloquea la carpeta del índice.
 
 ## Memoria de la conversación
 
-**v2 todavía no usa memoria de conversación**: cada pregunta se busca por sí
-sola (el plan para llevarla a v2 está en [docs/plan](../../plan/README.md)).
-Los ajustes de abajo se aceptan y validan, y regirán cuando esté activa. La
-memoria guarda cada conversación, por `session_id`, y la olvida tras un
-tiempo sin preguntas:
+Viene apagada: cada pregunta se busca por sí sola. Encendida, una pregunta de seguimiento se busca también con las
+palabras del tema del que se venía hablando:
+
+```bash
+ipsis configure conversation_memory=true
+```
+
+Después de «¿Cuánto es el viático diario?», «¿y en el extranjero?» se busca sola y además con «viático diario». Quien pregunta
+siempre lo ve («También busqué: viático diario») y puede quitarlo, y entonces la pregunta se busca sin nada añadido. El texto
+que se muestra sigue siendo literal; lo que cambia es qué fuentes salen en una pregunta de seguimiento.
+
+- **Cuándo se suman:** si la pregunta empieza como una continuación («y», «entonces»…) o es muy corta («¿por cuánto tiempo?»), y
+  no trae un tema propio. Si nombra algo que tus documentos tratan en otra parte («¿y dónde queda la biblioteca?»), empieza
+  un tema nuevo y no se suma nada.
+- **Qué se suma:** hasta tres palabras de la pregunta que abrió el tema, las de la pregunta anterior y la unidad que se pidió
+  («horas»), si la nueva no pregunta otra cosa. Un número reemplaza al anterior: «¿y la II?» deja atrás la «I». Solo palabras que
+  la persona escribió y que existen en tus documentos (directamente o por un sinónimo).
+- **Qué no la mueve:** pedir más fuentes, un saludo, un error o una pregunta ajena a los documentos.
+
+Las reglas prefieren no sumar ante la duda, así que algunas preguntas de seguimiento se buscan solas. Cómo se midió, y con qué
+resultados, está en el [ADR 0019](../../decisions/0019-conversation-memory-in-v2.md).
+
+Los límites van en `engine.yaml`:
 
 ```yaml
-# engine.yaml
 conversation:
   expiry_minutes: 30     # se olvida tras 30 minutos sin preguntas
   max_sessions: 1024     # a lo sumo estas conversaciones a la vez
 ```
 
-Los paquetes distinguen `genericas` (verbos de apoyo, unidades y
-cuantificadores de la pregunta como `tiempo/tempo/time`, `often`, `quantos`)
-de `genericas_memoria` (solo se ignoran en la memoria de temas). Ambas listas
-se pueden sobrescribir en `config/language.yaml`.
+La memoria vive en el proceso del servicio: cada worker tiene la suya y se pierde al reiniciar. Guarda palabras de las preguntas
+y, si la persona abre una fuente, las palabras de esa fuente para reconocer de qué sigue hablando; nunca respuestas.
+`ipsis ask --diagnostics` no recuerda nada, porque hace una sola pregunta; para probarla en la terminal usa `ipsis chat`.
 
-La memoria vivirá en el proceso del servicio (cada worker tendrá la suya),
-guardará términos de las preguntas y de los pasajes que las respondieron,
-nunca las respuestas, y se perderá al reiniciar.
+Los paquetes de idioma tienen los marcadores (`seguimiento`) y distinguen `genericas` (verbos de apoyo, unidades y
+cuantificadores de la pregunta como `tiempo/tempo/time`, `often`, `quantos`) de `genericas_memoria` (solo se ignoran en la
+memoria). Las tres listas se pueden sobrescribir en `config/language.yaml`.
 
 ## Registro de consultas y auditoría (`ipsis audit`)
 

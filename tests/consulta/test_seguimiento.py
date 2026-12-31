@@ -215,7 +215,7 @@ def test_una_pregunta_fuera_de_dominio_no_cambia_el_tema(es):
                           ("¿Cuál es la capital de Mongolia?", ""),
                           ("¿y en el extranjero?", ""))
     assert not fuera.seguimiento and fuera.accion == "sin_cambio"
-    assert r.seguimiento and "viatico" in r.heredado
+    assert r.seguimiento and "viático" in r.heredado  # con su tilde: se muestra
 
 
 def test_el_nucleo_del_tema_sobrevive_a_la_compactacion(es):
@@ -299,6 +299,80 @@ def test_el_primer_seguimiento_recibe_los_terminos_fuera_del_nucleo_en_orden_ori
     assert len(tema.nucleo) == 3 and len(tema.ultimo) == 1
     fuera = tema.formas[tema.ultimo[0]]
     r = memoria.resolver("¿y en el extranjero?", "s", es, est)
-    assert r.heredado == "importe viatico nacional mensual"
+    assert r.heredado == "importe viático nacional mensual"
     r2 = memoria.resolver("¿y con 90?", "s", es, est)
     assert fuera not in r2.heredado
+
+
+# --- reglas de v2 (ADR 0019) -----------------------------------------------------------------
+PRACTICAS = ("La Práctica Profesional I tiene una duración mínima de 160 horas.",
+             "La Práctica Profesional II tiene una duración mínima de 320 horas.",
+             "La Práctica Inicial tiene una duración mínima de 80 horas.", "La biblioteca abre a las 9 horas.")
+
+
+def _practicas(es, *preguntas):
+    est, memoria = _estadisticas(es, *PRACTICAS), MemoriaConversacion()
+    return [memoria.resolver(p, "s", es, est) for p in preguntas]
+
+
+def test_otro_caso_del_mismo_tema_hereda_la_unidad_y_cambia_el_numeral(es):
+    _, r, tercera = _practicas(es, "¿Cuántas horas dura la Práctica Profesional I?", "¿y la II?", "¿y la III?")
+    assert r.heredado == "horas Práctica Profesional"  # sin la «I»: pregunta por la «II»
+    assert r.tema == "Práctica Profesional II"
+    assert tercera.heredado == "horas Práctica Profesional"  # la «III» no existe, y tampoco se busca con la «II»
+
+
+def test_la_unidad_no_se_hereda_si_la_pregunta_trae_su_interrogativa(es):
+    *_, r = _practicas(es, "¿Cuántas horas dura la Práctica Profesional I?", "¿y quién la firma?")
+    assert r.heredado == "Práctica Profesional I"
+
+
+def test_una_pregunta_que_ya_nombra_el_tema_sigue_en_el_sin_sumar_nada(es):
+    primera, r = _practicas(es, "¿Cuántas horas dura la Práctica Profesional I?", "¿Cuándo empieza la Práctica Profesional?")
+    assert r.accion == "hereda" and not r.seguimiento and r.pregunta == "¿Cuándo empieza la Práctica Profesional?"
+
+
+def test_una_pregunta_larga_sin_marcador_se_sostiene_sola(es):
+    memoria, est = MemoriaConversacion(), _estadisticas(es, *CORPUS)
+    memoria.resolver("¿Qué pasa si el proveedor rechaza la orden?", "s", es, est)
+    memoria.recordar_evidencia("s", set(terminos(CORPUS[0], es)))
+    assert not memoria.resolver("¿Desde cuándo se le puede hacer la compra?", "s", es, est).seguimiento
+
+
+def test_una_palabra_ajena_solo_se_tolera_si_algun_documento_habla_de_las_dos_cosas(es):
+    est = _estadisticas(es, *CORPUS)
+
+    def documentos_con(raiz):
+        return frozenset(i for i, texto in enumerate(CORPUS) if raiz in terminos(texto, es))
+
+    def seguir(pregunta, **kw):
+        memoria = MemoriaConversacion()
+        memoria.resolver("¿Cuánto dura la garantía de la cafetera?", "s", es, est, **kw)
+        return memoria.resolver(pregunta, "s", es, est, **kw)
+
+    assert not seguir("¿y dónde queda la biblioteca?", documentos_con=documentos_con).seguimiento
+    assert seguir("¿y son 24?", documentos_con=documentos_con).seguimiento
+
+
+def test_la_consulta_al_indice_no_frena_a_las_demas_conversaciones(es):
+    import threading
+
+    est, memoria = _estadisticas(es, *CORPUS), MemoriaConversacion()
+    memoria.resolver("¿Cuánto dura la garantía de la cafetera?", "a", es, est)
+    dentro, seguir = threading.Event(), threading.Event()
+
+    def lenta(_raiz):
+        dentro.set()
+        assert seguir.wait(5)
+        return frozenset({1})
+
+    hilo = threading.Thread(target=memoria.resolver, args=("¿y la biblioteca?", "a", es, est), kwargs={"documentos_con": lenta})
+    hilo.start()
+    assert dentro.wait(5)
+    otra = threading.Thread(target=memoria.resolver, args=("¿Qué horario tiene la biblioteca?", "b", es, est))
+    otra.start()
+    otra.join(2)
+    libre = not otra.is_alive()
+    seguir.set()
+    hilo.join(5)
+    assert libre

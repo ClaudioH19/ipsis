@@ -11,7 +11,7 @@ import os
 from typing import Any
 
 from ipsis.nucleo.esquemas import FiltroEntidad, QueryAnalysis, RetrievalCandidate, RetrievalSignals
-from ipsis.indice.qdrant import ColeccionQdrant, buscar, construir_filtro_entidad
+from ipsis.indice.qdrant import ColeccionQdrant, buscar, construir_filtro_entidad, documentos_con
 from ipsis.indice.payload import chunk_desde_payload
 from ipsis.recursos.mensajes import t
 
@@ -30,6 +30,7 @@ class RetrieverQdrant:
         # Una petición consulta la misma pregunta hasta tres veces (señal,
         # recuperación y recuperación dirigida); se codifica una sola vez.
         self._vector_consulta = functools.lru_cache(maxsize=cache_consultas)(self._codificar)
+        self._documentos_con = functools.lru_cache(maxsize=1024)(functools.partial(documentos_con, coleccion))
 
     @classmethod
     def desde_configuracion(cls, recuperacion: dict[str, Any], qdrant: dict[str, Any] | None = None,
@@ -111,6 +112,10 @@ class RetrieverQdrant:
     def estadisticas_lexico(self):
         """Estadísticas léxicas del índice (``EstadisticasLexicas``)."""
         return self.coleccion.estadisticas
+
+    def documentos_con(self, raiz: str) -> frozenset[str]:
+        """Los documentos que contienen una raíz: dicen si dos palabras se tratan juntas en alguna parte."""
+        return self._documentos_con(raiz)
 
     def calentar(self) -> None:
         """Una inferencia real antes de aceptar tráfico, para que la primera

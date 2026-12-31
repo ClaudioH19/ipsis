@@ -32,7 +32,7 @@ FOLIO = (
     "╰──────────────────╯",
 )
 HISTORIAL = Path.home() / ".ipsis_history"
-PROPIOS = ("open", "more", "context", "help", "diagnostics", "reload", "exit", "quit")
+PROPIOS = ("open", "more", "context", "alone", "new", "help", "diagnostics", "reload", "exit", "quit")
 VALORES_PROPIOS = {"diagnostics": ("on", "off"), "context": ("next", "previous")}
 
 

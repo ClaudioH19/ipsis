@@ -48,6 +48,8 @@ class AsistenteConfig(ConfiguracionEstricta):
     lectura_documento: bool = False
     # Mostrar las imágenes de los documentos junto al pasaje al que acompañan (ADR 0016). Se guardan al indexar.
     imagenes_documento: bool = False
+    # Recordar el tema en curso para buscar las preguntas de seguimiento: «¿y la II?» (ADR 0019).
+    memoria_conversacion: bool = False
 
 
 class PreparacionConfig(ConfiguracionEstricta):
@@ -106,7 +108,7 @@ class ServicioConfig(ConfiguracionEstricta):
 
 
 class ConversacionConfig(ConfiguracionEstricta):
-    # Una conversación sin preguntas por este tiempo se olvida (ipsis.consulta.seguimiento).
+    # Límites de la memoria (``memoria_conversacion``): sin preguntas por este tiempo, una conversación se olvida.
     vencimiento_minutos: float = Field(default=30, gt=0)
     max_sesiones: int = Field(default=1024, ge=1)
 

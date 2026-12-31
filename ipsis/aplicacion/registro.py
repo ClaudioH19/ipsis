@@ -65,7 +65,8 @@ def entrada_de_registro(pregunta: str, resultado) -> dict[str, Any]:
         "evidencias": evidencias,
         "respuesta_exacta": exacta,
         "respuesta": resultado.mensaje_usuario,
-        "salida": contrato,
+        # Sin el identificador de la conversación: permitiría seguirla y unir las preguntas de una persona.
+        "salida": {k: v for k, v in contrato.items() if k != "conversacion"},
         "diagnostico": {k: v for k, v in d.items() if k != "contrato_http"},
     }
 

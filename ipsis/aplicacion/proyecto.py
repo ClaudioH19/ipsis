@@ -25,7 +25,8 @@ def resumen_para_terminal() -> str:
     return f"{dominio.get('perfil', '-')} · {dominio.get('idioma', '-')}"
 
 
-_CLAVES_BOOLEANAS = {"lectura_documento": "document_reading", "imagenes_documento": "document_images"}
+_CLAVES_BOOLEANAS = {"lectura_documento": "document_reading", "imagenes_documento": "document_images",
+                     "memoria_conversacion": "conversation_memory"}
 
 
 def _booleano(clave: str, valor: str) -> bool:

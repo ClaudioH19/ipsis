@@ -21,3 +21,7 @@ document_reading: true
 # they go with. Anyone who can use the widget can then see them, signatures and
 # photos of people included. `ipsis index` and `ipsis sync` save them.
 document_images: true
+# Follow-up questions: after "how long is internship I?", "and II?" is also
+# searched with the words of the topic, which are always shown and can be
+# removed. false searches every question on its own.
+conversation_memory: false

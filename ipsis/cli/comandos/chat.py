@@ -4,9 +4,12 @@ En el modo interactivo lo que se escribe es una pregunta, y lo que empieza con
 ``/`` es un comando: los propios del modo (``/open``, ``/more``, ``/context``,
 ``/help``...) o cualquier comando de la CLI (``/doctor``, ``/index``, ``/load
 ./manuales``). El número de una fuente mostrada la abre. El motor se carga una vez
-y se reutiliza; cada pregunta se busca por separado. Antes de correr un comando
-de la CLI se cierra el motor (el índice local de Qdrant no admite dos
-clientes); se vuelve a cargar con la pregunta siguiente.
+y se reutiliza. Antes de correr un comando de la CLI se cierra el motor (el
+índice local de Qdrant no admite dos clientes); se vuelve a cargar con la
+pregunta siguiente. Con ``conversation_memory``, una pregunta de seguimiento se
+busca también con las palabras del tema, que siempre se muestran: ``/alone`` la
+busca sin ellas y ``/new`` empieza otra conversación. La memoria vive en el
+motor: cerrarlo también la olvida.
 """
 from __future__ import annotations
 
@@ -43,6 +46,8 @@ PROPIOS = {
     "/open": "chat.cmd_open",
     "/more": "chat.cmd_more",
     "/context": "chat.cmd_context",
+    "/alone": "chat.cmd_alone",
+    "/new": "chat.cmd_new",
     "/help": "chat.cmd_help",
     "/diagnostics": "chat.cmd_diagnostics",
     "/reload": "chat.cmd_reload",
@@ -61,6 +66,9 @@ class ComandoChat(Comando):
         self.pila = None  # las fuentes de la última respuesta (ipsis.cli.fuentes.Pila)
         self.tramo = None  # la sección que se está leyendo con /context
         self.textos = None
+        self.conversacion = None  # la que emitió el motor, si el proyecto las recuerda (ADR 0019)
+        self.elegida = None  # el chunk_id de la última fuente que la persona abrió
+        self.ultima = None
         self.turno = 0
         self.estado = {"diagnostico": False}  # lo lee la barra inferior de la terminal
 
@@ -129,7 +137,7 @@ class ComandoChat(Comando):
                     if self._comando(linea):
                         break
                 elif linea.isdecimal() and self.pila and self.pila.abrir(int(linea)):
-                    self._mostrar_abierta()
+                    self._mostrar_elegida()
                 else:
                     self._preguntar(linea)
         finally:
@@ -170,8 +178,9 @@ class ComandoChat(Comando):
             self.diagnostico = (not self.diagnostico) if valor not in ("on", "off") else valor == "on"
             print(t("chat.diagnostics_on") if self.diagnostico else t("chat.diagnostics_off"))
             return
-        if nombre in ("open", "more", "context"):
-            {"open": self._abrir, "more": self._mas, "context": self._contexto}[nombre](partes[1:])
+        if nombre in ("open", "more", "context", "alone", "new"):
+            {"open": self._abrir, "more": self._mas, "context": self._contexto, "alone": self._sola,
+             "new": self._otra_conversacion}[nombre](partes[1:])
             return
         if nombre == "reload":
             self._cerrar_motor()
@@ -226,19 +235,22 @@ class ComandoChat(Comando):
         self._cerrar_motor()
         return None
 
-    def _preguntar(self, pregunta: str) -> None:
-        from ipsis.aplicacion.consulta import diagnosticar_pregunta
+    def _preguntar(self, pregunta: str, heredar: bool = True) -> None:
+        from ipsis.aplicacion.consulta import diagnosticar_pregunta, recuerda_conversacion
         from ipsis.cli.comandos.consulta import imprimir_diagnostico
         from ipsis.cli.progreso import actividad
 
         def consultar(motor):
+            charla = {"conversacion": self.conversacion, "heredar": heredar,
+                      "fuente_abierta": self.elegida} if recuerda_conversacion(motor) else {}
             with actividad("query"):
-                return diagnosticar_pregunta(pregunta, motor)
+                return diagnosticar_pregunta(pregunta, motor, **charla)
 
         d = self._con_motor(consultar)
         if d is None:
             return
-        self.pila = self.tramo = None
+        self.pila = self.tramo = self.elegida = None
+        self.ultima, self.conversacion = pregunta, d.contrato.get("conversacion") or self.conversacion
         if d.contrato.get("fragmentos"):
             from ipsis.cli.fuentes import Pila
 
@@ -248,6 +260,17 @@ class ComandoChat(Comando):
             self._decir(d.respuesta, "frase", aire=True)
         if self.diagnostico:
             imprimir_diagnostico(d, respuesta=False)
+
+    def _sola(self, _partes: list[str]) -> None:
+        """La última pregunta, sin lo que heredó."""
+        if self.pila is None or not self.pila.heredo:
+            print(t("sources.alone_nothing"))
+        else:
+            self._preguntar(self.ultima, heredar=False)
+
+    def _otra_conversacion(self, _partes: list[str]) -> None:
+        self.conversacion = self.elegida = self.pila = self.tramo = None
+        print(t("chat.new_started"))
 
     # --- fuentes -------------------------------------------------------------------------
     @staticmethod
@@ -294,6 +317,10 @@ class ComandoChat(Comando):
             encabezado += [*lineas_frase(grupo.pregunta, ancho, "tenue"), []]
         self._pintar([[], *encabezado, *lineas, [], *self._pistas(), []])
 
+    def _mostrar_elegida(self) -> None:
+        self.elegida = self.pila.abierta.datos.get("chunk_id")
+        self._mostrar_abierta()
+
     def _pistas(self) -> list:
         """Qué se puede hacer con lo que hay en pantalla."""
         from ipsis.cli.fuentes import ancho_de_lectura, lineas_pistas
@@ -304,19 +331,21 @@ class ComandoChat(Comando):
         pistas.append(t("sources.hint_context"))
         if grupo.continuacion:
             pistas.append(t("sources.hint_more"))
+        if self.pila.heredo:
+            pistas.append(t("sources.hint_alone"))
         return lineas_pistas(pistas, ancho_de_lectura())
 
     def _abrir(self, partes: list[str]) -> None:
         if self.pila is None:
             print(t("sources.ask_first"))
         elif len(partes) == 1 and partes[0].isdecimal() and self.pila.abrir(int(partes[0])):
-            self._mostrar_abierta()
+            self._mostrar_elegida()
         else:
             print(t("sources.open_which", n=len(self.pila.fuentes)))
 
     def _mas(self, _partes: list[str]) -> None:
         """La página siguiente del mismo ranking, para la pregunta de la fuente abierta («Ninguna es la mía»)."""
-        from ipsis.aplicacion.consulta import SESION_LOCAL, ContinuacionInvalida
+        from ipsis.aplicacion.consulta import SESION_LOCAL, ContinuacionInvalida, recuerda_conversacion
         from ipsis.cli.progreso import actividad
 
         if self.pila is None:
@@ -329,8 +358,9 @@ class ComandoChat(Comando):
             return
 
         def continuar(motor):
+            charla = {"conversacion": self.conversacion} if recuerda_conversacion(motor) else {}
             with actividad("query"):
-                return motor.continuar(grupo.pregunta, SESION_LOCAL, grupo.continuacion)
+                return motor.continuar(grupo.pregunta, SESION_LOCAL, grupo.continuacion, **charla)
 
         try:
             if self.motor is None:  # se cerró para correr un comando: el ranking vivía en él
@@ -360,6 +390,7 @@ class ComandoChat(Comando):
             print(t("sources.context_usage"))
             return
         fuente, textos = self.pila.abierta, self._textos()
+        self.elegida = fuente.datos.get("chunk_id")
         f, pasaje, ancho = fuente.datos, tramo_mostrado(fuente), ancho_de_lectura()
         offset = pasaje[0]
         if partes and self.tramo is not None:

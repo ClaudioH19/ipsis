@@ -1027,6 +1027,9 @@ chat:
   cmd_open: 'Open another source of the last answer: /open 2, or just its number.'
   cmd_more: Find other sources for the same question.
   cmd_context: 'Read the section of the open source and its neighbors: /context, /context next, /context previous.'
+  cmd_alone: 'Searches the last question without the words of the previous ones (with conversation_memory).'
+  cmd_new: 'Starts another conversation: the next question inherits nothing.'
+  new_started: 'New conversation: the next question is searched on its own.'
   cmd_help: 'Show this list or the options of one command: /help serve, /help widget theme apply.'
   cmd_diagnostics: 'Turn diagnostics on or off (/diagnostics on|off).'
   cmd_reload: Reload the engine after changing configuration or documents.
@@ -1053,6 +1056,8 @@ terminal:
   own_open: Open another source of the last answer (/open 2)
   own_more: Find other sources for the same question
   own_context: Read the section of the open source and its neighbors
+  own_alone: Searches the last question without what it inherited
+  own_new: Starts another conversation
   value_on: Show the diagnostics
   value_off: Hide the diagnostics
   value_next: The next section
@@ -1073,6 +1078,8 @@ sources:
   hint_open: 'A number from 1 to {n} opens that source'
   hint_context: /context reads around it
   hint_more: /more finds others
+  hint_alone: /alone searches it on its own
+  alone_nothing: The last question was already searched on its own.
   hint_previous: /context previous goes back
   hint_next: /context next goes on
   ask_first: Ask a question first.

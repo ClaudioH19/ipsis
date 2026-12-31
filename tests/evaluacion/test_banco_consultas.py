@@ -54,10 +54,12 @@ def _textos_corpus(idioma: str) -> list[str]:
 
 @pytest.mark.parametrize("idioma", IDIOMAS)
 def test_cada_respuesta_esperada_de_las_conversaciones_esta_literal_en_el_corpus(idioma):
-    conversaciones = yaml.safe_load((CONVERSACIONES / idioma / "conversaciones.yaml").read_text(encoding="utf-8"))
+    conversaciones, informales = (yaml.safe_load((CONVERSACIONES / idioma / f"{n}.yaml").read_text(encoding="utf-8"))
+                                  for n in ("conversaciones", "informales"))
     assert len({c["id"] for c in conversaciones}) == len(conversaciones) == 20
+    assert Counter(t["hereda"] for c in informales for t in c["turnos"][1:]) == {True: 10, False: 5}
     textos = _textos_corpus(idioma)
-    for conversacion in conversaciones:
+    for conversacion in conversaciones + informales:
         primero, *resto = conversacion["turnos"]
         assert "hereda" not in primero, conversacion["id"]  # el primer turno no tiene de quién heredar
         for turno in conversacion["turnos"]:

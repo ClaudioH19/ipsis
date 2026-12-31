@@ -1,26 +1,25 @@
-"""Mide el banco de conversaciones: cada conversación en una sesión propia,
-turno a turno, sobre el corpus del banco de consultas del mismo idioma.
+"""Mide la memoria de la conversación: qué hereda cada turno y en qué lugar sale la fuente correcta, con y sin ella.
 
     python tests/datos/banco_conversaciones/medir.py <salida.json> [light,medium] [es,en,pt]
 
-Por turno registra si heredó tema (``pregunta_interpretada`` en el
-diagnóstico), el estado y si la respuesta muestra el texto literal esperado.
-El resumen por perfil e idioma cuenta:
+Tres pruebas por idioma, cada una sobre los documentos de su banco:
 
-- herencia correcta sobre los turnos con ``hereda``; heredó sin deber
-  (``herencia_indebida``: el peligro de un cambio de tema) y no heredó
-  debiendo (``herencia_perdida``);
-- respuestas correctas sobre los turnos con ``respuesta`` (directa y con el
-  literal en la respuesta completa y en una evidencia); QA se mide aparte;
-- directas indebidas: turnos con ``directa: false`` que terminaron en
-  respuesta directa.
+- ``conversaciones`` e ``informales``: conversaciones escritas a mano. «Seguimientos» son los turnos con ``hereda: true``.
+- ``sueltas``: las preguntas de los bancos de consultas, informal, garantías y validación, barajadas con una semilla
+  fija y hechas una tras otra en **una** conversación. Ninguna depende de la anterior, así que nada debería cambiar:
+  es lo que cuesta la memoria a quien pregunta varias cosas seguidas. Solo se comparan las que heredaron.
+
+``herencia_indebida`` cuenta los turnos con ``hereda: false`` que heredaron; ``herencia_perdida``, al revés. El lugar es
+el de la primera fuente que muestra la respuesta entera. Sin memoria, la misma pregunta se busca en una conversación nueva.
 """
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import os
+import random
 import sys
 import tempfile
 from pathlib import Path
@@ -28,78 +27,125 @@ from pathlib import Path
 import yaml
 
 RAIZ = Path(__file__).resolve().parent
-CORPUS = RAIZ.parent / "banco_consultas"
+DATOS = RAIZ.parent
 IDIOMAS = ("es", "en", "pt")
+# Carpeta con los documentos -> bancos cuyas preguntas se hacen sobre ellos.
+SUELTAS = {"banco_consultas": ("banco_consultas", "banco_informal"), "banco_garantias": ("banco_garantias",),
+           "banco_validacion": ("banco_validacion",)}
+SEMILLA, PRIMERAS, PLAZO_MS = 7, 3, 60_000
 
 
-def cargar(idioma: str) -> list[dict]:
-    return yaml.safe_load((RAIZ / idioma / "conversaciones.yaml").read_text(encoding="utf-8"))
+def _yaml(ruta: Path) -> list[dict]:
+    return yaml.safe_load(ruta.read_text(encoding="utf-8"))
 
 
-def _literal(resultado, esperado: str) -> bool:
-    return esperado in resultado.mensaje_usuario and any(esperado in e.texto for e in resultado.evidencias)
+def _lugar(resultado, esperado: str | None) -> int | None:
+    if not esperado:
+        return None
+    return next((i for i, e in enumerate(resultado.evidencias, start=1) if esperado in e.texto), None)
 
 
-def medir_idioma(idioma: str, perfil: str) -> dict:
+def recorrer(motor, turnos: list[dict], *, solo_heredados: bool = False) -> list[dict]:
+    """Los turnos de una conversación. ``solo_heredados``: el lugar se mide solo en los que heredan (los demás dan lo mismo)."""
+    from ipsis.consulta.seguimiento import MemoriaConversacion
+
+    # Sin límite de tiempo: que la máquina esté ocupada no puede cambiar el resultado.
+    motor.opciones = {**motor.opciones, "presupuesto_consulta_ms": PLAZO_MS}
+    motor.memoria, charla, salida = MemoriaConversacion(), None, []
+    reranker, lector = motor.reranker, motor.lector
+
+    def preguntar(turno, conversacion=None, rapido=False):
+        if rapido:
+            motor.reranker = motor.lector = None  # qué se hereda no depende de ellos
+        try:
+            return motor.consultar_con_presupuesto(turno["pregunta"], "medir", PLAZO_MS, conversacion=conversacion)
+        finally:
+            motor.reranker, motor.lector = reranker, lector
+
+    for turno in turnos:
+        esperado, previa = turno.get("respuesta"), copy.deepcopy(motor.memoria._sesiones.get(charla)) if charla else None
+        r = preguntar(turno, charla, rapido=solo_heredados)
+        heredado = r.contrato_http.get("heredado", "")
+        fila = {"pregunta": turno["pregunta"], "hereda": turno.get("hereda"), "heredado": heredado, "respondible": bool(esperado)}
+        if esperado and heredado and solo_heredados and (reranker or lector):
+            motor.memoria._sesiones[charla] = previa  # el mismo turno, ahora con los modelos
+            r = preguntar(turno, charla)
+            assert r.contrato_http.get("heredado") == heredado
+        charla = r.contrato_http.get("conversacion", charla)
+        if esperado and (heredado or not solo_heredados):
+            fila["con"] = _lugar(r, esperado)
+            fila["sin"] = _lugar(preguntar(turno), esperado) if heredado else fila["con"]
+        salida.append(fila)
+    return salida
+
+
+def resumir(filas: list[dict]) -> dict:
+    def lugares(grupo: list[dict]) -> dict:
+        medidos = [f for f in grupo if "con" in f]
+        return {"n": len(medidos), **{f"{cual}_{nombre}": sum(bool(f[cual]) and f[cual] <= tope for f in medidos)
+                                      for cual in ("sin", "con") for nombre, tope in (("primera", 1), ("primeras", PRIMERAS))}}
+
+    return {"turnos": len(filas), "heredan": sum(bool(f["heredado"]) for f in filas),
+            "herencia_indebida": sum(bool(f["heredado"]) and f["hereda"] is False for f in filas),
+            "herencia_perdida": sum(not f["heredado"] and f["hereda"] is True for f in filas),
+            "seguimientos": lugares([f for f in filas if f["hereda"]]),
+            "heredados_con_respuesta": lugares([f for f in filas if f["heredado"]]),
+            "otras": lugares([f for f in filas if not f["hereda"]])}
+
+
+def pruebas(idioma: str, corpus: str) -> dict[str, list[list[dict]]]:
+    """Nombre de la prueba -> conversaciones, para los documentos de ``corpus``."""
+    casos = [c for banco in SUELTAS[corpus] for c in _yaml(DATOS / banco / idioma / "casos.yaml")]
+    random.Random(SEMILLA).shuffle(casos)
+    salida = {f"sueltas_{corpus.removeprefix('banco_')}": [[{"pregunta": c["pregunta"], "respuesta": c.get("respuesta")}
+                                                           for c in casos]]}
+    if corpus == "banco_consultas":
+        salida |= {n: [c["turnos"] for c in _yaml(RAIZ / idioma / f"{n}.yaml")] for n in ("conversaciones", "informales")}
+    return salida
+
+
+def medir_motor(motor, idioma: str, corpus: str) -> dict:
+    salida = {}
+    for nombre, conversaciones in pruebas(idioma, corpus).items():
+        filas = [f for turnos in conversaciones for f in recorrer(motor, turnos, solo_heredados=nombre.startswith("sueltas"))]
+        salida[nombre] = {"resumen": resumir(filas), "turnos": filas}
+    return salida
+
+
+def medir(idioma: str, perfil: str, corpus: str) -> dict:
     from ipsis.aplicacion.consulta import construir_motor_del_proyecto
     from ipsis.cli import main
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil, idioma_activo, perfil_activo
 
-    previo = (idioma_activo(), perfil_activo())
-    anterior = Path.cwd()
-    turnos = []
+    previo, anterior = (idioma_activo(), perfil_activo()), Path.cwd()
     with tempfile.TemporaryDirectory(prefix=f"conversaciones_{idioma}_{perfil}_", ignore_cleanup_errors=True) as tmp:
         motor = None
         try:
             os.chdir(tmp)
             with contextlib.redirect_stdout(io.StringIO()):
                 assert main(["init", "--profile", perfil, "--language", idioma]) == 0
-                assert main(["load", str(CORPUS / idioma / "corpus")]) == 0
+                assert main(["load", str(DATOS / corpus / idioma / "corpus")]) == 0
                 assert main(["index"]) == 0
             motor = construir_motor_del_proyecto()
-            for conversacion in cargar(idioma):
-                sesion = f"conversacion:{conversacion['id']}"
-                for n, turno in enumerate(conversacion["turnos"], start=1):
-                    r = motor.consultar(turno["pregunta"], sesion)
-                    heredo = bool(r.diagnostico.get("pregunta_interpretada"))
-                    directa = r.estado.value == "respuesta_directa"
-                    exacta = ((r.diagnostico.get("contrato_http") or {}).get("respuesta_exacta") or {}).get("texto")
-                    turnos.append({
-                        "conversacion": conversacion["id"], "turno": n, "pregunta": turno["pregunta"],
-                        "estado": r.estado.value, "heredo": heredo,
-                        "interpretada": r.diagnostico.get("pregunta_interpretada"),
-                        "hereda": turno.get("hereda"), "directa_esperada": turno.get("directa"),
-                        "respuesta": turno.get("respuesta"),
-                        "correcta": bool(turno.get("respuesta")) and directa and _literal(r, turno["respuesta"]),
-                        "directa": directa,
-                        "mensaje": r.mensaje_usuario,
-                        "tramo_lector": exacta,
-                        "tramo_qa_correcto": (turno["respuesta"] in exacta
-                                               if directa and turno.get("respuesta") and exacta is not None else None),
-                        "conversacion_diagnostico": r.diagnostico.get("conversacion"),
-                    })
+            return medir_motor(motor, idioma, corpus)
         finally:
             if motor is not None:
                 motor.cerrar()
             os.chdir(anterior)
             configurar_idioma(previo[0])
             configurar_perfil(previo[1])
-    return {"criterio_respuesta": "respuesta_completa_conversaciones_v2", "turnos": turnos, "resumen": resumir(turnos)}
 
 
-def resumir(turnos: list[dict]) -> dict:
-    con_hereda = [t for t in turnos if t["hereda"] is not None]
-    con_respuesta = [t for t in turnos if t["respuesta"]]
-    sin_directa = [t for t in turnos if t["directa_esperada"] is False]
-    tramos = [t for t in turnos if t.get("tramo_qa_correcto") is not None]
-    return {
-        "herencia_correcta": sum(t["heredo"] == t["hereda"] for t in con_hereda), "con_hereda": len(con_hereda),
-        "herencia_indebida": sum(t["heredo"] and t["hereda"] is False for t in con_hereda),
-        "herencia_perdida": sum(not t["heredo"] and t["hereda"] is True for t in con_hereda),
-        "respuestas_correctas": sum(t["correcta"] for t in con_respuesta), "con_respuesta": len(con_respuesta),
-        "directas_indebidas": sum(t["directa"] for t in sin_directa), "sin_directa": len(sin_directa),
-        "tramos_qa_evaluados": len(tramos), "tramos_qa_sin_literal": sum(not t["tramo_qa_correcto"] for t in tramos),
-    }
+def linea(perfil: str, idioma: str, nombre: str, r: dict) -> str:
+    def cambio(g: dict) -> str:
+        return (f"primera {g['sin_primera']} → {g['con_primera']}, entre las {PRIMERAS} primeras "
+                f"{g['sin_primeras']} → {g['con_primeras']} de {g['n']}")
+
+    if nombre.startswith("sueltas"):
+        return (f"{perfil} {idioma} {nombre}: heredan {r['heredan']} de {r['turnos']}; de esas, con respuesta: "
+                f"{cambio(r['heredados_con_respuesta'])}")
+    return (f"{perfil} {idioma} {nombre}: seguimientos {cambio(r['seguimientos'])}; otras {cambio(r['otras'])}; "
+            f"herencia indebida {r['herencia_indebida']}, perdida {r['herencia_perdida']}")
 
 
 def main_cli(argv: list[str]) -> None:
@@ -109,9 +155,11 @@ def main_cli(argv: list[str]) -> None:
     resultado: dict = {}
     for perfil in perfiles:
         for idioma in idiomas:
-            medido = medir_idioma(idioma, perfil)
-            resultado.setdefault(perfil, {})[idioma] = medido
-            print(perfil, idioma, json.dumps(medido["resumen"], ensure_ascii=False), flush=True)
+            for corpus in SUELTAS:
+                medido = medir(idioma, perfil, corpus)
+                resultado.setdefault(perfil, {}).setdefault(idioma, {}).update(medido)
+                for nombre, m in medido.items():
+                    print(linea(perfil, idioma, nombre, m["resumen"]), flush=True)
     salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

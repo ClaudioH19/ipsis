@@ -160,10 +160,15 @@ quedó el ícono, y `{state: "event", event, key}` en cada reacción.
 
 ## API HTTP
 
-El `session_id` se crea en cada carga de página, sin `localStorage`.
-Recargar o navegar empieza una conversación nueva; cerrar y reabrir el panel
-la conserva. El servidor olvida la conversación tras el periodo configurado
-de inactividad (30 minutos por defecto). La memoria pertenece a cada worker.
+El `session_id` se crea en cada carga de página, sin `localStorage`. Solo sirve para pedir más fuentes de una búsqueda.
+
+**Conversación.** Con `conversation_memory: true` ([configuración](configuracion.md#memoria-de-la-conversación)), `POST /ask`
+devuelve `conversation`, un valor opaco que emite el servidor. Envíalo en la pregunta siguiente para que pueda ser de
+seguimiento; sin él, o si venció, empieza otra conversación. Si la pregunta heredó palabras, vienen en `inherited` (con varias
+preguntas en un mensaje, en cada grupo): **muéstralas siempre** y ofrece quitarlas, repitiendo la pregunta con `inherit: false`.
+`context_source` es opcional: el `chunk_id` de la fuente que la persona abrió, para reconocer mejor de qué sigue hablando. Con la opción
+apagada, los tres campos se ignoran y la respuesta no los trae. El widget ya hace todo esto; recargar la página o pulsar
+«Nueva conversación» empieza otra, y cerrar y reabrir el panel la conserva.
 
 El widget usa tres endpoints públicos; también puedes llamarlos tú:
 

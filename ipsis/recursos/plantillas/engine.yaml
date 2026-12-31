@@ -67,8 +67,8 @@ qdrant:
 service:
   max_concurrency: 4
 
-# Memory of each conversation (follow-up questions; not active in v2 yet): forgotten after this
-# many minutes without questions; at most max_sessions at a time.
+# Limits of the conversation memory (conversation_memory in assistant.yaml): a conversation is
+# forgotten after this many minutes without questions; at most max_sessions at a time.
 conversation:
   expiry_minutes: 30
   max_sessions: 1024

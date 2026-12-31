@@ -18,9 +18,9 @@ measurement that supports it, with its date and its bank.
 | [Banks and metrics](evaluation.md) | How to measure a change |
 | [Media threshold](umbral-multimedia.md) (es) | When a video or audio record is shown |
 
-The images of the documents, the synonyms and the tables have their method and measurements in their ADR
+The images of the documents, the synonyms, the tables and the conversation memory have their method and measurements in their ADR
 ([0016](../decisions/0016-images-of-the-documents.md), [0017](../decisions/0017-synonyms-in-the-search.md),
-[0018](../decisions/0018-one-way-to-read-any-table.md)).
+[0018](../decisions/0018-one-way-to-read-any-table.md), [0019](../decisions/0019-conversation-memory-in-v2.md)).
 
 ## Measured and discarded
 

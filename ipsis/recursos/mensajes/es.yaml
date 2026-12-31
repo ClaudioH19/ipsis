@@ -1027,6 +1027,9 @@ chat:
   cmd_open: 'Abre otra fuente de la última respuesta: /open 2, o solo su número.'
   cmd_more: Busca otras fuentes para la misma pregunta.
   cmd_context: 'Lee la sección de la fuente abierta y sus vecinas: /context, /context next, /context previous.'
+  cmd_alone: 'Busca la última pregunta sin las palabras de las anteriores (con conversation_memory).'
+  cmd_new: 'Empieza otra conversación: la pregunta siguiente no hereda nada.'
+  new_started: 'Conversación nueva: la próxima pregunta se busca sola.'
   cmd_help: 'Muestra esta lista o las opciones de un comando: /help serve, /help widget theme apply.'
   cmd_diagnostics: 'Activa o desactiva el diagnóstico (/diagnostics on|off).'
   cmd_reload: Recarga el motor después de cambiar configuración o documentos.
@@ -1053,6 +1056,8 @@ terminal:
   own_open: Abre otra fuente de la última respuesta (/open 2)
   own_more: Busca otras fuentes para la misma pregunta
   own_context: Lee la sección de la fuente abierta y sus vecinas
+  own_alone: Busca la última pregunta sin lo heredado
+  own_new: Empieza otra conversación
   value_on: Mostrar el diagnóstico
   value_off: Ocultar el diagnóstico
   value_next: La sección siguiente
@@ -1073,6 +1078,8 @@ sources:
   hint_open: 'Un número del 1 al {n} abre esa fuente'
   hint_context: /context lee alrededor
   hint_more: /more busca otras
+  hint_alone: /alone la busca sola
+  alone_nothing: La última pregunta ya se buscó sola.
   hint_previous: /context previous retrocede
   hint_next: /context next avanza
   ask_first: Primero haz una pregunta.

@@ -156,7 +156,8 @@ La primera respuesta incluye `continuation` (un cursor opaco o `null`) y `has_mo
 
 - Que una fuente esté primera no significa que responda. La persona compara ([ADR 0010](../decisions/0010-presentation-by-result-shape.md)).
 - Una pregunta ajena a los documentos también trae las fuentes más parecidas: no hay un umbral que diga «no está».
-- El motor no recuerda la pregunta anterior ([plan](../plan/README.md#conversación-en-v2)).
+- La memoria de conversación viene apagada, y prefiere no sumar nada ante la duda: parte de los seguimientos se busca sola
+  ([ADR 0019](../decisions/0019-conversation-memory-in-v2.md)).
 - Busca registros en las tablas, pero no cuenta, ordena ni suma ([plan](../plan/README.md#preguntas-que-se-calculan)).
 
 ## Pruebas

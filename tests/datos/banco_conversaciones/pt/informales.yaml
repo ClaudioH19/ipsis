@@ -1,0 +1,121 @@
+# Seguimientos informales: diez que siguen el tema y cinco que lo cambian. Se escribieron sin ver ningún resultado y
+# se miden aparte: una regla no se ajusta mirando estos casos.
+- id: pt-inf-001
+  turnos:
+  - pregunta: "ate q horas abre a biblioteca"
+    respuesta: "das 8:30 às 20:00"
+  - pregunta: "e no sabado?"
+    hereda: true
+    respuesta: "das 10:00 às 14:00"
+
+- id: pt-inf-002
+  turnos:
+  - pregunta: "quanto dura a garantia da cafeteira"
+    respuesta: "dura 24 meses"
+  - pregunta: "e se eu derrubar?"
+    hereda: true
+    respuesta: "não cobre danos por quedas"
+
+- id: pt-inf-003
+  turnos:
+  - pregunta: "quanto e a diaria"
+    respuesta: "45.000 pesos dentro do país"
+  - pregunta: "e se eu for por menos de 12 horas"
+    hereda: true
+    respuesta: "é paga 40% da diária"
+
+- id: pt-inf-004
+  turnos:
+  - pregunta: "de quanto em quanto tempo a senha expira"
+    respuesta: "expira a cada 90 dias"
+  - pregunta: "me avisam antes?"
+    hereda: true
+    respuesta: "avisa por e-mail cinco dias antes"
+
+- id: pt-inf-005
+  turnos:
+  - pregunta: "quantos dias posso fazer teletrabalho"
+    respuesta: "até três dias por semana"
+  - pregunta: "que horas tenho q estar online"
+    hereda: true
+    respuesta: "entre as 9:00 e as 17:00 horas"
+
+- id: pt-inf-006
+  turnos:
+  - pregunta: "quanto demora um equipamento novo"
+    respuesta: "em até dez dias úteis"
+  - pregunta: "e pra quem eu peço"
+    hereda: true
+    respuesta: "O chefe da unidade envia uma solicitação"
+
+- id: pt-inf-007
+  turnos:
+  - pregunta: "quanto tempo guardam as amostras de sangue"
+    respuesta: "por no máximo 72 horas"
+  - pregunta: "a quantos graus?"
+    hereda: true
+    respuesta: "a 4 °C"
+
+- id: pt-inf-008
+  turnos:
+  - pregunta: "podem tirar meu teletrabalho"
+    respuesta: "A chefia pode suspender o teletrabalho"
+  - pregunta: "com quanto aviso"
+    hereda: true
+    respuesta: "com dez dias de antecedência"
+
+- id: pt-inf-009
+  turnos:
+  - pregunta: "quantas vezes por dia irriga a estufa"
+    respuesta: "duas vezes por dia"
+  - pregunta: "e no verao?"
+    hereda: true
+    respuesta: "é adicionada uma terceira irrigação"
+
+- id: pt-inf-010
+  turnos:
+  - pregunta: "quando presto contas da viagem"
+    respuesta: "em até cinco dias úteis"
+  - pregunta: "e se eu perder o prazo?"
+    hereda: true
+    respuesta: "o valor é descontado da remuneração seguinte"
+
+- id: pt-inf-011
+  turnos:
+  - pregunta: "quanto dura a garantia da cafeteira"
+    respuesta: "dura 24 meses"
+  - pregunta: "e onde fica a biblioteca"
+    hereda: false
+    respuesta: "no segundo andar do prédio B"
+
+- id: pt-inf-012
+  turnos:
+  - pregunta: "quem assina a resolucao de compra"
+    respuesta: "Diretor de Administração para assinatura"
+  - pregunta: "por quanto tempo posso pegar um livro"
+    hereda: false
+    respuesta: "dura 14 dias"
+
+- id: pt-inf-013
+  turnos:
+  - pregunta: "como troco minha senha"
+    respuesta: "selecione «Trocar senha»"
+  - pregunta: "e a irrigacao funciona que horas?"
+    hereda: false
+    respuesta: "às 7:00 e às 19:00"
+
+- id: pt-inf-014
+  turnos:
+  - pregunta: "ate quando posso pedir reembolso"
+    respuesta: "até 30 dias depois de receber o pedido"
+  - pregunta: "quanto de internet preciso pro teletrabalho"
+    hereda: false
+    respuesta: "pelo menos 50 Mbps"
+
+- id: pt-inf-015
+  turnos:
+  - pregunta: "quando recebo a diaria"
+    respuesta: "dois dias antes da partida"
+  - pregunta: "ok obrigado, e quem registra as amostras"
+    hereda: false
+    respuesta: "a técnica Marta Rojas"

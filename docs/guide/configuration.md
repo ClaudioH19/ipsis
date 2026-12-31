@@ -41,6 +41,7 @@ query_log:
   enabled: false          # .ipsis/logs/queries.jsonl, for `ipsis audit`
 document_reading: true    # read around and search the document; publishes its full text (if missing: false)
 document_images: true     # show the images of the documents next to their passage (if missing: false)
+conversation_memory: false  # let "and abroad?" remember what you were talking about
 ```
 
 ## Versioning
@@ -549,27 +550,43 @@ folder.
 
 ## Conversation memory
 
-**v2 does not use conversation memory yet**: each question is searched on its
-own (the plan to bring it to v2 is in [docs/plan](../plan/README.md)). The
-settings below are accepted and validated, and will apply when it is active.
-The memory keeps each conversation, per `session_id`, and forgets it after a
-while without questions:
+Off by default: each question is searched on its own. When it is on, a follow-up question is also searched with the
+words of the topic you were talking about:
+
+```bash
+ipsis configure conversation_memory=true
+```
+
+After "How much is the daily allowance?", "and abroad?" is searched on its own and also with "daily allowance". The person
+always sees it ("I also searched: daily allowance") and can remove it, and then the question is searched with nothing added. The
+text shown is still literal; what changes is which sources come up in a follow-up question.
+
+- **When they are added:** if the question starts as a continuation ("and", "then"…) or is very short ("for how long?"), and it
+  brings no topic of its own. If it names something your documents cover elsewhere ("and where is the library?"), it starts a new
+  topic and nothing is added.
+- **What is added:** up to three words of the question that opened the topic, those of the previous question and the unit that was
+  asked for ("hours"), if the new one does not ask something else. A number replaces the one before: "and II?" leaves "I" behind.
+  Only words the person wrote and that exist in your documents (directly or through a synonym).
+- **What does not move it:** asking for more sources, a greeting, an error or a question your documents do not cover.
+
+When in doubt the rules add nothing, so some follow-up questions are searched on their own. How it was measured, and the results,
+are in [ADR 0019](../decisions/0019-conversation-memory-in-v2.md).
+
+The limits go in `engine.yaml`:
 
 ```yaml
-# engine.yaml
 conversation:
   expiry_minutes: 30     # forgotten after 30 minutes without questions
   max_sessions: 1024     # at most this many conversations at a time
 ```
 
-Language packs distinguish `genericas` (support verbs, units and question
-quantifiers such as `time/tiempo/tempo`, `often`, `quantos`) from
-`genericas_memoria` (ignored only by topic memory). Both lists can be
-overridden in `config/language.yaml`.
+The memory lives in the service process: each worker has its own and it is lost on restart. It keeps words of the questions
+and, if the person opens a source, the words of that source to recognize what they are still talking about; never answers.
+`ipsis ask --diagnostics` remembers nothing, because it asks a single question; to try it in the terminal use `ipsis chat`.
 
-The memory will live in the service process (each worker has its own), keep
-terms of the questions and of the passages that answered them, never the
-answers, and be lost on restart.
+Language packs have the markers (`seguimiento`) and distinguish `genericas` (support verbs, units and question quantifiers such
+as `time/tiempo/tempo`, `often`, `quantos`) from `genericas_memoria` (ignored only by the memory). The three lists can be
+overridden in `config/language.yaml`.
 
 ## Query log and audit (`ipsis audit`)
 

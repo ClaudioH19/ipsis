@@ -1,6 +1,8 @@
 # ADR 0006: conversation memory (topics, expiry and per-page sessions)
 
-> **Not active in v2 ([ADR 0012](0012-retire-the-v1-engine.md)).** The memory (`consulta/seguimiento.py`) was wired only into the v1 engine. The module and its tests are kept as the base of the "Conversation in v2" plan in [docs/plan](../plan/README.md); the measurements below are v1's.
+> **How v2 uses it is in [ADR 0019](0019-conversation-memory-in-v2.md)**, which replaces some of what follows: the server issues the
+> conversation (not the `session_id`), the vocabulary comes only from a source the person opened, and when a word from outside the
+> topic is accepted. The measurements below are of the v1 engine, now retired.
 
 ## Context
 
@@ -104,7 +106,7 @@ Conversations bank, inherited correctly (of 38 per language), before → after
 | inherited correctly | 26 → 36 | 25 → 35 | 21 → 34 |
 | inherited where it should not | 0 → 0 | 0 → 0 | 0 → 0 |
 
-These figures are of the v1 engine. In v2 it has not been measured.
+These figures are of the v1 engine; those of v2 are in ADR 0019.
 
 ## Consequences
 

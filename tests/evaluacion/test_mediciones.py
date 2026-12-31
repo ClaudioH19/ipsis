@@ -8,14 +8,26 @@ import pytest
 DATOS = Path(__file__).resolve().parents[1] / "datos"
 
 
-def test_conversacion_evalua_prosa_con_evidencia_independientemente_del_qa():
-    literal = runpy.run_path(str(DATOS / "banco_conversaciones/medir.py"))["_literal"]
-    resultado = SimpleNamespace(mensaje_usuario="El plazo es dos días hábiles.",
-                                evidencias=[SimpleNamespace(texto="El plazo es dos días hábiles.")],
-                                diagnostico={"contrato_http": {"respuesta_exacta": {"texto": "dos"}}})
-    assert literal(resultado, "dos días hábiles")
-    resultado.mensaje_usuario = "El plazo no aparece."
-    assert not literal(resultado, "dos días hábiles")
+def test_la_medicion_de_conversaciones_compara_con_y_sin_memoria():
+    """Un motor falso que hereda en los turnos con «y»: el lugar «sin» sale de preguntar lo mismo en otra conversación."""
+    medir = runpy.run_path(str(DATOS / "banco_conversaciones/medir.py"))
+    fuentes = [SimpleNamespace(texto="Dentro del país, 45.000 pesos."), SimpleNamespace(texto="En el extranjero, 150 dólares.")]
+
+    class Motor:
+        opciones, reranker, lector, memoria = {}, None, None, None
+
+        def consultar_con_presupuesto(self, pregunta, sesion, plazo, *, conversacion=None):
+            hereda = bool(conversacion) and pregunta.startswith("¿y")
+            return SimpleNamespace(evidencias=fuentes[::-1] if hereda else fuentes, contrato_http={
+                "conversacion": conversacion or "c", **({"heredado": "viático"} if hereda else {})})
+
+    filas = medir["recorrer"](Motor(), [{"pregunta": "¿Cuánto es el viático?", "respuesta": "45.000 pesos"},
+                                        {"pregunta": "¿y en el extranjero?", "respuesta": "150 dólares", "hereda": True},
+                                        {"pregunta": "¿y la capital?", "hereda": False}])
+    assert [(f["sin"], f["con"]) for f in filas if "con" in f] == [(1, 1), (2, 1)]
+    resumen = medir["resumir"](filas)
+    assert resumen["seguimientos"] == {"n": 1, "sin_primera": 0, "sin_primeras": 1, "con_primera": 1, "con_primeras": 1}
+    assert resumen["herencia_indebida"] == 1 and resumen["herencia_perdida"] == 0 and resumen["heredan"] == 2
 
 
 def test_comparador_de_consultas_no_mezcla_criterios():

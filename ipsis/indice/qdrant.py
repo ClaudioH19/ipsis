@@ -137,6 +137,13 @@ def buscar(col: ColeccionQdrant, pregunta: str, modo: str, limit: int,
                               latencia_qdrant_ms=latencia_qdrant_ms, payloads=payloads)
 
 
+def documentos_con(col: ColeccionQdrant, raiz: str, limite: int = 1000) -> frozenset[str]:
+    """Los documentos que contienen un término ya reducido a su raíz, según el índice BM25."""
+    resp = col.client.query_points(collection_name=col.nombre, query=vector_disperso(bm25_consulta([raiz])),
+                                   using="bm25", limit=limite, with_payload=["doc_id"])
+    return frozenset(p.payload["doc_id"] for p in resp.points)
+
+
 # ---------------------------------------------------------------------------
 # BM25 disperso: términos de ``ipsis.lenguaje.texto.terminos`` con id por hash.
 # La parte del documento (TF saturado) se calcula aquí y Qdrant aplica el IDF

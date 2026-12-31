@@ -20,7 +20,7 @@ document. Every literal and offset is checked by the fast tests.
 | `banco_universal` | 90 (es, en, pt) | General capabilities, in small documents |
 | `banco_general` | 84 (es) | The same facts in Markdown, PDF, Word and text, well and badly formatted |
 | `banco_multimedia` | 90 (es) | When to show a video or audio record ([threshold](umbral-multimedia.md)) |
-| `banco_conversaciones` | 60 conversations (es, en, pt) | Follow-up questions. **Not in use:** it is the base of the [conversation plan](../plan/README.md#conversación-en-v2) |
+| `banco_conversaciones` | 60 conversations and 45 informal ones (es, en, pt) | Follow-up questions and changes of topic, for the [conversation memory](../decisions/0019-conversation-memory-in-v2.md). `medir.py` compares every turn with and without it |
 
 ## Measuring
 

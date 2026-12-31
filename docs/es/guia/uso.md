@@ -77,10 +77,12 @@ empieza con `/` es un comando:
 
 | En `ipsis chat` | Qué hace |
 |---|---|
-| cualquier texto | Pregunta al motor del proyecto de esta carpeta. Cada pregunta se busca por separado: no recuerda la anterior |
+| cualquier texto | Pregunta al motor del proyecto de esta carpeta. Con `conversation_memory: true`, una pregunta de seguimiento se busca también con las palabras del tema, que siempre se muestran |
 | un número, o `/open 2` | Abre otra fuente de la última respuesta, sin volver a buscar |
 | `/context`, `/context next`, `/context previous` | Lee la sección de la fuente abierta, con el pasaje marcado al margen, y sigue con las vecinas |
 | `/more` | Busca otras fuentes para la misma pregunta; las anteriores conservan su número |
+| `/alone` | Busca la última pregunta sin las palabras que heredó |
+| `/new` | Empieza otra conversación: la pregunta siguiente no hereda nada |
 | `/help` | Lista los comandos del modo interactivo |
 | `/diagnostics on\|off` | Muestra, después de cada respuesta, las etapas, la regla, los candidatos y las evidencias (lo que imprime `ipsis ask --diagnostics`) |
 | `/reload` | Recarga el motor tras cambiar configuración o documentos |
@@ -111,7 +113,8 @@ imágenes no se ven en la terminal: se avisa que la fuente las tiene.
 
 Los modelos se cargan una vez, con la primera pregunta. Antes de correr un
 comando se cierra el motor (el índice local admite un solo cliente) y se
-vuelve a cargar con la pregunta siguiente; después de un comando, `/more` pide repetir la pregunta. Igual que `ipsis ask
+vuelve a cargar con la pregunta siguiente; después de un comando, `/more` pide repetir la pregunta
+y la conversación empieza de nuevo. Igual que `ipsis ask
 --diagnostics`, requiere detener `ipsis serve` cuando el índice es local.
 
 Los comandos muestran las etapas reales y el tiempo transcurrido: lectura de

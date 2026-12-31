@@ -52,6 +52,7 @@ ASISTENTE = {
     "registro": _c("query_log", {"activo": _c("enabled")}),
     "lectura_documento": _c("document_reading"),
     "imagenes_documento": _c("document_images"),
+    "memoria_conversacion": _c("conversation_memory"),
 }
 
 MOTOR = {

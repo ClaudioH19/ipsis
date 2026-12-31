@@ -183,6 +183,9 @@
     search_not_this: "None of these is mine",
     search_previous: "Back to the previous {n}",
     search_again: "Ask another question",
+    inherited: "I also searched:",
+    inherited_remove: "Search without “{terms}”",
+    conversation_new: "New conversation",
     media_also_video: "There is also a video about this",
     media_also_audio: "There is also an audio about this",
     media_also_mixed: "There is also audio and video about this",
@@ -251,12 +254,9 @@
   }
 
   // -------------------------------------------------------------------
-  // 1. Identificador de sesión: uno nuevo en cada carga de página -- la
-  //    API exige `session_id` en cada POST /ask. El servidor recuerda la
-  //    conversación por sesión (preguntas de seguimiento); salir de la
-  //    página o recargarla empieza otra, como lo que ve la persona (el
-  //    widget no guarda el historial). La anterior se olvida en el
-  //    servidor por inactividad.
+  // 1. Identificador de sesión: uno nuevo en cada carga de página. La API lo
+  //    exige en cada POST /ask y solo sirve para pedir más fuentes de una
+  //    búsqueda. La memoria de la conversación es otra cosa (``charla``).
   // -------------------------------------------------------------------
   function generarIdSesion() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -644,7 +644,16 @@
     ".rw-voz{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;color:var(--rw-texto);text-align:start;}",
     ".rw-voz[hidden]{display:none;}",
     ".rw-voz-pregunta{flex:0 0 100%;margin:0 0 4px;font-size:var(--rw-tamano-mensaje);color:var(--rw-texto-suave);overflow-wrap:anywhere;}",
-    ".rw-voz-pregunta:empty,.rw-voz-avatar:empty,[data-fase='inicio'] .rw-voz-pregunta{display:none;}",
+    ".rw-voz-pregunta:empty,.rw-voz-avatar:empty,[data-fase='inicio'] :is(.rw-voz-pregunta,.rw-heredado,.rw-nueva),.rw-heredado:empty,.rw-nueva[hidden]{display:none;}",
+    ".rw-heredado{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0 4px 4px;font-size:13px;color:var(--rw-texto-suave);overflow-wrap:anywhere;}",
+    ".rw-voz>.rw-heredado{margin-inline:0;}",
+    ".rw-heredado b{font-weight:600;color:var(--rw-texto);}",
+    ":is(.rw-heredado button,.rw-nueva){display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;}",
+    ":is(.rw-heredado button,.rw-nueva):hover{color:var(--rw-texto);text-decoration:underline;}",
+    ".rw-voz-pregunta:has(+.rw-nueva:not([hidden])){flex:1 1 40%;}",
+    ":is(.rw-heredado button,.rw-nueva):not(:hover){color:var(--rw-texto-suave);}",
+    ".rw-voz .rw-nueva{flex:none;margin-inline-start:auto;font-size:13px;}",
+    ".rw-heredado svg{width:13px;height:13px;}",
     ".rw-voz-avatar{flex:none;width:calc(var(--rw-avatar-tamano,56px) * 1.5);height:calc(var(--rw-avatar-tamano,56px) * 1.5);}",
     ".rw-voz-texto{flex:1;min-width:0;margin:0;font:650 19px/1.28 var(--rw-fuente-titulo);letter-spacing:-.01em;overflow-wrap:anywhere;}",
     ".rw-voz-texto[data-larga]{font-size:calc(var(--rw-tamano-mensaje) + 1.5px);font-weight:500;line-height:1.45;}",
@@ -984,13 +993,14 @@
       categoria: r.conversational_category,
       continuation: r.continuation,
       has_more: r.has_more,
+      heredado: r.inherited,
       forma: r.result_shape,
       media: r.media || [],
       // Varias preguntas en un mensaje: un grupo por pregunta, cada uno con su propia continuación.
       grupos: (r.question_groups || []).map(function (g) {
         return { indice: g.index, pregunta: g.question, estado: ESTADOS_INTERNOS[g.status] || "sin_respuesta",
                  fragmentos: (g.fragments || []).map(fragmentoInterno), has_more: g.has_more,
-                 continuation: g.continuation, forma: g.result_shape, media: g.media || [] };
+                 continuation: g.continuation, heredado: g.inherited, forma: g.result_shape, media: g.media || [] };
       }),
       sin_buscar: r.unsearched_questions || [],
       respuesta: r.answer,
@@ -1024,6 +1034,13 @@
   espacioVoz.setAttribute("aria-labelledby", tituloVoz.id);
   var preguntaVoz = document.createElement("p");   // lo que se preguntó, sobre la frase del asistente
   preguntaVoz.className = "rw-voz-pregunta";
+  var heredadoVoz = document.createElement("div");   // lo que se sumó de preguntas anteriores, con cómo quitarlo
+  heredadoVoz.className = "rw-heredado";
+  var nuevaVoz = document.createElement("button");   // solo cuando algo se heredó: antes no hay nada que olvidar
+  nuevaVoz.type = "button";
+  nuevaVoz.className = "rw-nueva";
+  nuevaVoz.hidden = true;
+  nuevaVoz.addEventListener("click", empezarDeNuevo);
   var textoVoz = document.createElement("p");
   textoVoz.className = "rw-voz-texto";
   textoVoz.setAttribute("aria-hidden", "true");
@@ -1057,7 +1074,7 @@
   });
   var lugarAvatarVoz = document.createElement("div");   // aquí vive el avatar con ubicación «mensaje»
   lugarAvatarVoz.className = "rw-voz-avatar";
-  espacioVoz.append(tituloVoz, preguntaVoz, lugarAvatarVoz, textoVoz, anuncioVoz);
+  espacioVoz.append(tituloVoz, preguntaVoz, nuevaVoz, heredadoVoz, lugarAvatarVoz, textoVoz, anuncioVoz);
 
   // Cambia el orden o el tamaño de algo ya pintado y lo desliza desde donde estaba (nunca con movimiento reducido).
   function mover(elementos, cambio) {
@@ -1518,7 +1535,7 @@
       var arriba = item.parentNode.getBoundingClientRect().top - mensajes.getBoundingClientRect().top - 8;
       if (arriba < 0) mensajes.scrollTop += arriba;
     });
-    if (!cerrar) avatarAlElegir();
+    if (!cerrar) { fuenteAbierta = item.fuente; avatarAlElegir(); }
   }
 
   // Cada tanda de fuentes es una página de la pila: «Ninguna es la mía» pasa a la siguiente (o la pide) y una hoja al
@@ -1588,6 +1605,7 @@
       item.style.setProperty("--rw-i", String(Math.min(nuevas.length, 6)));
       item.value = frag.rango || indice + 1;
       item.dataset.pagina = pagina;
+      item.fuente = frag.chunk_id;
       var secciones = (frag.seccion || "").split(/\s*>\s*/).filter(Boolean);
       if (bloquesVerificados(frag.bloques_fuente, frag.texto || "", frag.offset_inicio).some(function (b) {
         return b && b.kind === "table" && b.rows && b.rows[0] &&
@@ -1697,6 +1715,7 @@
       detalles.addEventListener("toggle", rotular);
       titulo.addEventListener("click", function () { abrirFuente(item); });
       resumen.addEventListener("click", function (ev) {
+        fuenteAbierta = frag.chunk_id;
         if (!PRESENTACION.lectura || !frag.doc_id || detalles.open) return;
         ev.preventDefault();
         abrirLector(frag, item, inicioVista + desdeVista, inicioVista + hastaVista, detalles);
@@ -1869,7 +1888,38 @@
   }
   function contar(n) { return texto(n === 1 ? "voice_count_phrase_one" : "voice_count_phrase", { n: n }); }
 
+  // Memoria de la conversación (ADR 0019). El servidor la emite y aquí solo se devuelve; ``fuenteAbierta`` es la última
+  // que la persona eligió o desplegó. Lo heredado siempre se ve, y se puede buscar la pregunta sola.
+  var charla, fuenteAbierta, ultimoMensaje;
+  function mostrarHeredado(linea, terminos) {
+    linea.replaceChildren();
+    if (!terminos) return;
+    var cuales = document.createElement("b");
+    cuales.textContent = terminos;   // palabras de la persona: nunca como HTML
+    var quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.title = texto("inherited_remove", { terms: terminos });
+    quitar.setAttribute("aria-label", quitar.title);
+    quitar.appendChild(icono("cerrar"));
+    quitar.addEventListener("click", function () { avatarAlEnviar(); enviarPregunta(ultimoMensaje, null, null, null, true); });
+    linea.append(texto("inherited"), cuales, quitar);
+    nuevaVoz.textContent = texto("conversation_new");
+    nuevaVoz.hidden = false;
+  }
+  function empezarDeNuevo() {
+    if (peticionPendiente) return;
+    charla = fuenteAbierta = paginaBusqueda = null;
+    nuevaVoz.hidden = true;
+    preguntaVoz.textContent = "";
+    mostrarHeredado(heredadoVoz);
+    mostrarInicioBusqueda();
+    ponerFase("inicio");
+    if (!CONTENIDO.welcome_title) hablar(voz("welcome", SALUDO_INICIAL), "welcome");
+    input.focus();
+  }
+
   function renderizarBusqueda(respuesta) {
+    if (!respuesta.continuando) nuevaVoz.hidden = true;
     if (respuesta.grupos && respuesta.grupos.length) { renderizarBusquedaMultiple(respuesta); return; }
     if (respuesta.continuando && paginaBusqueda) { continuarBusqueda(respuesta); return; }
     var n = respuesta.fragmentos.length;
@@ -1880,7 +1930,9 @@
     agregarMedia(seccion, respuesta.media);
     pintar(seccion);
     preguntaVoz.textContent = respuesta.pregunta;
-    anunciador.textContent = seccion.firstChild.textContent;
+    mostrarHeredado(heredadoVoz, respuesta.heredado);
+    anunciador.textContent = seccion.firstChild.textContent +
+      (respuesta.heredado ? ". " + texto("inherited") + " " + respuesta.heredado : "");
     // Con la forma de la página (result_shape) hay un mensaje propio: «cambia según tu caso» si las primeras fuentes son
     // variantes de lo mismo, «en varios documentos» si vienen de documentos distintos. Describen la página y no dicen
     // cuál responde. Si el banco no lo tiene, o la forma es neutral, vale el mensaje de siempre.
@@ -1914,6 +1966,10 @@
     lector.textContent = texto("multi_question_n", { n: datos.indice, total: total }) + ": ";
     titulo.append(lector, document.createTextNode(datos.pregunta));  // texto del usuario: nunca como HTML
     seccion.appendChild(titulo);
+    var linea = document.createElement("div");
+    linea.className = "rw-heredado";
+    mostrarHeredado(linea, datos.heredado);
+    seccion.appendChild(linea);
     var vista = crearVista(seccion, datos.pregunta, datos.forma, datos.indice);
     vista.cabecera = titulo;
     sumarPagina(vista, datos);
@@ -1986,6 +2042,7 @@
     }
     pintar(seccion);
     preguntaVoz.textContent = "";
+    mostrarHeredado(heredadoVoz);
     var total = vistas.reduce(function (suma, vista) { return suma + vista.lista.children.length; }, 0);
     anunciador.textContent = seccion.firstChild.textContent + ". " + contar(total);
     hablarDeResultados(total ? "results_multi" : "no_results", total ? "results" : "no_results", { n: total, preguntas: grupos.length });
@@ -2112,13 +2169,14 @@
   function mostrarBienvenida(saludo) {
     if (paginaBusqueda || peticionPendiente || textoVozCompleto) return;
     mostrarInicioBusqueda();
+    SALUDO_INICIAL = saludo;
     if (!CONTENIDO.welcome_title) hablar(voz("welcome", saludo), "welcome");
   }
 
   var peticionPendiente = false;
   // ``grupo``: con varias preguntas en un mensaje, el número de la que se amplía (``cursor`` es el de ese grupo y
-  // ``pregunta`` su texto: para el servicio es una continuación ordinaria de una sola pregunta).
-  function enviarPregunta(pregunta, cursor, botonMas, grupo) {
+  // ``pregunta`` su texto: para el servicio es una continuación ordinaria de una sola pregunta). ``sola``: sin heredar.
+  function enviarPregunta(pregunta, cursor, botonMas, grupo, sola) {
     if (peticionPendiente) return;
     peticionPendiente = true;
     var exito = false;
@@ -2132,7 +2190,9 @@
     fetch(API_BASE + "/ask", {
       method: "POST",
       headers: cabecerasComunes(),
-      body: JSON.stringify({ question: pregunta, session_id: ID_SESION, continuation: cursor || undefined }),
+      body: JSON.stringify({ question: pregunta, session_id: ID_SESION, continuation: cursor || undefined,
+        conversation: charla || undefined, inherit: sola ? false : undefined,
+        context_source: charla && !cursor && !sola && fuenteAbierta || undefined }),
     })
       .then(function (r) {
         if (r.status === 429) {
@@ -2159,6 +2219,8 @@
         respuesta.continuando = !!cursor;
         respuesta.grupo = grupo || null;
         if (botonMas) botonMas.dataset.activo = "no";
+        charla = publica.conversation || charla;
+        if (!cursor) { fuenteAbierta = null; ultimoMensaje = pregunta; }
         agregarMensajeAsistente(respuesta);
         exito = true;
         if (!cursor) {
