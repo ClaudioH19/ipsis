@@ -17,21 +17,14 @@ BANCO = RAIZ / "tests/datos/banco_general"
 sys.path.insert(0, str(RAIZ))
 
 
-def aciertos(casos):
-    return {c["caso_id"] for c in casos if c["directa"] and not c["falso_ok"] and not c["directa_sin_literal"]}
-
-
-def errores(casos):
-    return {c["caso_id"] for c in casos if c["falso_ok"] or c["directa_sin_literal"]}
-
-
-def negativos_resueltos(casos):
-    return {c["caso_id"] for c in casos if c.get("respondible") is False
-            and c.get("estado") == c.get("estado_esperado")}
+def encontradas(fila):
+    """Preguntas cuya fuente correcta sale entre las primeras."""
+    primeras = fila["lugares"]["primeras"]
+    return {c["caso_id"] for c in fila["lugares"]["casos"] if c["lugar"] is not None and c["lugar"] <= primeras}
 
 
 def comparar(actual, base):
-    """Perder un acierto o introducir un error falla aunque el total no cambie."""
+    """Dejar de encontrar una fuente falla aunque el total no cambie."""
     if base.get("criterio") != actual["criterio"]:
         return ["Criterios de evaluación incompatibles; volver a medir la línea base"]
     anteriores = {(r["nombre"], r["dataset_id"]): r for r in base["resultados"]}
@@ -49,18 +42,9 @@ def comparar(actual, base):
         if fila["dataset_sha256"] != previo["dataset_sha256"]:
             fallos.append(f"Cambió el banco de {llave}; revisar y versionar la referencia")
             continue
-        if {c["caso_id"] for c in fila["casos"]} != {c["caso_id"] for c in previo["casos"]}:
-            fallos.append(f"Cambió el conjunto de casos de {llave}")
-            continue
-        perdidos = aciertos(previo["casos"]) - aciertos(fila["casos"])
-        nuevos = errores(fila["casos"]) - errores(previo["casos"])
-        negativos_perdidos = negativos_resueltos(previo["casos"]) - negativos_resueltos(fila["casos"])
-        if perdidos:
-            fallos.append(f"{llave}: perdió aciertos {sorted(perdidos)}")
-        if nuevos:
-            fallos.append(f"{llave}: nuevos errores aceptados {sorted(nuevos)}")
-        if negativos_perdidos:
-            fallos.append(f"{llave}: perdió abstenciones/aclaraciones/conversación correctas {sorted(negativos_perdidos)}")
+        perdidas = encontradas(previo) - encontradas(fila)
+        if perdidas:
+            fallos.append(f"{llave}: la fuente correcta ya no sale entre las primeras en {sorted(perdidas)}")
         if actual.get("hardware") == base.get("hardware"):
             limite = max(fila["presupuesto_p95_ms"], previo["latencia"]["p95"] * 1.25)
             if fila["latencia"]["p95"] > limite:
@@ -70,25 +54,21 @@ def comparar(actual, base):
 
 def markdown(reporte):
     lineas = ["# Regresión documental general", "", f"Criterio: `{reporte['criterio']}`.", "",
-        "Corpus sintético. Los errores conocidos de la referencia no son una garantía de precisión.", "",
-        "| Perfil / variante | Banco | Correctas / respondibles | Errores / directas | Negativas sin directa | Estados negativos esperados | QA completas / evaluadas | p95 ms | Presupuesto p95 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+        "Corpus sintético: dice si los formatos se leen y consultan, no cómo irá con otros documentos.", "",
+        "| Perfil / variante | Banco | Fuente correcta primera | Entre las primeras | No salió | p95 ms | Presupuesto p95 |",
+        "|---|---|---:|---:|---:|---:|---:|"]
     for fila in reporte["resultados"]:
-        c = fila["cobertura"]
-        qa = "—" if not c["tramos_qa_evaluados"] else f"{c['tramos_qa_evaluados']-c['tramos_qa_sin_literal']}/{c['tramos_qa_evaluados']}"
-        negativos = sum(caso["respondible"] is False for caso in fila["casos"])
-        rechazos = sum(caso["respondible"] is False and not caso["directa"] for caso in fila["casos"])
+        c = fila["lugares"]["total"]
         cumple = "sí" if fila["latencia"]["p95"] <= fila["presupuesto_p95_ms"] else "NO"
-        lineas.append(f"| {fila['nombre']} | {fila['dataset_id']} | {c['directas_con_literal']}/{c['respondibles']} | "
-                      f"{len(errores(fila['casos']))}/{c['directas']} | {rechazos}/{negativos} | {len(negativos_resueltos(fila['casos']))}/{negativos} | "
-                      f"{qa} | {fila['latencia']['p95']} | {cumple} ({fila['presupuesto_p95_ms']} ms) |")
+        lineas.append(f"| {fila['nombre']} | {fila['dataset_id']} | {c['primera']}/{c['n']} | {c['entre_primeras']}/{c['n']} | "
+                      f"{c['n'] - c['publicada']} | {fila['latencia']['p95']} | {cumple} ({fila['presupuesto_p95_ms']} ms) |")
     lineas += ["", "## Fallos de ejecución o regresión", ""]
     lineas += [f"- {f}" for f in reporte["fallos"]] or ["Ninguno."]
-    lineas += ["", "## Errores de contenido observados", ""]
-    for fila in reporte["resultados"]:
-        for caso in fila["casos"]:
-            if caso["caso_id"] in errores(fila["casos"]):
-                lineas.append(f"- {fila['nombre']} / {fila['dataset_id']} / `{caso['caso_id']}`: {caso['pregunta']}")
+    lineas += ["", "## Preguntas donde la fuente correcta no salió primera", ""]
+    fuera = [f"- {fila['nombre']} / {fila['dataset_id']} / `{caso['caso_id']}` (lugar: {caso['lugar'] or 'no salió'}): "
+             f"{caso['pregunta']}" for fila in reporte["resultados"] for caso in fila["lugares"]["casos"]
+             if caso["respondible"] and caso["lugar"] != 1]
+    lineas += fuera or ["Ninguna."]
     return "\n".join(lineas) + "\n"
 
 
@@ -99,6 +79,7 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
     from ipsis.configuracion.variantes_modelos import ajustes_variante
     from ipsis.evaluacion.banco import cargar_banco, validar_evidencias_contra_corpus
     from ipsis.evaluacion.benchmark import latencia_de
+    from ipsis.evaluacion.metricas import CRITERIO
     from ipsis.ingesta.parsear import parsear_documento
     from ipsis.modelos.catalogo import obtener
     from ipsis.modelos.descarga import descargar as bajar, ruta_local
@@ -113,7 +94,7 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
     trabajos = [(p, p, None) for p in perfiles] + [("medium+"+v, "medium", ajustes_variante(v)) for v in variantes]
     import onnxruntime
 
-    reporte = {"schema_version": 1, "criterio": "respuesta_completa_v2",
+    reporte = {"schema_version": 2, "criterio": CRITERIO,
         "fecha_utc": datetime.now(timezone.utc).isoformat(),
         "trabajos_esperados": len(trabajos) * len(bancos),
         "hardware": {"sistema": platform.system(), "maquina": platform.machine(), "cpu": platform.processor(),
@@ -141,16 +122,17 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
                 artefacto = artefacto.model_copy(update={"backend": nombre})
                 ruta = salida / f"{nombre.replace('+', '-')}-{banco.manifiesto.dataset_id}.json"
                 ruta.write_text(artefacto.model_dump_json(indent=2)+"\n", encoding="utf-8")
-                c = artefacto.reporte.cobertura
+                lugares = artefacto.reporte.lugares
                 fila = {"nombre": nombre, "dataset_id": banco.manifiesto.dataset_id,
                     "dataset_sha256": artefacto.dataset_sha256, "configuracion_sha256": artefacto.configuracion_sha256,
                     "modelos": {rol: obtener(m).model_dump(mode="json") for rol, m in efectivo.modelos.model_dump().items() if m},
                     "perfil_resuelto": efectivo.model_dump(mode="json"),
                     "presupuesto_p95_ms": efectivo.presupuesto_p95_ms,
                     "latencia": latencia_de(artefacto.observaciones).model_dump(), "indexado_s": round(indexado, 2),
-                    "cobertura": c.total.model_dump(), "casos": [f.model_dump() for f in c.casos], "artefacto": ruta.name}
+                    "lugares": lugares.model_dump(), "artefacto": ruta.name}
                 reporte["resultados"].append(fila)
-                print(f"  Correctas {c.total.directas_con_literal}/{c.total.respondibles}; errores {c.riesgo_aceptadas.x}; "
+                c = lugares.total
+                print(f"  Fuente correcta primera {c.primera}/{c.n}; entre las primeras {c.entre_primeras}/{c.n}; "
                       f"p95 {fila['latencia']['p95']} ms; total {time.perf_counter()-inicio:.1f} s", flush=True)
             except Exception as exc:
                 reporte["fallos"].append(f"{nombre} / {banco.manifiesto.dataset_id}: {type(exc).__name__}: {exc}")
@@ -171,7 +153,7 @@ def cli(argv=None):
     p.add_argument("--extra-bank", type=Path, action="append", default=[])
     p.add_argument("--output", type=Path, default=RAIZ / ".cache/regresion-general")
     p.add_argument("--baseline", type=Path, help="Reporte anterior (general.json) con el que comparar")
-    p.add_argument("--strict", action="store_true", help="Exigir cero errores aceptados y presupuesto absoluto")
+    p.add_argument("--strict", action="store_true", help="Exigir el presupuesto de latencia de cada perfil")
     p.add_argument("--download", action="store_true", help="Descargar los modelos requeridos antes de medir")
     args = p.parse_args(argv)
     perfiles = [x for x in args.profiles.split(",") if x]
@@ -194,7 +176,7 @@ def cli(argv=None):
         reporte["fallos"] += comparar(reporte, referencia)
     if args.strict:
         for r in reporte["resultados"]:
-            if errores(r["casos"]) or r["latencia"]["p95"] > r["presupuesto_p95_ms"]:
+            if r["latencia"]["p95"] > r["presupuesto_p95_ms"]:
                 reporte["fallos"].append(f"{r['nombre']} / {r['dataset_id']}: incumple modo estricto")
     reporte["modo"] = "regresion" if referencia else "exploratorio"
     for extension, contenido in (("json", json.dumps(reporte, ensure_ascii=False, indent=2)+"\n"), ("md", markdown(reporte))):

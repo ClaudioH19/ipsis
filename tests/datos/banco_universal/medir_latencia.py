@@ -58,7 +58,7 @@ def main() -> None:
             for e in ejecuciones:
                 assert set(e["casos"]) == set(base)
                 for i, c in e["casos"].items():
-                    assert all(c[k] == base[i][k] for k in ("estado", "directa", "falso_ok", "sin_literal")), i
+                    assert c["lugar"] == base[i]["lugar"], i
         medias = {v: statistics.mean(e["media_ms"] for e in es) for v, es in grupos.items()}
         filas.append({"idioma": idioma, "medias_por_ronda": {
             v: [e["media_ms"] for e in es] for v, es in grupos.items()},

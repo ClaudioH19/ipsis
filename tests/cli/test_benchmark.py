@@ -8,40 +8,26 @@ from pathlib import Path
 import pytest
 
 from ipsis.cli import main
-from ipsis.evaluacion.banco import cargar_banco
 from ipsis.evaluacion.benchmark import ReporteBenchmark, codigo_salida, latencia_de, markdown, percentil
-from ipsis.evaluacion.metricas import ArtefactoEvaluacion, ObservacionEvaluacion, SenalesObservadas, evaluar_observaciones
+from ipsis.evaluacion.metricas import ArtefactoEvaluacion, ObservacionEvaluacion, evaluar_observaciones
 from ipsis.nucleo.esquemas import EvidenceSpan
 
 UNIVERSAL_ES = Path(__file__).resolve().parents[1] / "datos" / "banco_universal" / "es" / "manifiesto.json"
-SINTETICO = Path(__file__).resolve().parents[1] / "datos" / "banco" / "manifiesto.json"
 # Latencia por consulta de cada perfil falso (ms); todos cumplen su presupuesto.
 LATENCIA = {"bm25": 20, "light": 60, "medium": 700}
 
 
-def _artefacto(banco, perfil: str, *, trampa_qa: float = 0.82) -> ArtefactoEvaluacion:
-    """Respondibles bien contestadas; la primera trampa contesta ok con s_qa 0,82."""
-    observaciones, primera = [], True
+def _artefacto(banco, perfil: str) -> ArtefactoEvaluacion:
+    """La fuente correcta sale primera en todas las preguntas menos la primera del banco, donde no sale."""
+    observaciones, falta = [], True
     for caso in banco.casos:
-        etapas = {"recuperacion_ms": LATENCIA[perfil] // 2, "politica_ms": 1}
-        if caso.categoria.value == "conversacional":
-            observaciones.append(ObservacionEvaluacion(caso_id=caso.id, backend="falso", estado="conversacional",
-                                                       latencia_ms=LATENCIA[perfil], etapas_ms=etapas))
-            continue
-        if caso.respondible:
-            qa, estado, regla, texto = 0.9, "respuesta_directa", "ok_lector", caso.respuesta_literal
-        elif primera:  # el primer caso no respondible: una trampa en el banco universal
-            primera = False
-            qa, estado, regla, texto = trampa_qa, "respuesta_directa", "ok_lector", "un pasaje tentador"
-        else:
-            qa, estado, regla, texto = 0.1, "relacionado", "relacionado", "pasaje"
-        senales = SenalesObservadas(s_ret=0.9, s_oov=0.0, s_foco=1.0, s_cov=1.0, s_qa=qa, dominio=0.9)
+        evidencias = [EvidenceSpan(chunk_id=f"c-{caso.id}", **e.model_dump()) for e in caso.evidencias]
+        if caso.respondible and falta:
+            falta, evidencias = False, []
         observaciones.append(ObservacionEvaluacion(
-            caso_id=caso.id, backend="falso", estado=estado, regla=regla, senales=senales, respuesta=texto,
-            evidencias=[EvidenceSpan(doc_id=e.doc_id, chunk_id=f"c-{caso.id}", texto=e.texto,
-                                    offset_inicio=e.offset_inicio, offset_fin=e.offset_fin)
-                        for e in caso.evidencias],
-            latencia_ms=LATENCIA[perfil], etapas_ms=etapas, idioma=banco.manifiesto.idioma))
+            caso_id=caso.id, backend="falso", estado="relacionado", evidencias=evidencias,
+            latencia_ms=LATENCIA[perfil], etapas_ms={"recuperacion_ms": LATENCIA[perfil] // 2, "politica_ms": 1},
+            idioma=banco.manifiesto.idioma))
     reporte = evaluar_observaciones(banco, observaciones, {})
     return ArtefactoEvaluacion(backend="falso", dataset_id=banco.manifiesto.dataset_id,
                                dataset_version=banco.manifiesto.dataset_version, dataset_sha256="0" * 64,
@@ -75,7 +61,7 @@ def test_mismos_casos_orden_estable_y_presupuesto(tmp_path, monkeypatch):
     monkeypatch.setitem(LATENCIA, "medium", 1500)  # medium excede su presupuesto (1000)
     reporte = _benchmark(tmp_path, ["medium", "bm25", "light"])
     assert [p.nombre for p in reporte.perfiles] == ["medium", "bm25", "light"]  # el orden pedido
-    ids = {p.nombre: {f.caso_id for f in p.cobertura.casos} for p in reporte.perfiles}
+    ids = {p.nombre: {f.caso_id for f in p.lugares.casos} for p in reporte.perfiles}
     assert len({frozenset(v) for v in ids.values()}) == 1  # todos midieron los mismos casos
     cumple = {p.nombre: p.cumple_presupuesto for p in reporte.perfiles}
     assert cumple == {"medium": False, "bm25": True, "light": True}
@@ -106,20 +92,17 @@ def test_reportes_json_markdown_y_artefactos_para_comparar(tmp_path):
     ruta_json, ruta_md = escribir_reporte_benchmark(reporte, tmp_path)
     assert ReporteBenchmark.model_validate_json(ruta_json.read_text(encoding="utf-8")) == reporte
     texto = ruta_md.read_text(encoding="utf-8")
-    assert "| light |" in texto and "Falsos ok por perfil" in texto and "no la memoria usada" in texto
-    # Banco de regresión: compara, nunca certifica.
-    assert "no certifican" in texto and "certificado" not in texto.lower()
+    assert "| light | 14/15 (93%) | 14/15 (93%) | 1 |" in texto and "no la memoria usada" in texto
+    assert "es-exacta-001" in texto and "(no salió)" in texto  # la pregunta que falló, con su texto
+    assert "No dice cómo irá con los documentos de un cliente" in texto  # banco de regresión
     informe = comparar_artefactos([cargar_artefacto(r) for r in reporte.artefactos])
     assert len(informe.filas) == 2
 
 
-def test_falsos_ok_solo_cortan_con_un_banco_de_evaluacion(tmp_path):
-    regresion = _benchmark(tmp_path, ["light"])
-    assert regresion.perfiles[0].cobertura.total.falsos_ok == 1
-    assert codigo_salida(regresion) == 0  # banco universal: sin límite de falsos ok propio
-    evaluacion = _benchmark(tmp_path, ["light"], bancos=(SINTETICO,))
-    assert cargar_banco(SINTETICO).manifiesto.uso == "evaluacion"
-    assert codigo_salida(evaluacion) == 1  # misma guardia que ipsis evaluate: 0 falsos ok
+def test_el_lugar_de_las_fuentes_informa_y_no_corta(tmp_path):
+    reporte = _benchmark(tmp_path, ["light"])
+    assert reporte.perfiles[0].lugares.total.model_dump() == {"n": 15, "primera": 14, "entre_primeras": 14, "publicada": 14}
+    assert codigo_salida(reporte) == 0  # solo corta el presupuesto de latencia
 
 
 def test_el_reporte_dice_como_recupera_cada_perfil(tmp_path):
@@ -150,7 +133,7 @@ def test_cli_escribe_reportes_y_sale_segun_presupuesto(tmp_path, monkeypatch, ca
     assert main(["benchmark", "--bank", str(UNIVERSAL_ES), "--profiles", "bm25,light,medium",
                  "--output", str(salida)]) == 0
     texto = capsys.readouterr().out
-    assert "no certifican" in texto and "[cumple]" in texto
+    assert "primera 14 de 15 (93 %)" in texto and "[cumple]" in texto
     assert (salida / "benchmark-profiles.json").is_file() and (salida / "benchmark-profiles.md").is_file()
     datos = json.loads((salida / "benchmark-profiles.json").read_text(encoding="utf-8"))
     assert [p["nombre"] for p in datos["perfiles"]] == ["bm25", "light", "medium"]
@@ -171,7 +154,7 @@ def test_benchmark_real_light_y_medium_sobre_el_mismo_banco(tmp_path, capsys, mo
     bm25, light, medium = reporte.perfiles
     assert bm25.recuperacion == "dispersa" and light.recuperacion == "hibrida"
     assert codigo == codigo_salida(reporte)
-    assert {f.caso_id for f in light.cobertura.casos} == {f.caso_id for f in medium.cobertura.casos}
+    assert {f.caso_id for f in light.lugares.casos} == {f.caso_id for f in medium.lugares.casos}
     assert light.latencia.n == medium.latencia.n == 30
     assert [m.rol for m in medium.modelos] == ["denso", "reranker", "lector"]
-    assert medium.cobertura.por_grupo["exacta"].cobertura_directa >= light.cobertura.por_grupo["exacta"].cobertura_directa
+    assert min(light.lugares.total.entre_primeras, medium.lugares.total.entre_primeras) >= 13

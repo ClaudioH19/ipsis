@@ -32,7 +32,7 @@ def _otro_tono() -> dict[str, list[str]]:
 
 
 def _por_caso(artefacto) -> dict[str, tuple]:
-    return {o.caso_id: (o.estado, o.regla, o.respuesta_exacta) for o in artefacto.observaciones}
+    return {o.caso_id: (o.estado, o.evidencias, o.lugares) for o in artefacto.observaciones}
 
 
 def test_otro_tono_no_cambia_estados_reglas_ni_literalidad(tmp_path: Path):
@@ -63,8 +63,4 @@ def test_otro_tono_no_cambia_estados_reglas_ni_literalidad(tmp_path: Path):
     assert cordial.tono == otro.tono == "cordial"  # el nombre del tono no cambia; sí sus textos
     assert "Plantilla" in saludo  # las plantillas nuevas se usaron (v2 solo las aplica a la cortesía)
     assert _por_caso(cordial) == _por_caso(otro)
-    # Por caso: estado, regla, falso ok, directa sin literal, señales, tramo y evidencia.
-    # La respuesta publicada incluye las plantillas del tono; las métricas y
-    # los demás datos por caso deben permanecer idénticos.
-    excluir = {"casos": {"__all__": {"respuesta_completa"}}}
-    assert cordial.reporte.cobertura.model_dump(exclude=excluir) == otro.reporte.cobertura.model_dump(exclude=excluir)
+    assert cordial.reporte.lugares == otro.reporte.lugares

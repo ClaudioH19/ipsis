@@ -4,20 +4,14 @@
     python tests/datos/banco_consultas/medir.py --comparar <antes.json> <despues.json>
 
 Cada idioma se indexa en un proyecto temporal (``ipsis init``, ``load``,
-``index``) y se evalúa con ``ipsis evaluate``. Por caso guarda el estado, la
-regla, las señales y si fue:
-
-- **correcta:** respuesta directa que muestra el texto literal esperado;
-- **errónea:** falso ok (directa en un caso sin respuesta) o directa sin el
-  literal esperado.
-
-El criterio v2 mide la respuesta completa con evidencia esperada. QA se
-registra aparte; no se comparan automáticamente resultados v1 y v2.
+``index``) y se evalúa con ``ipsis evaluate``. Por caso guarda el lugar en que
+sale la fuente correcta (``None`` si no salió).
 
 Para medir otro árbol de código (un worktree de un commit anterior, para
 comparar), ``IPSIS_CODIGO=<carpeta del worktree>``: se importa ``ipsis`` de
-ahí en vez del paquete instalado. ``--comparar`` imprime, por perfil e
-idioma, correctas y erróneas antes → después y los casos que cambiaron.
+ahí en vez del paquete instalado; ese árbol tiene que medir con el mismo criterio.
+``--comparar`` imprime, por perfil e idioma, cuántas salen primeras antes →
+después y los casos que cambiaron de lugar.
 """
 from __future__ import annotations
 
@@ -46,14 +40,6 @@ def _importar_codigo() -> None:
     assert Path(ipsis.__file__).resolve().is_relative_to(Path(codigo).resolve()), ipsis.__file__
 
 
-def correcta(caso: dict) -> bool:
-    return caso["directa"] and not caso["falso_ok"] and not caso["sin_literal"]
-
-
-def erronea(caso: dict) -> bool:
-    return caso["directa"] and (caso["falso_ok"] or caso["sin_literal"])
-
-
 def medir(idioma: str, perfil: str, banco: str = "banco_consultas") -> dict:
     from ipsis.aplicacion.evaluacion import evaluar_backend_activo
     from ipsis.cli import main
@@ -74,20 +60,11 @@ def medir(idioma: str, perfil: str, banco: str = "banco_consultas") -> dict:
             os.chdir(anterior)
             configurar_idioma(previo[0])
             configurar_perfil(previo[1])
-    casos = {
-        f.caso_id: {"pregunta": f.pregunta, "estado": f.estado, "regla": f.regla, "directa": f.directa,
-                    "falso_ok": f.falso_ok, "sin_literal": f.directa_sin_literal,
-                    "tramo_qa_sin_literal": f.tramo_qa_sin_literal,
-                    "senales": f.senales if isinstance(f.senales, dict) else getattr(f.senales, "__dict__", None)}
-        for f in artefacto.reporte.cobertura.casos
-    }
     reporte = artefacto.reporte
-    return {"casos": casos, "correctas": sum(map(correcta, casos.values())),
-            "criterio_respuesta": reporte.criterio_respuesta,
-            "tramos_qa_evaluados": reporte.cobertura.total.tramos_qa_evaluados,
-            "tramos_qa_sin_literal": reporte.cobertura.total.tramos_qa_sin_literal,
-            "erroneas": sum(map(erronea, casos.values())),
-            "media_ms": round(reporte.latencia_media_ms, 1), "p95_ms": reporte.latencia_p95_ms}
+    total = reporte.lugares.total
+    return {"casos": {f.caso_id: {"pregunta": f.pregunta, "lugar": f.lugar} for f in reporte.lugares.casos if f.respondible},
+            "criterio": reporte.criterio, "primera": total.primera, "entre_primeras": total.entre_primeras,
+            "media_ms": reporte.latencia_media_ms, "p95_ms": reporte.latencia_p95_ms}
 
 
 def comparar(antes: dict, despues: dict) -> list[str]:
@@ -97,15 +74,14 @@ def comparar(antes: dict, despues: dict) -> list[str]:
             a = antes.get(perfil, {}).get(idioma)
             if a is None:
                 continue
-            if a.get("criterio_respuesta", "tramo_o_respuesta_v1") != d.get("criterio_respuesta", "tramo_o_respuesta_v1"):
+            if a.get("criterio") != d.get("criterio"):
                 raise ValueError("Los reportes usan distintos criterios; vuelve a medir ambas versiones.")
-            lineas.append(f"{perfil} {idioma}: correctas {a['correctas']} → {d['correctas']}, "
-                          f"erróneas {a['erroneas']} → {d['erroneas']}, media {a['media_ms']} → {d['media_ms']} ms")
+            lineas.append(f"{perfil} {idioma}: primera {a['primera']} → {d['primera']}, entre las primeras "
+                          f"{a['entre_primeras']} → {d['entre_primeras']}, media {a['media_ms']} → {d['media_ms']} ms")
             for caso_id, c in d["casos"].items():
                 p = a["casos"].get(caso_id)
-                if p and (p["estado"], correcta(p), erronea(p)) != (c["estado"], correcta(c), erronea(c)):
-                    marca = lambda x: x["estado"] + (" ✓" if correcta(x) else " ✗" if erronea(x) else "")  # noqa: E731
-                    lineas.append(f"    {caso_id}: {marca(p)} → {marca(c)}  {c['pregunta']}")
+                if p and p["lugar"] != c["lugar"]:
+                    lineas.append(f"    {caso_id}: {p['lugar'] or 'no salió'} → {c['lugar'] or 'no salió'}  {c['pregunta']}")
     return lineas
 
 
@@ -124,7 +100,7 @@ def main_cli(argv: list[str]) -> None:
         for idioma in idiomas:
             r = medir(idioma, perfil, banco)
             resultado.setdefault(perfil, {})[idioma] = r
-            print(perfil, idioma, f"correctas={r['correctas']}/{len(r['casos'])}", f"erróneas={r['erroneas']}",
+            print(perfil, idioma, f"primera={r['primera']}/{len(r['casos'])}", f"entre las primeras={r['entre_primeras']}",
                   f"media={r['media_ms']} ms", flush=True)
     salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 

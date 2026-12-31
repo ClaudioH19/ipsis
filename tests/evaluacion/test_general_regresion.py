@@ -27,9 +27,10 @@ def perfil_con_modelos(nombre):
 def test_regresion_documental_real(perfil, tmp_path, monkeypatch):
     monkeypatch.setenv("IPSIS_ONNX_THREADS", "2")
     m = general()
-    # Se exige que los dos perfiles midan las tres calidades de documento sin fallos. El motor no da respuestas directas,
-    # así que no hay aciertos que comparar: el orden de las fuentes se mide con ranking_pasajes.py.
     actual = m.ejecutar([perfil], [], [BANCO / c / "manifiesto.json" for c in ("bueno", "medio", "malo")],
                        tmp_path / "reportes")
     assert not actual["fallos"], actual["fallos"]
     assert len(actual["resultados"]) == 3
+    # Medido: 12 de 12 entre las primeras en las tres calidades. El piso admite una pregunta de diferencia entre equipos.
+    for fila in actual["resultados"]:
+        assert fila["lugares"]["total"]["entre_primeras"] >= 11, (fila["dataset_id"], fila["lugares"]["total"])

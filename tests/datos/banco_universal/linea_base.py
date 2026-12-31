@@ -1,8 +1,4 @@
-"""Evalúa el banco universal con un perfil y resume por categoría.
-
-Mide el estado actual del software; no ajusta nada. v2 publica fuentes y no decide
-«ok» (ADR 0012): la prueba lenta comprueba que ningún caso salga «ok». La calidad de la
-recuperación se vigila con ``tests/datos/banco_general``."""
+"""Evalúa el banco universal con un perfil. Mide el estado actual del software; no ajusta nada."""
 from __future__ import annotations
 
 import contextlib
@@ -13,22 +9,6 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 IDIOMAS = ("es", "en", "pt")
-GRUPOS = ("exacta", "parafrasis", "trampa_mismo_tema", "fuera_de_dominio", "premisa_falsa", "ambigua")
-
-
-def resumir(artefacto) -> dict:
-    """Resumen compacto de ``reporte.cobertura`` (las métricas de
-    ``ipsis.evaluacion.metricas``): por grupo, casos, ok, relacionado,
-    abstenciones, falsos ok y ok con la respuesta literal."""
-    cobertura = artefacto.reporte.cobertura
-    grupos = {}
-    for nombre in GRUPOS:
-        g = cobertura.por_grupo[nombre]
-        grupos[nombre] = {"n": g.n, "ok": g.directas, "relacionado": g.relacionadas, "abstiene": g.abstenciones,
-                          "falsos_ok": g.falsos_ok, "ok_literal": g.directas - g.directas_sin_literal
-                          if nombre in ("exacta", "parafrasis") else 0}
-    return {"grupos": grupos, "falsos_ok": sorted(f.caso_id for f in cobertura.casos if f.falso_ok),
-            "directas_sin_literal": sorted(f.caso_id for f in cobertura.casos if f.directa_sin_literal)}
 
 
 def evaluar_artefacto(idioma: str, perfil: str):

@@ -81,10 +81,9 @@ ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --outpu
 ipsis doctor
 ```
 
-Full answers use the same criterion across profiles; QA span quality is separate
-and not applicable without a reader. `evaluate` fails for wrong direct answers
-or false `ok`.
-`doctor` and `/ready` check operation, not answer accuracy.
+`evaluate` says how often the right source comes first or among the first three,
+and in which questions it does not. `benchmark` compares the same across profiles.
+`doctor` and `/ready` check operation, not whether the sources are the right ones.
 
 After deployment, edit this folder's `config/assistant.yaml` or `config/engine.yaml`
 and run `docker compose restart asistente`. To use the container's CLI, stop

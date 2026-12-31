@@ -239,9 +239,9 @@ Details in [golden.md](golden.md).
 | `ipsis golden import <file>` | Validates the CSV, JSONL or SQuAD 2.0 file, locates the answers, splits dev and test, and writes `golden/bank/` |
 | `ipsis golden validate` | Checks the bank against the current corpus |
 | `ipsis golden export --format squad2\|csv [--output PATH]` | Exports the bank |
-| `ipsis evaluate [--bank MANIFEST] [--output PATH]` | Whether the search finds the passage of each question, and the latency |
+| `ipsis evaluate [--bank MANIFEST] [--output PATH]` | In which place the right source of each question comes, and how long it takes |
 | `ipsis compare <a.json> <b.json> [--output PATH]` | Compares two reports from `ipsis evaluate` |
-| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compares profiles: latency, budget and cost |
+| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compares profiles: place of the right source, latency, budget and cost |
 
 ### Widget
 

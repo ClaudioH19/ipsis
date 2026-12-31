@@ -179,7 +179,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 |---|---|
 | `banco.py` | The versioned bank format |
 | `golden.py` | CSV, JSONL and SQuAD 2.0 ↔ bank; question template |
-| `metricas.py` | Recall, MRR, fidelity of the offsets and latencies |
+| `metricas.py` | In which place the right source comes, literal sources and latencies |
 | `benchmark.py`, `comparacion.py` | Per-profile reports and comparison |
 
 ### `aplicacion/` — use cases

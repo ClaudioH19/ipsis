@@ -1,150 +1,137 @@
+"""Medidas de la evaluación: en qué lugar sale la fuente que muestra la respuesta marcada. Sin modelos."""
 from __future__ import annotations
 
-
 import pytest
-
 from apoyo import BANCO_SINTETICO, CORPUS
-from ipsis.evaluacion.banco import cargar_banco
-from ipsis.nucleo.esquemas import ChunkRecord, EvidenceSpan
-from ipsis.evaluacion.metricas import ObservacionEvaluacion, evaluar_observaciones
+
+from ipsis.evaluacion.banco import CasoEvaluacion, CategoriaPregunta, EvidenciaEsperada, cargar_banco
+from ipsis.evaluacion.metricas import (
+    ObservacionEvaluacion,
+    evaluar_observaciones,
+    lugar_correcto,
+    muestra_la_respuesta,
+    reporte_lugares,
+)
 from ipsis.ingesta.parsear import parsear_markdown
+from ipsis.nucleo.esquemas import EvidenceSpan
 
-MANIFIESTO = BANCO_SINTETICO
+TEXTO = "Garantía\nLa garantía dura 24 meses. Los golpes no se cubren. El reembolso tarda 24 meses."
+ORACION = "La garantía dura 24 meses."
 
 
-def _documentos():
+def _caso(id_: str = "r1", categoria=CategoriaPregunta.EXACTA) -> CasoEvaluacion:
+    inicio = TEXTO.index(ORACION)
+    return CasoEvaluacion(
+        dataset_version="1", id=id_, split="dev", categoria=categoria, pregunta="¿Cuánto dura?",
+        estado_esperado="respuesta_directa", respondible=True, respuesta_literal="24 meses",
+        evidencias=[EvidenciaEsperada(doc_id="d", offset_inicio=inicio, offset_fin=inicio + len(ORACION), texto=ORACION)],
+    )
+
+
+def _sin_respuesta(id_: str) -> CasoEvaluacion:
+    return CasoEvaluacion(dataset_version="1", id=id_, split="dev", categoria=CategoriaPregunta.SIN_RESPUESTA,
+                          pregunta="¿Quién la firma?", estado_esperado="sin_respuesta", respondible=False)
+
+
+def _fuente(texto: str, doc_id: str = "d") -> EvidenceSpan:
+    inicio = TEXTO.index(texto)
+    return EvidenceSpan(doc_id=doc_id, chunk_id="c", texto=texto, offset_inicio=inicio, offset_fin=inicio + len(texto))
+
+
+OTRA = "Los golpes no se cubren."
+
+
+def _obs(id_: str, *textos: str, idioma: str = "es", **campos) -> ObservacionEvaluacion:
+    return ObservacionEvaluacion(caso_id=id_, backend="b", estado="relacionado", idioma=idioma,
+                                 evidencias=[_fuente(t) for t in textos], **campos)
+
+
+# --- la regla ------------------------------------------------------------------------
+@pytest.mark.parametrize(("fuente", "correcta"), [
+    (_fuente(TEXTO), True),  # la sección entera
+    (_fuente("dura 24 meses"), True),
+    (_fuente("La garantía dura 24"), False),  # corta la respuesta por la mitad
+    (_fuente(OTRA), False),
+    (_fuente("El reembolso tarda 24 meses."), False),  # las mismas palabras, pero de otra cosa
+    (_fuente(ORACION, doc_id="otro"), False),
+])
+def test_la_fuente_es_correcta_si_muestra_entera_la_respuesta_marcada(fuente, correcta):
+    assert muestra_la_respuesta(_caso(), fuente) is correcta
+
+
+def test_sin_respuesta_marcada_ninguna_fuente_es_correcta():
+    assert lugar_correcto(_sin_respuesta("t1"), _obs("t1", ORACION)) is None
+
+
+def test_el_lugar_es_el_de_la_primera_fuente_correcta():
+    assert lugar_correcto(_caso(), _obs("r1", ORACION, TEXTO)) == 1
+    assert lugar_correcto(_caso(), _obs("r1", OTRA, ORACION)) == 2
+    assert lugar_correcto(_caso(), _obs("r1", OTRA)) is None
+    assert lugar_correcto(_caso(), _obs("r1")) is None
+
+
+def test_con_varias_preguntas_el_lugar_se_cuenta_dentro_de_la_suya():
+    """Un mensaje partido en dos preguntas publica dos «primeras» fuentes."""
+    assert lugar_correcto(_caso(), _obs("r1", OTRA, OTRA, ORACION, lugares=[1, 2, 1])) == 1
+
+
+# --- conteos --------------------------------------------------------------------------
+def test_cuenta_primera_entre_las_primeras_y_las_que_no_salieron():
+    pares = [
+        (_caso("a"), _obs("a", ORACION)),
+        (_caso("b"), _obs("b", OTRA, OTRA, ORACION)),
+        (_caso("c", CategoriaPregunta.PARAFRASIS), _obs("c", OTRA, OTRA, OTRA, ORACION, idioma="pt")),
+        (_caso("d", CategoriaPregunta.PARAFRASIS), _obs("d", OTRA, idioma="pt")),
+        (_sin_respuesta("t"), _obs("t", ORACION)),
+    ]
+    reporte = reporte_lugares(pares, primeras=3)
+    assert reporte.total.model_dump() == {"n": 4, "primera": 1, "entre_primeras": 2, "publicada": 3}
+    assert reporte.por_categoria["exacta"].model_dump() == {"n": 2, "primera": 1, "entre_primeras": 2, "publicada": 2}
+    assert reporte.por_categoria["parafrasis"].primera == 0
+    assert set(reporte.por_categoria) == {"exacta", "parafrasis"}  # lo que no tiene respuesta no se cuenta
+    assert {i: r.n for i, r in reporte.por_idioma.items()} == {"es": 2, "pt": 2}
+    assert {f.caso_id: f.lugar for f in reporte.casos} == {"a": 1, "b": 3, "c": 4, "d": None, "t": None}
+
+
+# --- el reporte completo -----------------------------------------------------------------
+def _documentos() -> dict[str, str]:
     salida = {}
     for ruta in CORPUS.glob("*.md"):
         doc_id = ruta.stem.replace("_", "-")
-        salida[doc_id] = parsear_markdown(
-            str(ruta), doc_id=doc_id, doc_titulo=doc_id, version="1"
-        ).texto_completo
+        salida[doc_id] = parsear_markdown(str(ruta), doc_id=doc_id, doc_titulo=doc_id, version="1").texto_completo
     return salida
 
 
 def _observaciones_perfectas():
-    banco = cargar_banco(MANIFIESTO)
-    observaciones = []
-    for indice, caso in enumerate(banco.casos, start=1):
-        candidatos = []
-        evidencias = []
-        if caso.evidencias:
-            esperada = caso.evidencias[0]
-            candidatos = [ChunkRecord(
-                chunk_id=f"chunk-{caso.id}",
-                doc_id=esperada.doc_id,
-                texto_fuente=esperada.texto,
-                texto_embedding=esperada.texto,
-                offset_inicio=esperada.offset_inicio,
-                offset_fin=esperada.offset_fin,
-            )]
-            evidencias = [EvidenceSpan(
-                doc_id=esperada.doc_id,
-                chunk_id=f"chunk-{caso.id}",
-                texto=esperada.texto,
-                offset_inicio=esperada.offset_inicio,
-                offset_fin=esperada.offset_fin,
-            )]
-        observaciones.append(ObservacionEvaluacion(
-            caso_id=caso.id,
-            backend="qdrant_vectorial",
-            estado=caso.estado_esperado,
-            respuesta=caso.respuesta_literal or "",
-            candidatos=candidatos,
-            evidencias=evidencias,
-            latencia_ms=indice,
-            etapas_ms={"recuperacion_ms": indice},
-            confianza_top1=0.9 if caso.respondible else 0.1,
-            metodo_confianza="cosine_top1_v1",
-        ))
-    return banco, observaciones
+    banco = cargar_banco(BANCO_SINTETICO)
+    return banco, [ObservacionEvaluacion(
+        caso_id=caso.id, backend="qdrant_vectorial", estado="relacionado",
+        evidencias=[EvidenceSpan(chunk_id=f"c-{caso.id}", **e.model_dump()) for e in caso.evidencias],
+        latencia_ms=indice, etapas_ms={"recuperacion_ms": indice},
+    ) for indice, caso in enumerate(banco.casos, start=1)]
 
 
-def test_reporte_perfecto_cubre_metricas_y_desgloses():
+def test_reporte_de_un_banco_completo():
     banco, observaciones = _observaciones_perfectas()
-
-    reporte = evaluar_observaciones(banco, observaciones, _documentos(), k=3)
-
-    assert reporte.n_casos == 27
-    assert reporte.recall_at_k == 1.0
-    assert reporte.mrr == 1.0
-    assert reporte.tasa_falsos_ok == 0.0
-    assert reporte.guardia_falsos_ok is True
-    assert reporte.precision_abstencion == 1.0
-    assert reporte.exactitud_estado == 1.0
-    assert reporte.exactitud_literal == 1.0
-    assert reporte.exactitud_offsets == 1.0
+    reporte = evaluar_observaciones(banco, observaciones, _documentos())
+    respondibles = sum(c.respondible for c in banco.casos)
+    assert reporte.n_casos == 27 and 0 < respondibles < 27
+    total = reporte.lugares.total
+    assert total.n == total.primera == total.entre_primeras == total.publicada == respondibles
+    assert reporte.fuentes_no_literales == 0
     assert reporte.latencia_media_ms == pytest.approx(14.0)
     assert reporte.latencia_p95_ms == 26.0
-    assert set(reporte.por_categoria) == {
-        "ambigua", "conversacional", "exacta", "parafrasis",
-        "premisa_falsa", "sin_respuesta",
-    }
-    assert reporte.por_backend["qdrant_vectorial"].n == 27
+    assert reporte.latencia_etapas_media_ms == {"recuperacion_ms": 14.0}
 
 
-def test_falso_ok_es_bloqueante_aunque_recall_sea_perfecto():
-    banco, observaciones = _observaciones_perfectas()
-    objetivo = next(o for o in observaciones if o.caso_id == "sin_respuesta_precio")
-    objetivo.estado = "respuesta_directa"
-    objetivo.respuesta = "Precio inventado"
-
-    reporte = evaluar_observaciones(banco, observaciones, _documentos())
-
-    assert reporte.recall_at_k == 1.0
-    assert reporte.tasa_falsos_ok > 0.0
-    assert reporte.guardia_falsos_ok is False
-
-
-def test_offset_mutado_reduce_exactitud():
+def test_cuenta_las_fuentes_que_no_son_literales():
     banco, observaciones = _observaciones_perfectas()
     objetivo = next(o for o in observaciones if o.evidencias)
     objetivo.evidencias[0].texto = "X" * len(objetivo.evidencias[0].texto)
-
-    reporte = evaluar_observaciones(banco, observaciones, _documentos())
-
-    assert reporte.exactitud_offsets < 1.0
-    assert reporte.exactitud_literal < 1.0
-
-
-def test_respuesta_larga_se_mide_sin_cambiar_otras_metricas():
-    banco, observaciones = _observaciones_perfectas()
-    objetivo = next(o for o in observaciones if o.estado == "respuesta_directa")
-    objetivo.respuesta += " x" * 300
-
-    reporte = evaluar_observaciones(
-        banco, observaciones, _documentos(), limite_respuesta_chars=100
-    )
-
-    assert reporte.tasa_respuestas_excesivas > 0.0
-    assert reporte.recall_at_k == 1.0
-
-
-def test_guardia_bloquea_respuesta_equivocada_aunque_no_haya_falsos_ok():
-    banco, observaciones = _observaciones_perfectas()
-    objetivo = next(o for o in observaciones if o.estado == "respuesta_directa")
-    objetivo.respuesta = "La fuente habla de otro asunto."
-    reporte = evaluar_observaciones(banco, observaciones, _documentos())
-    assert reporte.guardia_falsos_ok is True
-    assert reporte.guardia_respuestas is False
-    assert reporte.cobertura.riesgo_aceptadas.x == 1
-
-
-def test_metrica_principal_no_depende_de_tener_lector():
-    banco, observaciones = _observaciones_perfectas()
-    light = evaluar_observaciones(banco, observaciones, _documentos())
-    for o in observaciones:
-        if o.estado == "respuesta_directa":
-            o.respuesta_exacta = "tramo incompleto"
-    medium = evaluar_observaciones(banco, observaciones, _documentos())
-    assert light.exactitud_literal == medium.exactitud_literal == 1
-    assert light.cobertura.riesgo_aceptadas == medium.cobertura.riesgo_aceptadas
-    assert light.exactitud_tramo_qa is None
-    assert medium.exactitud_tramo_qa == 0
+    assert evaluar_observaciones(banco, observaciones, _documentos()).fuentes_no_literales == 1
 
 
 def test_rechaza_observaciones_incompletas():
     banco, observaciones = _observaciones_perfectas()
-
     with pytest.raises(ValueError, match="no coinciden exactamente"):
         evaluar_observaciones(banco, observaciones[:-1], _documentos())

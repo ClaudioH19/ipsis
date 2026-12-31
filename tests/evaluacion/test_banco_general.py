@@ -35,52 +35,41 @@ def test_cada_calidad_tiene_mismos_hechos_preguntas_y_offsets_congelados(calidad
     validar_evidencias_contra_corpus(banco, textos)
 
 
-def fila(id_, correcta=True, error=False):
-    return {"caso_id": id_, "directa": correcta or error, "falso_ok": error, "directa_sin_literal": False}
+def reporte(lugares, sha="mismo", p95=100):
+    """Un resultado con el lugar de la fuente correcta de cada caso."""
+    casos = [{"caso_id": i, "lugar": lugar} for i, lugar in lugares.items()]
+    return {"criterio": "x", "hardware": {"cpu": "misma"}, "resultados": [
+        {"nombre": "medium", "dataset_id": "general", "dataset_sha256": sha, "lugares": {"primeras": 3, "casos": casos},
+         "latencia": {"p95": p95}, "presupuesto_p95_ms": 150}]}
 
 
-def reporte(casos, sha="mismo", p95=100):
-    return {"criterio": "respuesta_completa_v2", "hardware": {"cpu": "misma"}, "resultados": [
-        {"nombre": "medium", "dataset_id": "general", "dataset_sha256": sha,
-         "casos": casos, "latencia": {"p95": p95}, "presupuesto_p95_ms": 150}]}
-
-
-def test_un_acierto_nuevo_no_oculta_la_perdida_de_otro():
+def test_encontrar_una_fuente_no_oculta_la_perdida_de_otra():
     m = general()
-    base = reporte([fila("a"), fila("b", False)])
-    actual = reporte([fila("a", False), fila("b")])
-    assert any("perdió aciertos" in f for f in m.comparar(actual, base))
+    (fallo,) = m.comparar(reporte({"a": None, "b": 1}), reporte({"a": 1, "b": None}))
+    assert "['a']" in fallo
 
 
-def test_cambiar_el_error_entre_casos_no_pasa_por_conservar_el_total():
+def test_cambiar_de_lugar_entre_las_primeras_no_falla_y_salir_de_ellas_si():
     m = general()
-    base = reporte([fila("a", False, True), fila("b", False)])
-    actual = reporte([fila("a", False), fila("b", False, True)])
-    assert any("nuevos errores" in f for f in m.comparar(actual, base))
+    assert not m.comparar(reporte({"a": 3}), reporte({"a": 1}))
+    assert m.comparar(reporte({"a": 4}), reporte({"a": 1}))
 
 
 def test_referencia_distinta_y_casos_omitidos_se_rechazan():
     m = general()
-    base = reporte([fila("a"), fila("b")])
-    assert m.comparar(reporte([fila("a")]), base)
-    assert m.comparar(reporte([fila("a"), fila("b")], sha="otro"), base)
+    base = reporte({"a": 1, "b": 1})
+    assert m.comparar(reporte({"a": 1}), base)
+    assert m.comparar(reporte({"a": 1, "b": 1}, sha="otro"), base)
+    assert m.comparar({**reporte({"a": 1, "b": 1}), "criterio": "otro"}, base)
 
 
 def test_presupuesto_relativo_admite_ruido_y_detecta_degradacion():
     m = general()
-    base = reporte([fila("a")], p95=200)
-    assert not m.comparar(reporte([fila("a")], p95=230), base)
-    assert m.comparar(reporte([fila("a")], p95=300), base)
-
-
-def test_no_permite_perder_aclaracion_aunque_ninguna_respuesta_sea_directa():
-    m = general()
-    anterior = {**fila("a", False), "respondible": False,
-                "estado": "necesita_aclaracion", "estado_esperado": "necesita_aclaracion"}
-    actual = {**anterior, "estado": "fuera_dominio"}
-    assert any("aclaraciones" in f for f in m.comparar(reporte([actual]), reporte([anterior])))
+    base = reporte({"a": 1}, p95=200)
+    assert not m.comparar(reporte({"a": 1}, p95=230), base)
+    assert m.comparar(reporte({"a": 1}, p95=300), base)
 
 
 def test_ejecucion_sin_resultados_no_puede_pasar():
     m = general()
-    assert m.comparar({**reporte([]), "resultados": []}, reporte([fila("a")]))
+    assert m.comparar({**reporte({}), "resultados": []}, reporte({"a": 1}))

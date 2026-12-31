@@ -195,11 +195,10 @@ To rotate the token, change it and restart the service.
 A checklist with the real corpus. The person publishing decides it; no
 command ticks it automatically.
 
-- [ ] **Real golden set:** written and reviewed by a person, with at least
-  30% of questions without an answer or with a false premise, and "same
-  topic, missing fact" pairs (see [golden.md](golden.md)).
+- [ ] **Real golden set:** written and reviewed by a person, with at least 20
+  questions whose answer is in the documents (see [golden.md](golden.md)).
 - [ ] **Evaluation:** run `ipsis evaluate` on the golden set and review the
-  full-answer metrics and the QA span quality separately. For command/file
+  questions where the right source is not among the first ones. For command/file
   adjustments and restart/indexing requirements, see [deployment configuration](configuration.md#changing-configuration-for-deployment).
   Generated `DEPLOY.md` includes configuration and container CLI instructions.
 - [ ] **Latency:** `ipsis benchmark` meets the profile budget on the

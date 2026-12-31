@@ -20,7 +20,7 @@ ipsis golden template                # golden/golden.csv with questions suggeste
 # fill in the CSV with Excel, LibreOffice or a text editor
 ipsis golden import golden/golden.csv
 ipsis golden validate                # does it still match the corpus?
-ipsis evaluate                       # whether it finds the passage, and the latency
+ipsis evaluate                       # in which place the right source comes, and how long it takes
 ```
 
 1. **Template.** `ipsis golden template [--n N]` picks diverse sections of
@@ -47,8 +47,10 @@ ipsis evaluate                       # whether it finds the passage, and the lat
    with or without BOM), a `.jsonl` or a SQuAD 2.0 file. It locates each
    literal answer in the document and stores its offsets, and classifies
    answerable rows as exact or paraphrase. If there are errors, it lists all
-   of them with their row and writes nothing. It warns when there are fewer
-   than 30 rows or fewer than 30% without an answer.
+   of them with their row and writes nothing. If the answer appears several
+   times, it marks the one in the line most like the question and tells you
+   which one it was: if it is another, copy a longer piece. It warns when there
+   are fewer than 20 questions with an answer.
 4. **Export.** `ipsis golden export --format squad2|csv` to use it in other
    tools.
 
@@ -72,22 +74,48 @@ ipsis evaluate                       # whether it finds the passage, and the lat
 
 ## Reading evaluation results and comparing profiles
 
+`ipsis evaluate` asks each question the way a person would and looks at the place of the **right source**: the one that shows, whole,
+the answer you marked, in the place of the document you marked.
+
+```text
+38 of 45 questions have a marked answer; the others do not count.
+
+  Right source first       31 of 38 (82 %)
+  Among the first 3        36 of 38 (95 %)
+    In the words of the document: first 24 of 26 (92 %) · among the first 3 26 of 26 (100 %)
+    In other words: first 7 of 12 (58 %) · among the first 3 10 of 12 (83 %)
+
+Questions where the right source did not come first (7):
+  missing   What happens if I miss the internship?
+  place 3   Who signs the agreement?
+  …
+
+Time per question: mean 62 ms, p95 118 ms.
+```
+
+(Example figures.)
+
+- **Right source first:** the one the widget shows open.
+- **Among the first 3:** it is in sight, even if it has to be opened. If the project publishes fewer than three sources per page,
+  it counts those.
+- **The list at the end** is the most useful part: it says which questions to review. It shows up to 10; `--output` saves them all.
+- **Questions without an answer do not count.** ipsis always shows the closest it finds and does not decide whether it answers
+  ([ADR 0012](../decisions/0012-retire-the-v1-engine.md)), so there is no right source to look for.
+- **With few questions, a single one changes the figure a lot:** with 20, each one is 5 points.
+- The percentage is of your questions, not the probability that a source is the right one.
+
+A source may not count as right and still be useful, for example if the fact is also in another section. Review the list before you
+change anything.
+
+To compare profiles on the same questions, or two saved reports:
+
 ```bash
-ipsis evaluate --output reports/evaluation.json
 ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
 ```
 
-- **`recall@k` and `mrr`:** whether the passage of the golden set is among the first *k* that the hybrid search finds, and how
-  high. They are measured **before** the reranker, so `medium` and `light` give the same.
-- **`exactitud_offsets`:** whether the citations match the source text.
-- **Latency:** mean and p95, total and per stage. `benchmark` compares it with the budget of the profile.
+```bash
+ipsis compare before.json after.json
+```
 
-The engine publishes sources and never decides on an answer, so the figures about direct answers (`directas`, false `ok`,
-literal coverage, QA span) are always zero or empty. They are kept so that older reports can be read. A 0 % there is not a
-fault, and a "pass" is not a proof of quality.
-
-To see the order the person sees, ask some questions of the golden set with `ipsis ask --diagnostics`. In a clone of the
-repository, `herramientas/evaluacion/ranking_pasajes.py` measures it over a whole bank
-([guide](../../herramientas/evaluacion/README.md)).
-
-`compare` rejects reports measured with different criteria: evaluate both again.
+`benchmark` ends with an error only if a profile exceeds its latency budget. `compare` rejects the reports of earlier versions of
+ipsis, which measured something else: evaluate again.

@@ -98,6 +98,14 @@ a minor change may break compatibility and is marked as such.
 
 ### Changed
 
+- **`ipsis evaluate` measures the place of the right source.** It says in how many questions of the golden set the right source
+  comes first and in how many it is among the first three, and lists the ones where it does not. A source is right if it shows,
+  whole, the answer marked in the document. It replaces the figures about direct answers of the v1 engine, which were always
+  zero, and `recall@k`, which looked at the search before the reranker. `ipsis compare`, `ipsis benchmark` and
+  `herramientas/evaluacion/general.py` count the same. **Breaking:** the JSON of the three has other fields (`schema_version` 3
+  for `evaluate` and `compare`, 4 for `benchmark`) and `compare` rejects reports of earlier versions: evaluate again. `evaluate`
+  and `benchmark` no longer fail because of false `ok`: `benchmark` ends with an error only over the latency budget.
+- **`ipsis evaluate` narrates one line per question set, not nine per question,** and shows the time the way a person sees it.
 - **Results as sheets of paper** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md)). The assistant heads the page
   with a short phrase, one source is open and the others peek out behind it; touching one brings it to the front. The first
   is marked "Closest". The case shortcuts, numbers, skeleton cards, message bubbles and the "Show more results" button are
@@ -128,6 +136,14 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **A golden set over spreadsheets that point to each other, or a database, is valid.** `ipsis golden validate` said that the
+  evidence was not literal and `ipsis evaluate` gave wrong figures, because they read each file on its own.
+- **An answer that appears several times is marked where it talks about the question,** not at its first occurrence, and
+  `ipsis golden import` says which one it was.
+- **`ipsis benchmark` hides the same tables and columns as the project of the golden set.** It showed them all, so the places of
+  the marked answers were others. `ipsis evaluate` asks to import the golden set again if the text of a document changed.
+- **The times of `ipsis evaluate` and `ipsis benchmark` were lower than the real ones:** they reused the vector of the question.
+- **"Your documents changed" is recognized in English too** by `ipsis evaluate`, `ipsis golden validate` and `ipsis doctor`.
 - **`ipsis configure document_reading=true` stores a yes or no**, not the text "true", and any other value is rejected.
 - **A missing database driver says how to install it**, and the container files that `ipsis deploy prepare` writes install ipsis from the current
   repository. `DEPLOY.md` explains that a server answers from the copy of the database and needs neither its address nor its driver.

@@ -382,34 +382,38 @@ avatar:
   opt_eyes: 'Color #rrggbb de los ojos.'
   colors: 'Colores del avatar: cuerpo {body}, ojos {eyes}.'
 evaluate:
-  help: Corre una evaluación rápida si hay golden set.
+  help: Mide en qué lugar sale la fuente correcta para tu golden set.
   opt_bank: 'Manifiesto versionado del banco (por defecto: golden/bank/manifest.json).'
   opt_output: Ruta opcional para guardar el reporte JSON.
-  no_golden: No hay golden set en golden/bank/ todavía -- no se puede evaluar.
-  format: El formato versionado usa manifest.json + golden.jsonl con pregunta, categoría, split, estado esperado y evidencia literal con offsets.
-  see_docs: Consulta docs/guide/golden.md para el formato y las recomendaciones de evaluación.
-  running: Evaluando el backend activo contra {path}...
+  no_golden: Todavía no hay un golden set en golden/bank/, así que no hay nada que medir.
+  start: 'Empieza con ''ipsis golden template'', completa golden/golden.csv e impórtalo con ''ipsis golden import golden/golden.csv''.'
+  see_docs: Consulta docs/es/guia/golden.md para armar el tuyo.
+  running: Preguntas de {path}
   failed: 'No se pudo evaluar: {error}'
-  line1: N={n} Recall@{k}={recall:.3f} MRR={mrr:.3f} exactitud_estado={status:.3f}
-  line2: falsos_ok={false_ok:.3f} precision_abstencion={abstention:.3f} cobertura_respuesta_completa={literal:.3f} offsets={offsets:.3f}
-  answers: 'Respuestas completas con literal esperado: {correct}/{direct}; cobertura respondibles {coverage}; errores aceptados {errors}. Criterio: {criterion}.'
-  qa: 'Tramos QA: {n} evaluados, {incomplete} sin el literal esperado completo; exactitud {accuracy}. Sin lector: no aplica.'
-  line3: respuestas_excesivas={excessive:.3f} latencia_media={mean:.1f}ms p95={p95:.1f}ms
+  answerable: '{n} de {total} preguntas tienen una respuesta marcada; las demás no cuentan.'
+  nothing_to_measure: 'Ninguna de las {total} preguntas tiene una respuesta marcada: no hay fuente correcta que buscar.'
+  ratio: '{value} de {total} ({rate:.0f} %)'
+  first: '  Fuente correcta primera   {ratio}'
+  among_first: '  Entre las {k} primeras      {ratio}'
+  type_exacta: '    Con las palabras del documento: primera {first} · entre las {k} primeras {among}'
+  type_parafrasis: '    Con otras palabras: primera {first} · entre las {k} primeras {among}'
+  not_first: 'Preguntas donde la fuente correcta no salió primera ({n}):'
+  case_place: '  lugar {place}   {question}'
+  case_absent: '  no salió  {question}'
+  more_cases: '  y {n} más: guárdalas todas con --output'
+  latency: 'Tiempo por pregunta: media {mean:.0f} ms, p95 {p95:.0f} ms.'
   written: Reporte escrito en {path}
-  guard: 'Respuestas directas incorrectas en este banco (debe ser 0): {verdict}'
-  pass: CUMPLE
-  blocked: BLOQUEADO
+  not_literal: '{n} fuentes no coinciden con el texto de tus documentos: si cambiaron, ejecuta ''ipsis sync'' y repite.'
 compare:
-  help: Compara artefactos producidos por 'ipsis evaluate'.
+  help: Compara reportes producidos por 'ipsis evaluate'.
   arg_reports: Dos o más reportes JSON comparables.
   opt_output: Ruta del informe consolidado.
   failed: 'No se pudo comparar: {error}'
-  dataset: Dataset {id}@{version}, k={k}
-  row: '{backend}: Recall={recall:.3f} MRR={mrr:.3f} falsos_ok={false_ok:.3f} estado={status:.3f} latencia_p95={p95:.1f}ms'
-  answer_quality: '  cobertura respuesta completa {literal}; exactitud tramo QA {qa}; criterio {criterion}'
+  dataset: '{id}@{version}: {n} preguntas con respuesta marcada'
+  row: '  {backend}: primera {first} · entre las {k} primeras {among} · p95 {p95:.0f} ms'
   written: Informe comparativo escrito en {path}
 benchmark:
-  help: Compara perfiles (calidad, seguridad, latencia y costo), modos de recuperación o solo la latencia.
+  help: Compara perfiles (fuente correcta, latencia y costo), modos de recuperación o solo la latencia.
   opt_bank: Manifiesto versionado a evaluar; repetible (p. ej. un banco por idioma).
   opt_latency_only: Mide p50/p95 por etapa de cada perfil frente a su presupuesto.
   opt_profiles: Perfiles a comparar (bm25,light,medium). Con --latency-only, por defecto light,medium.
@@ -420,7 +424,7 @@ benchmark:
   no_decisions: 'El informe no toma decisiones; revísalo antes de cambiar defaults.'
   within: ' [cumple]'
   over: ' [EXCEDE el presupuesto]'
-  profile_row: '{name:16} cobertura directa {coverage:.1%}  falsos ok {false_ok}/{unanswerable}  p50 {p50} ms  p95 {p95} ms (presupuesto {budget}){mark}'
+  profile_row: '{name:8} primera {first} · entre las {k} primeras {among} · p50 {p50} ms · p95 {p95} ms (presupuesto {budget}){mark}'
   reports: Reporte en {md} y {json}; artefactos por perfil para 'ipsis compare' en {folder}.
   ok: ok
   over_short: EXCEDE
@@ -583,12 +587,10 @@ bankfile:
   no_extension: (sin extensión)
   unknown_document: 'documento desconocido: {document!r}'
   answer_not_found: 'la respuesta no aparece en los documentos: {answer!r}'
-  answer_repeated: la respuesta aparece {n} veces ({documents}); se usa la primera. Indica la columna 'document' para elegir
+  answer_repeated: 'la respuesta «{answer}» aparece {n} veces; se marca la de {document}: «{passage}». Si es otra, copia un trozo más largo o indica la columna ''document'''
   invalid_id: '{origin}: id {id!r} inválido (minúsculas, dígitos, ''_'' o ''-'')'
   repeated_id: '{origin}: id {id!r} repetido (también en {other})'
-  small: 'el golden tiene {n} filas: sirve como prueba rápida; para comparar perfiles conviene tener al menos {minimum}'
-  few_unanswerable: 'solo {n} de {total} filas son no_answer o false_premise (menos de {minimum:.0%}): no se puede medir bien el riesgo de falsos ok'
-  no_traps: 'no hay filas ''same_topic_trap'': agrega preguntas sin respuesta sobre los mismos temas que las respondibles (p. ej. «¿Qué incluye la garantía?» junto a «¿Cuándo vence?»)'
+  small: 'el golden tiene {n} preguntas con respuesta marcada: sirve como prueba rápida; para comparar perfiles conviene tener al menos {minimum}'
   invalid_type: '{origin}: tipo {type!r} inválido; usa {valid}'
   needs_answer: '{origin}: una fila answerable necesita literal_answer copiada del documento'
   only_answerable: '{origin}: solo las filas answerable llevan literal_answer'
@@ -773,25 +775,24 @@ evaluation:
   not_literal: '{case}: evidencia no literal o offsets inválidos'
   compare_two: se requieren al menos dos ejecuciones para comparar
   compare_labels: cada ejecución debe tener una etiqueta de backend distinta
-  compare_identity: las ejecuciones no usan el mismo dataset, corpus y k
-  compare_criterion: los reportes usan distintos criterios de evaluación de respuestas; vuelve a evaluar ambas ejecuciones
-  note_regression: 'Banco de regresión: compara perfiles sobre los mismos casos. Sus cotas de riesgo no certifican a ningún cliente.'
-  note_evaluation: 'Banco de evaluación del cliente: las respuestas directas incorrectas (como en «ipsis evaluate») deben ser 0; la calidad QA se mide aparte.'
+  compare_identity: los reportes no usan las mismas preguntas y documentos
+  compare_criterion: '{file} se midió con otra versión de ipsis y sus cifras significan otra cosa: vuelve a evaluarlo'
+  not_a_report: '{file} no es un reporte de ''ipsis evaluate'''
+  not_in_project: 'el banco pregunta por documentos que este proyecto no tiene: {documents}'
+  note_regression: 'Banco de regresión: compara perfiles sobre los mismos casos. No dice cómo irá con los documentos de un cliente.'
+  note_evaluation: 'Banco del cliente: con pocas preguntas, una sola cambia mucho la cifra.'
   report_title: '# Benchmark por perfiles'
   report_bank: '- Banco `{bank}` ({language}, uso {use}, {cases} casos)'
   report_project_language: idioma del proyecto
-  report_quality: '## Calidad, seguridad y latencia'
-  report_answer_quality: '## Respuestas completas y tramos QA (métricas separadas)'
-  report_answer_quality_header: '| Perfil | Respuestas completas con literal esperado / directas | Cobertura respondibles | QA con literal completo / evaluados | QA sin literal |'
-  report_quality_header: '| Perfil | Cobertura directa | Exactas | Paráfrasis | Falsos ok | Trampas con falso ok | Riesgo aceptadas x/n | p50 ms | p95 ms | Presupuesto p95 | Cumple |'
+  report_quality: '## Lugar de la fuente correcta y latencia'
+  report_quality_header: '| Perfil | Primera | Entre las {k} primeras | No salió | Con palabras del documento, primera | Con otras palabras, primera | p50 ms | p95 ms | Presupuesto p95 | Cumple |'
   report_yes: sí
   report_no: 'NO'
-  report_rejection: '## Rechazo correcto'
-  report_rejection_header: '| Perfil | Fuera de dominio | Premisa falsa | Ambiguas con falso ok | Relacionadas (respondibles) | Directas sin literal |'
-  report_by_language: '## Por idioma (cobertura directa · exactas · falsos ok)'
+  report_by_language: '## Por idioma (primera · entre las {k} primeras)'
   report_profile: Perfil
-  report_false_ok: '## Falsos ok por perfil (hard negatives)'
-  report_none: ninguno
+  report_not_first: '## Preguntas donde la fuente correcta no salió primera (y su lugar)'
+  report_absent: no salió
+  report_none: ninguna
   report_cost: '## Costo'
   report_cost_header: '| Perfil | Modelos (parámetros · ONNX en disco) | Recuperación | Indexado (s) |'
   report_onnx_note: El tamaño ONNX es el del archivo en disco, no la memoria usada (no se mide RSS).
@@ -1081,8 +1082,8 @@ progress:
   index: Preparando el índice de búsqueda
   doctor: Revisando el proyecto y lo que necesita
   audit: Comprobando la integridad del proyecto
-  evaluate: Evaluando las respuestas con tu banco de preguntas
-  benchmark: Midiendo calidad y tiempos de respuesta
+  evaluate: Buscando la fuente correcta de cada pregunta
+  benchmark: Midiendo las fuentes y los tiempos de cada perfil
   query: Buscando una respuesta en tus documentos
   engine: Preparando el motor para la conversación
   models: Revisando los modelos del perfil
@@ -1092,6 +1093,7 @@ progress:
   failed: "[!] {task} no se completó · {seconds:.1f} s"
   cancelled: "[-] {task} cancelado · {seconds:.1f} s"
   stage_documento: "Leyendo {archivo} ({actual}/{total})"
+  stage_pregunta: "Preguntando ({actual}/{total})"
   stage_parseo: Leyendo el catálogo de documentos
   stage_fragmentado: "Preparando fragmentos de {total} documento(s)"
   stage_validacion: "Comprobando {total} fragmento(s)"

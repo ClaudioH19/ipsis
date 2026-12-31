@@ -10,7 +10,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ipsis.recursos.mensajes import t
+
 BANCO_SCHEMA_VERSION = 1
+
+
+class CorpusCambiado(ValueError):
+    """Los documentos ya no son los del banco: las respuestas marcadas pueden estar en otro lugar."""
 
 
 class CategoriaPregunta(str, Enum):
@@ -181,7 +186,7 @@ def cargar_banco(ruta_manifiesto: str | Path) -> BancoEvaluacion:
     directorio_corpus = (ruta.parent / manifiesto.corpus.directorio).resolve()
     actual = hash_archivos_corpus(directorio_corpus, manifiesto.corpus.archivos)
     if actual != manifiesto.corpus.sha256:
-        raise ValueError(t("evaluation.corpus_hash"))
+        raise CorpusCambiado(t("evaluation.corpus_hash"))
     return BancoEvaluacion(manifiesto=manifiesto, casos=casos)
 
 
@@ -206,7 +211,7 @@ def validar_evidencias_contra_corpus(
 
 __all__ = [
     "BANCO_SCHEMA_VERSION", "BancoEvaluacion", "CasoEvaluacion",
-    "CategoriaPregunta", "EvidenciaEsperada", "ArchivoCorpus", "ManifiestoBanco",
+    "CategoriaPregunta", "CorpusCambiado", "EvidenciaEsperada", "ArchivoCorpus", "ManifiestoBanco",
     "cargar_banco", "hash_banco", "hash_archivos_corpus",
     "validar_evidencias_contra_corpus",
 ]

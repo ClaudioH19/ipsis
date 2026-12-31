@@ -237,9 +237,10 @@ ipsis doctor
 ipsis deploy prepare --domain assistant.your-site.com
 ```
 
-The snapshot records validated settings and defaults. Full answers and QA
-spans have separate metrics ([golden set](golden.md)). `doctor` and `/ready`
-check operation, not answer accuracy.
+The snapshot records validated settings and defaults. The evaluation report says
+in which place the right source of each question comes, with the settings used
+([golden set](golden.md)). `doctor` and `/ready` check operation, not whether the
+sources are the right ones.
 In Docker, edit the deployed `config/` directory and run
 `docker compose restart asistente`. Changing models requires preparing the
 image and index again. Generated `DEPLOY.md` includes these instructions.

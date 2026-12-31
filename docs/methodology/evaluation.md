@@ -29,14 +29,18 @@ after the hybrid search and as published (hit@1, 3 and 5, MRR and latency), and 
 [its guide](../../herramientas/evaluacion/README.md).
 
 **A project:** `ipsis evaluate` with its golden set, `ipsis benchmark` for several profiles and `ipsis compare` for two
-reports of the same bank. What to read in them:
+reports of the same bank. The three count the same, over the questions with a marked answer:
 
-- `recall_at_k` and `mrr`: whether the evidence is among the first *k* pieces of the hybrid search, **before** the reranker;
-- `exactitud_offsets`: whether the citations match the document;
-- p50 and p95 latency, total and per stage.
+- **right source first** and **among the first 3** (or fewer, if the project publishes fewer per page), on the sources **as
+  published**, after the reranker. When a message is split into several questions, the place is counted within its own group;
+- the same, for the questions in the words of the document (`exacta`) and in other words (`parafrasis`);
+- mean and p95 time per question, as a new question: the vector of an earlier run is not reused.
 
-The fields about direct answers (`falsos_ok`, `cobertura_directa`, `riesgo_aceptadas`, the QA span…) are kept to read older
-reports. The engine publishes sources and never a direct answer, so they are zero or empty.
+A source is right if it shows the literal answer whole, inside the evidence marked in the bank. On the 155 questions tried when the
+rule was chosen, it gave the same as "the source touches the evidence", which `ranking_pasajes.py` uses.
+
+Questions without an answer have no right source and do not count: the engine always publishes the closest it finds. The report
+carries its `criterio`, and `compare` and `general.py` reject reports measured with another one.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 """Banco universal (tests/datos/banco_universal): regresión del software en es, en y pt.
 
 Las pruebas estructurales no usan modelos ni red. La prueba lenta evalúa cada
-perfil con v2 y comprueba que ningún caso salga «ok» (v2 publica fuentes).
+perfil y comprueba que la fuente correcta salga entre las primeras.
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def test_el_banco_universal_es_de_regresion(bancos):
     assert not [p for p in raiz_rag.rglob("*.py") if re.search(r"banco_universal", p.read_text(encoding="utf-8"))]
 
 
-# --- invariante de v2 por perfil (lenta, requiere modelos) ---------------------------------
+# --- lugar de la fuente correcta por perfil (lenta, requiere modelos) ----------------------
 E5 = "intfloat/multilingual-e5-small"
 MEDIUM = ("onnx-community/bge-reranker-v2-m3-ONNX", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
 
@@ -119,18 +119,11 @@ MEDIUM = ("onnx-community/bge-reranker-v2-m3-ONNX", "cross-encoder/mmarco-mMiniL
     pytest.param("medium", marks=pytest.mark.modelos(E5, *MEDIUM)),
 ])
 @pytest.mark.parametrize("idioma", IDIOMAS)
-def test_v2_nunca_responde_ok_y_cada_caso_deja_su_decision(perfil, idioma):
-    """v2 publica fuentes y no decide «ok» (ADR 0012): ningún caso del banco puede salir «ok»,
-    así que tampoco hay falsos ok. La calidad de la recuperación se vigila con ``tests/datos/banco_general``."""
-    linea_base = _modulo("linea_base")
-    artefacto = linea_base.evaluar_artefacto(idioma, perfil)
-    actual = linea_base.resumir(artefacto)
-    assert actual["falsos_ok"] == [] and actual["directas_sin_literal"] == []
-    assert all(g["ok"] == 0 for g in actual["grupos"].values()), actual["grupos"]
-    # Las observaciones guardan la decisión auditable de cada caso.
-    cobertura = artefacto.reporte.cobertura
-    assert set(cobertura.por_idioma) == {idioma}
-    for fila in cobertura.casos:
-        if fila.grupo != "conversacional":
-            assert fila.regla, fila.caso_id
-    assert cargar_banco(RAIZ / idioma / "manifiesto.json").manifiesto.uso == "regresion"  # medirlo no lo vuelve evaluación
+def test_la_fuente_correcta_sale_entre_las_primeras(perfil, idioma):
+    """Medido: 14 o 15 de 15 en cada idioma y perfil. El piso admite una pregunta más de diferencia entre equipos."""
+    reporte = _modulo("linea_base").evaluar_artefacto(idioma, perfil).reporte
+    assert reporte.fuentes_no_literales == 0
+    assert set(reporte.lugares.por_idioma) == {idioma}
+    total = reporte.lugares.total
+    assert total.n == 15
+    assert total.entre_primeras >= 13, [f.caso_id for f in reporte.lugares.casos if f.respondible and not f.lugar]

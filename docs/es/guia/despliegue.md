@@ -195,11 +195,10 @@ ejemplos de `profile_overrides` y el flujo de evaluación antes de aplicar cambi
 Lista de verificación con el corpus real del cliente. La decide quien
 publica; ningún comando la marca solo.
 
-- [ ] **Golden real:** escrito y revisado por una persona, con al menos un
-  30% de preguntas sin respuesta o con premisa falsa, y pares «mismo tema,
-  dato ausente» (ver [golden.md](golden.md)).
-- [ ] **Evaluación:** correr `ipsis evaluate` sobre el golden y revisar por
-  separado las métricas de respuesta completa y la calidad del tramo QA.
+- [ ] **Golden real:** escrito y revisado por una persona, con al menos 20
+  preguntas cuya respuesta esté en los documentos (ver [golden.md](golden.md)).
+- [ ] **Evaluación:** correr `ipsis evaluate` sobre el golden y revisar las
+  preguntas donde la fuente correcta no salió entre las primeras.
 - [ ] **Latencia:** `ipsis benchmark` cumple el presupuesto del perfil en la
   máquina de producción (light ≤ 150 ms y medium ≤ 1 s de p95).
 - [ ] **Pruebas en verde** sobre la versión que se despliega

@@ -243,10 +243,10 @@ ipsis deploy prepare --domain asistente.tu-dominio.com
 ```
 
 El snapshot conserva configuración validada y valores por defecto; el reporte
-de evaluación conserva las señales y la configuración del flujo usado. Evalúa
-la respuesta completa y el tramo QA por separado ([golden](golden.md)).
-`doctor` y `/ready` comprueban que el servicio pueda funcionar, no la
-exactitud de sus respuestas.
+de evaluación dice en qué lugar sale la fuente correcta de cada pregunta y
+conserva la configuración usada ([golden](golden.md)).
+`doctor` y `/ready` comprueban que el servicio pueda funcionar, no que las
+fuentes sean las correctas.
 
 En Docker, edita `config/` de la carpeta desplegada y reinicia con
 `docker compose restart asistente`. Para cambios de perfil con otros modelos,

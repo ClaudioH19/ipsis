@@ -80,9 +80,9 @@ ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --outpu
 ipsis doctor
 ```
 
-A resposta completa usa o mesmo critério em todos os perfis; o trecho QA é medido
-separadamente e não se aplica sem leitor. `evaluate` falha com respostas diretas
-sem o dado esperado ou falsos `ok`. `doctor` e `/ready` verificam funcionamento, não precisão.
+`evaluate` diz quantas vezes a fonte correta aparece primeiro ou entre as três
+primeiras, e em quais perguntas não. `benchmark` compara o mesmo entre perfis.
+`doctor` e `/ready` verificam o funcionamento, não se as fontes são as corretas.
 
 Após implantar, edite `config/` e execute `docker compose restart asistente`.
 Para usar comandos no contêiner com Qdrant local:

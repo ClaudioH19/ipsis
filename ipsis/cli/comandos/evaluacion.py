@@ -20,8 +20,11 @@ MANIFIESTO_GOLDEN = "golden/bank/manifest.json"
 SALIDA_BENCHMARK = "reports/benchmark"
 
 
-def _porcentaje(valor) -> str:
-    return t("cli.none") if valor is None else f"{valor:.1%}"
+MAXIMO_CASOS = 10  # preguntas que se listan; las demás quedan en el reporte JSON
+
+
+def _de(valor: int, total: int) -> str:
+    return t("evaluate.ratio", value=valor, total=total, rate=100 * valor / total) if total else t("cli.none")
 
 
 class ComandoEvaluar(Comando):
@@ -36,7 +39,7 @@ class ComandoEvaluar(Comando):
         ruta = Path(args.banco)
         if not ruta.exists():
             print(t("evaluate.no_golden"))
-            print(t("evaluate.format"))
+            print(t("evaluate.start"))
             print(t("evaluate.see_docs"))
             return 0
 
@@ -47,24 +50,43 @@ class ComandoEvaluar(Comando):
             print(t("evaluate.failed", error=e))
             return 1
         r = artefacto.reporte
-        print(t("evaluate.line1", n=r.n_casos, k=r.k, recall=r.recall_at_k, mrr=r.mrr, status=r.exactitud_estado))
-        print(t("evaluate.line2", false_ok=r.tasa_falsos_ok, abstention=r.precision_abstencion,
-                literal=r.exactitud_literal, offsets=r.exactitud_offsets))
-        print(t("evaluate.line3", excessive=r.tasa_respuestas_excesivas, mean=r.latencia_media_ms,
-                p95=r.latencia_p95_ms))
-        c = r.cobertura.total
-        riesgo = r.cobertura.riesgo_aceptadas
-        print(t("evaluate.answers", correct=c.directas_con_literal, direct=c.directas,
-                coverage=_porcentaje(c.cobertura_literal), errors=riesgo.x, criterion=r.criterio_respuesta))
-        print(t("evaluate.qa", n=c.tramos_qa_evaluados, incomplete=c.tramos_qa_sin_literal,
-                accuracy=_porcentaje(c.exactitud_tramo_qa)))
+        self._mostrar(r.lugares, r.n_casos)
+        print(t("evaluate.latency", mean=r.latencia_media_ms, p95=r.latencia_p95_ms))
         if args.salida:
             salida = Path(args.salida)
             salida.parent.mkdir(parents=True, exist_ok=True)
             salida.write_text(artefacto.model_dump_json(indent=2), encoding="utf-8")
             print(t("evaluate.written", path=salida))
-        print(t("evaluate.guard", verdict=t("evaluate.pass" if r.guardia_respuestas else "evaluate.blocked")))
-        return 0 if r.guardia_respuestas else 1
+        if r.fuentes_no_literales:
+            print(t("evaluate.not_literal", n=r.fuentes_no_literales))
+            return 1
+        return 0
+
+    @staticmethod
+    def _mostrar(lugares, n_casos: int) -> None:
+        total = lugares.total
+        if not total.n:
+            print(t("evaluate.nothing_to_measure", total=n_casos))
+            return
+        print(t("evaluate.answerable", n=total.n, total=n_casos))
+        print()
+        print(t("evaluate.first", ratio=_de(total.primera, total.n)))
+        print(t("evaluate.among_first", k=lugares.primeras, ratio=_de(total.entre_primeras, total.n)))
+        for categoria, resumen in lugares.por_categoria.items():
+            print(t(f"evaluate.type_{categoria}", first=_de(resumen.primera, resumen.n), k=lugares.primeras,
+                    among=_de(resumen.entre_primeras, resumen.n)))
+        print()
+        fuera = sorted((f for f in lugares.casos if f.respondible and f.lugar != 1),
+                       key=lambda f: -(f.lugar or 1_000))
+        if not fuera:
+            return
+        print(t("evaluate.not_first", n=len(fuera)))
+        for fila in fuera[:MAXIMO_CASOS]:
+            print(t("evaluate.case_place" if fila.lugar else "evaluate.case_absent", place=fila.lugar,
+                    question=fila.pregunta))
+        if len(fuera) > MAXIMO_CASOS:
+            print(t("evaluate.more_cases", n=len(fuera) - MAXIMO_CASOS))
+        print()
 
 
 class ComandoComparar(Comando):
@@ -82,12 +104,12 @@ class ComandoComparar(Comando):
         except Exception as e:  # noqa: BLE001
             print(t("compare.failed", error=e))
             return 1
-        print(t("compare.dataset", id=informe.dataset_id, version=informe.dataset_version, k=informe.k))
+        print(t("compare.dataset", id=informe.dataset_id, version=informe.dataset_version,
+                n=informe.filas[0].lugares.n))
         for fila in informe.filas:
-            print(t("compare.row", backend=fila.backend, recall=fila.recall_at_k, mrr=fila.mrr,
-                    false_ok=fila.tasa_falsos_ok, status=fila.exactitud_estado, p95=fila.latencia_p95_ms))
-            print(t("compare.answer_quality", literal=_porcentaje(fila.exactitud_literal),
-                    qa=_porcentaje(fila.exactitud_tramo_qa), criterion=informe.criterio_respuesta))
+            print(t("compare.row", backend=fila.backend, first=_de(fila.lugares.primera, fila.lugares.n),
+                    k=informe.primeras, among=_de(fila.lugares.entre_primeras, fila.lugares.n),
+                    p95=fila.latencia_p95_ms))
         print(t("compare.written", path=salida))
         return 0
 
@@ -135,16 +157,11 @@ class ComandoBenchmark(Comando):
             return 1
         print(reporte.nota)
         for p in reporte.perfiles:
-            c = p.cobertura.total
+            total = p.lugares.total
             marca = t("benchmark.within" if p.cumple_presupuesto else "benchmark.over")
-            print(t("benchmark.profile_row", name=p.nombre, coverage=c.cobertura_directa or 0, false_ok=c.falsos_ok,
-                    unanswerable=c.no_respondibles, p50=p.latencia.p50, p95=p.latencia.p95,
+            print(t("benchmark.profile_row", name=p.nombre, first=_de(total.primera, total.n), k=p.lugares.primeras,
+                    among=_de(total.entre_primeras, total.n), p50=p.latencia.p50, p95=p.latencia.p95,
                     budget=p.presupuesto_p95_ms, mark=marca))
-            print(t("evaluate.answers", correct=c.directas_con_literal, direct=c.directas,
-                    coverage=_porcentaje(c.cobertura_literal), errors=p.cobertura.riesgo_aceptadas.x,
-                    criterion=p.cobertura.criterio_respuesta))
-            print(t("evaluate.qa", n=c.tramos_qa_evaluados, incomplete=c.tramos_qa_sin_literal,
-                    accuracy=_porcentaje(c.exactitud_tramo_qa)))
         print(t("benchmark.reports", md=ruta_md, json=ruta_json, folder=salida))
         return codigo
 

@@ -70,6 +70,10 @@ class RetrieverQdrant:
             **opciones,
         )
 
+    def olvidar_consultas(self) -> None:
+        """Descarta los vectores guardados, para medir una pregunta repetida como si fuera nueva."""
+        self._vector_consulta.cache_clear()
+
     @property
     def codificador(self):
         """Modelo denso cargado, reutilizable por otros componentes."""

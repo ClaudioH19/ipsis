@@ -19,7 +19,7 @@ ipsis golden template            # golden/golden.csv con preguntas sugeridas des
 # completa el CSV en Excel, LibreOffice o un editor
 ipsis golden import golden/golden.csv
 ipsis golden validate              # ¿sigue coincidiendo con el corpus?
-ipsis evaluate                     # si encuentra el pasaje, y la latencia
+ipsis evaluate                     # en qué lugar sale la fuente correcta, y cuánto tarda
 ```
 
 1. **Plantilla.** `ipsis golden template [--n N]` elige secciones diversas de
@@ -46,7 +46,9 @@ ipsis evaluate                     # si encuentra el pasaje, y la latencia
    con o sin BOM), un `.jsonl` o un SQuAD 2.0. Ubica cada respuesta literal en
    el documento y guarda sus offsets; clasifica las respondibles en exactas o
    paráfrasis. Si hay errores, los lista todos con su fila y no escribe nada.
-   Avisa si hay menos de 30 filas o menos de un 30% sin respuesta.
+   Si la respuesta aparece varias veces, marca la de la línea que más se parece
+   a la pregunta y te dice cuál fue: si es otra, copia un trozo más largo.
+   Avisa si hay menos de 20 preguntas con respuesta.
 4. **Exportar.** `ipsis golden export --format squad2|csv` para usarlo en
    otras herramientas.
 
@@ -68,22 +70,48 @@ ipsis evaluate                     # si encuentra el pasaje, y la latencia
 
 ## Leer la evaluación y comparar perfiles
 
+`ipsis evaluate` hace cada pregunta como la haría una persona y mira en qué lugar sale la **fuente correcta**: la que muestra
+entera la respuesta que marcaste, en el lugar del documento que marcaste.
+
+```text
+38 de 45 preguntas tienen una respuesta marcada; las demás no cuentan.
+
+  Fuente correcta primera   31 de 38 (82 %)
+  Entre las 3 primeras      36 de 38 (95 %)
+    Con las palabras del documento: primera 24 de 26 (92 %) · entre las 3 primeras 26 de 26 (100 %)
+    Con otras palabras: primera 7 de 12 (58 %) · entre las 3 primeras 10 de 12 (83 %)
+
+Preguntas donde la fuente correcta no salió primera (7):
+  no salió  ¿Qué pasa si falto a la práctica?
+  lugar 3   ¿Quién firma el convenio?
+  …
+
+Tiempo por pregunta: media 62 ms, p95 118 ms.
+```
+
+(Cifras de ejemplo.)
+
+- **Fuente correcta primera:** es la que el widget muestra abierta.
+- **Entre las 3 primeras:** está a la vista, aunque haya que abrirla. Si el proyecto publica menos de tres fuentes por página,
+  cuenta esas.
+- **La lista del final** es lo más útil: dice qué preguntas revisar. Muestra hasta 10; `--output` las guarda todas.
+- **Las preguntas sin respuesta no cuentan.** ipsis siempre muestra lo más cercano que encuentra y no decide si responde
+  ([ADR 0012](../../decisions/0012-retire-the-v1-engine.md)), así que no hay fuente correcta que buscar.
+- **Con pocas preguntas, una sola cambia mucho la cifra:** con 20, cada una son 5 puntos.
+- El porcentaje es de tus preguntas, no la probabilidad de que una fuente sea la correcta.
+
+Una fuente puede no contar como correcta y servir igual, por ejemplo si el dato está también en otra sección. Revisa la lista antes
+de cambiar algo.
+
+Para comparar perfiles sobre las mismas preguntas, o dos reportes guardados:
+
 ```bash
-ipsis evaluate --output reports/evaluation.json
 ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
 ```
 
-- **`recall@k` y `mrr`:** si el pasaje del golden está entre los primeros *k* que encuentra la búsqueda híbrida, y qué tan
-  arriba. Se miden **antes** del reranker, así que `medium` y `light` dan lo mismo.
-- **`exactitud_offsets`:** si las citas coinciden con el texto fuente.
-- **Latencia:** media y p95, total y por etapa. `benchmark` la compara con el presupuesto del perfil.
+```bash
+ipsis compare antes.json despues.json
+```
 
-El motor publica fuentes y nunca decide una respuesta, así que las cifras sobre respuestas directas (`directas`, falsos `ok`,
-cobertura literal, tramo QA) salen siempre en cero o vacías. Se conservan para poder leer informes antiguos. Un 0 % ahí no es
-una falla, y un «pasa» no prueba la calidad.
-
-Para ver el orden que ve la persona, haz algunas preguntas del golden con `ipsis ask --diagnostics`. En un clon del
-repositorio, `herramientas/evaluacion/ranking_pasajes.py` lo mide sobre un banco completo
-([guía](../../../herramientas/evaluacion/README.md)).
-
-`compare` rechaza informes medidos con criterios distintos: vuelve a evaluar ambos.
+`benchmark` termina con error solo si un perfil excede su presupuesto de latencia. `compare` rechaza los reportes de versiones
+anteriores de ipsis, que medían otra cosa: vuelve a evaluar.

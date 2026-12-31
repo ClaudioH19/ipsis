@@ -133,7 +133,7 @@ class _Contexto:
     def golden(self) -> tuple[str, object | None, str | None]:
         """(estado, banco, motivo) del banco importado, leído una vez."""
         if self._golden is None:
-            from ipsis.evaluacion.banco import cargar_banco
+            from ipsis.evaluacion.banco import CorpusCambiado, cargar_banco
 
             manifiesto = Path(rutas.GOLDEN_MANIFIESTO)
             if not manifiesto.is_file():
@@ -144,11 +144,8 @@ class _Contexto:
                 except FileNotFoundError as e:
                     self._golden = ("desactualizado", None,
                                     t("check.golden_missing_document", file=Path(e.filename or "").name))
-                except ValueError as e:
-                    if "hash del corpus" in str(e):
-                        self._golden = ("desactualizado", None, t("check.golden_corpus_changed"))
-                    else:
-                        self._golden = ("ilegible", None, _breve(e))
+                except CorpusCambiado:
+                    self._golden = ("desactualizado", None, t("check.golden_corpus_changed"))
                 except Exception as e:  # noqa: BLE001
                     self._golden = ("ilegible", None, _breve(e))
         return self._golden

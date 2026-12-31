@@ -55,6 +55,11 @@ def parsear_corpus(carpeta_corpus: str, preparacion: str | None = None) -> list[
     return docs
 
 
+def textos_del_corpus(carpeta_corpus: str) -> dict[str, str]:
+    """El texto de cada documento del catálogo tal como se indexa: el que usan los offsets de las fuentes."""
+    return {doc.doc_id: doc.texto_completo for doc in parsear_corpus(carpeta_corpus)}
+
+
 def esquema_del_corpus(carpeta_corpus: str, entradas: list[dict]) -> dict:
     """El esquema descubierto de todas las fuentes con tablas del catálogo, por ruta (ver ``tabulares.esquema_de``)."""
     from ipsis.ingesta.tabulares import EXTENSIONES, esquema_de

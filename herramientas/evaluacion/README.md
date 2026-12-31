@@ -43,10 +43,10 @@ Ejecuta `light` y `medium` sobre 84 preguntas: cuatro temas, cuatro formatos (Ma
 calidades de documento con los mismos hechos. Comprueba que todo se indexa y se consulta sin fallos, y mide la latencia. Deja los
 informes en `.cache/regresion-general/`. Sin `--download` exige los modelos en la caché.
 
-**No mide el orden de las fuentes.** Sus columnas de aciertos y errores cuentan respuestas directas, que el motor no da, así que
-salen en cero.
+También dice en qué lugar sale la fuente correcta, con las medidas de `ipsis evaluate`. Son solo 12 preguntas con respuesta por
+calidad: sirve para notar que algo se rompió, no para comparar órdenes. Para eso está `ranking_pasajes.py`.
 
-- `--baseline informe.json` compara con el `general.json` de otra corrida, y falla si algo empeoró o si el p95 sube más de un 25 %
+- `--baseline informe.json` compara con el `general.json` de otra corrida, y falla si una fuente deja de salir entre las primeras o si el p95 sube más de un 25 %
   en el mismo equipo. `--strict` exige el presupuesto de latencia de cada perfil.
 - `--variants all` mide los modelos alternativos de `ipsis/configuracion/variantes_modelos.py`. Vienen del antiguo perfil `heavy`,
   retirado porque ninguno superó a `medium` ([ADR 0003](../../docs/decisions/0003-onnx-and-profiles.md)).

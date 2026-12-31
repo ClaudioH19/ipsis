@@ -10,7 +10,7 @@ orden. Por cada pregunta respondible de un banco con evidencias (por ejemplo
   ``medium``; en ``light`` coincide con el híbrido).
 
 Un candidato es correcto si su fragmento recuperado se solapa con alguna
-evidencia (misma regla que ``ipsis.evaluacion.metricas._solapa``). Para
+evidencia. ``ipsis evaluate`` es más exigente: la fuente tiene que mostrar la respuesta entera. Para
 candidatos ampliados con vecinos o al padre se usan los offsets del fragmento
 recuperado, no los del texto publicado.
 

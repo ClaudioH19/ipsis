@@ -49,6 +49,5 @@ Ejemplo de par mínimo:
 | `linea_base.py` | a mano | Evalúa el banco con un perfil e idioma (lo usa la prueba lenta) |
 
 La prueba lenta (`tests/evaluacion/test_banco_universal.py`, marcas `slow` y
-`modelos`) comprueba que v2 no marque ningún caso como `ok` (publica fuentes y no
-decide, ADR 0012) y que cada caso deja su decisión auditable. La calidad de la
-recuperación se mide con `tests/datos/banco_pasajes`.
+`modelos`) comprueba que la fuente correcta salga entre las tres primeras en cada
+idioma y perfil. Las preguntas sin respuesta no cuentan en esa medida.

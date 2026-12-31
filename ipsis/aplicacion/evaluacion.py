@@ -2,58 +2,86 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
 import json
 import os
 import tempfile
+import time
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 from ipsis.configuracion import rutas
 from ipsis.configuracion.archivos import escribir, leer
-from ipsis.evaluacion.banco import cargar_banco, hash_banco
+from ipsis.evaluacion.banco import (
+    BancoEvaluacion,
+    CorpusCambiado,
+    cargar_banco,
+    hash_banco,
+    validar_evidencias_contra_corpus,
+)
 from ipsis.evaluacion.benchmark import percentil
 from ipsis.evaluacion.comparacion import cargar_artefacto, comparar_artefactos
 from ipsis.evaluacion.metricas import (
+    PRIMERAS,
     ArtefactoEvaluacion,
     ObservacionEvaluacion,
     evaluar_observaciones,
 )
+from ipsis.ingesta.catalogo import cargar_catalogo
 from ipsis.recursos.mensajes import t
 
 
-def evaluar_backend_activo(
-    ruta_manifiesto: str,
-    *,
-    k: int | None = None,
-    limite_respuesta_chars: int = 500,
-) -> ArtefactoEvaluacion:
-    """Ejecuta recuperación y motor actuales contra un banco completo."""
-    import time
-    from pathlib import Path
-
-    from ipsis.evaluacion.banco import cargar_banco
-    from ipsis.configuracion.carga import cargar_dominio, cargar_proyecto
-    from ipsis.nucleo.esquemas import QueryAnalysis
-    from ipsis.ingesta.parsear import parsear_documento
-    from ipsis.aplicacion.consulta import construir_motor
-
-    ruta = Path(ruta_manifiesto).resolve()
-    banco = cargar_banco(ruta)
-    cfg = cargar_proyecto()
-    k = k or cfg["recuperacion"]["top_k"]
-    directorio = (ruta.parent / banco.manifiesto.corpus.directorio).resolve()
-    documentos = {}
+def cargar_corpus_del_banco(manifiesto: Path, banco: BancoEvaluacion, main: Callable[[list[str]], int]) -> None:
+    """``ipsis load`` de cada archivo del banco en el proyecto temporal. Si el banco es el de un proyecto, con las tablas
+    y columnas que ese proyecto muestra u oculta: sin ellas el texto indexado, y sus offsets, serían otros."""
+    corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
+    catalogo = corpus / Path(rutas.CATALOGO).name
+    entradas = {e["archivo"]: e for e in cargar_catalogo(str(catalogo))} if catalogo.is_file() else {}
     for archivo in banco.manifiesto.corpus.archivos:
-        documento = parsear_documento(
-            str(directorio / archivo.ruta),
-            doc_id=archivo.doc_id,
-            doc_titulo=archivo.doc_id,
-            version="1",
-        )
-        documentos[archivo.doc_id] = documento.texto_completo
+        entrada = entradas.get(archivo.ruta, {})
+        reglas = [parte for opcion, campo in (("--include", "incluir"), ("--exclude", "excluir")) if entrada.get(campo)
+                  for parte in (opcion, *entrada[campo])]
+        if main(["load", str(corpus / archivo.ruta), *reglas]) != 0:
+            raise RuntimeError(t("app.load_failed", file=archivo.ruta))
 
+
+def _lugares(resultado) -> list[int]:
+    """Lugar de cada fuente dentro de su pregunta: un mensaje partido en varias tiene una primera por cada una."""
+    fragmentos = (resultado.diagnostico.get("contrato_http") or {}).get("fragmentos") or []
+    grupos = [f.get("indice_pregunta") for f in fragmentos]
+    if len(grupos) != len(resultado.evidencias):
+        return list(range(1, len(resultado.evidencias) + 1))
+    cuenta: Counter = Counter()
+    lugares = []
+    for grupo in grupos:
+        cuenta[grupo] += 1
+        lugares.append(cuenta[grupo])
+    return lugares
+
+
+def evaluar_backend_activo(ruta_manifiesto: str) -> ArtefactoEvaluacion:
+    """Hace cada pregunta del banco al motor del proyecto, como la haría una persona, y mide sus fuentes."""
+    from ipsis.aplicacion.consulta import construir_motor
+    from ipsis.configuracion.carga import cargar_dominio, cargar_proyecto
+    from ipsis.ingesta.ingesta import textos_del_corpus
+    from ipsis.modelos.catalogo import obtener
+    from ipsis.nucleo.progreso import informar, observar_progreso
+
+    try:
+        banco = cargar_banco(Path(ruta_manifiesto).resolve())
+    except CorpusCambiado as e:
+        raise ValueError(t("app.bank_corpus_changed")) from e
+    documentos = textos_del_corpus(rutas.DOCUMENTOS)
+    ajenos = sorted({e.doc_id for caso in banco.casos for e in caso.evidencias} - set(documentos))
+    if ajenos:
+        raise ValueError(t("evaluation.not_in_project", documents=", ".join(ajenos)))
+    try:
+        validar_evidencias_contra_corpus(banco, documentos)
+    except ValueError as e:  # mismos archivos, otro texto: se ocultaron columnas o cambió la lectura
+        raise ValueError(t("app.bank_corpus_changed")) from e
+
+    cfg = cargar_proyecto()
     cfg_dominio = cargar_dominio()
-    idioma = cfg_dominio.get("idioma")
     motor = construir_motor(cfg, cfg_dominio=cfg_dominio)
     etiqueta_backend = (
         f"qdrant_{cfg['recuperacion']['modo']}"
@@ -63,56 +91,37 @@ def evaluar_backend_activo(
     observaciones = []
     try:
         motor.calentar()
-        for caso in banco.casos:
-            consulta = QueryAnalysis(
-                pregunta_original=caso.pregunta,
-                pregunta_normalizada=" ".join(caso.pregunta.lower().split()),
-            )
-            candidatos = motor.retriever.recuperar(consulta, k)
-            inicio = time.perf_counter()
-            resultado = motor.consultar(caso.pregunta, f"evaluacion:{caso.id}")
-            latencia = int((time.perf_counter() - inicio) * 1000)
+        for numero, caso in enumerate(banco.casos, start=1):
+            informar("pregunta", actual=numero, total=len(banco.casos))
+            with observar_progreso(lambda *_a, **_k: None):  # las etapas de cada pregunta no se narran
+                inicio = time.perf_counter()
+                resultado = motor.consultar(caso.pregunta, f"evaluacion:{caso.id}")
+                latencia = (time.perf_counter() - inicio) * 1000
             observaciones.append(ObservacionEvaluacion(
                 caso_id=caso.id,
                 backend=etiqueta_backend,
                 estado=resultado.estado.value,
-                respuesta=resultado.mensaje_usuario,
-                candidatos=[candidato.chunk for candidato in candidatos],
                 evidencias=resultado.evidencias,
-                latencia_ms=latencia,
+                lugares=_lugares(resultado),
+                latencia_ms=round(latencia, 1),
                 etapas_ms=dict(resultado.diagnostico.get("etapas") or {}),
-                confianza_top1=float(resultado.confianza.get("top1", 0.0)),
-                metodo_confianza=(resultado.diagnostico.get("senales") or {}).get("metodo_confianza"),
-                idioma=idioma,
-                regla=resultado.diagnostico.get("regla"),
+                idioma=cfg_dominio.get("idioma"),
             ))
         retriever = motor.retriever
-        if hasattr(retriever, "indice"):
-            indice = retriever.indice.manifiesto.model_dump(mode="json")
-        else:
-            indice = {
-                "coleccion": getattr(getattr(retriever, "coleccion", None), "nombre", None),
-                "modelo": cfg["recuperacion"].get("modelo"),
-                "modo": cfg["recuperacion"].get("modo"),
-                "version_coleccion": cfg["recuperacion"].get("version_coleccion"),
-            }
+        indice = {
+            "coleccion": getattr(getattr(retriever, "coleccion", None), "nombre", None),
+            "modelo": cfg["recuperacion"].get("modelo"),
+            "modo": cfg["recuperacion"].get("modo"),
+            "version_coleccion": cfg["recuperacion"].get("version_coleccion"),
+        }
     finally:
         motor.cerrar()
-    reporte = evaluar_observaciones(
-        banco,
-        observaciones,
-        documentos,
-        k=k,
-        limite_respuesta_chars=limite_respuesta_chars,
-    )
-    from ipsis.modelos.catalogo import obtener
-
+    reporte = evaluar_observaciones(banco, observaciones, documentos, primeras=min(PRIMERAS, motor.top_k))
     cfg = {**cfg, "perfil_resuelto": motor.perfil_instalacion.model_dump(mode="json"),
            "contratos_modelos": {rol: obtener(id_hf).model_dump(mode="json")
                                  for rol, id_hf in motor.perfil_instalacion.modelos.model_dump().items() if id_hf}}
     config_json = json.dumps(cfg, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return ArtefactoEvaluacion(
-        schema_version=2,
         backend=etiqueta_backend,
         dataset_id=banco.manifiesto.dataset_id,
         dataset_version=banco.manifiesto.dataset_version,
@@ -138,7 +147,6 @@ def ejecutar_benchmark(
     """
     manifiesto = Path(ruta_banco).resolve()
     banco = cargar_banco(manifiesto)
-    corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
     salida = Path(directorio_salida).resolve()
     salida.mkdir(parents=True, exist_ok=True)
     anterior = Path.cwd()
@@ -148,9 +156,7 @@ def ejecutar_benchmark(
             os.chdir(proyecto)
             if main(["init"]) != 0:
                 raise RuntimeError(t("app.init_failed_benchmark"))
-            for archivo in banco.manifiesto.corpus.archivos:
-                if main(["load", str(corpus / archivo.ruta)]) != 0:
-                    raise RuntimeError(t("app.load_failed", file=archivo.ruta))
+            cargar_corpus_del_banco(manifiesto, banco, main)
 
             ruta_cfg = proyecto / rutas.MOTOR
             cfg = leer(ruta_cfg, "motor")
@@ -200,7 +206,6 @@ def medir_latencia(
 
     manifiesto = Path(ruta_banco).resolve()
     banco = cargar_banco(manifiesto)
-    corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
     preguntas = [caso.pregunta for caso in banco.casos]
     informe: dict = {"banco": banco.manifiesto.dataset_id, "repeticiones": repeticiones, "perfiles": {}}
     anterior = Path.cwd()
@@ -210,8 +215,7 @@ def medir_latencia(
                 os.chdir(temporal)
                 if main(["init", "--profile", perfil]) != 0:
                     raise RuntimeError(t("app.init_failed_profile", profile=perfil))
-                for archivo in banco.manifiesto.corpus.archivos:
-                    main(["load", str(corpus / archivo.ruta)])
+                cargar_corpus_del_banco(manifiesto, banco, main)
                 if main(["index"]) != 0:
                     raise RuntimeError(t("app.index_failed", what=perfil))
                 motor = construir_motor(cargar_proyecto(), cfg_dominio=cargar_dominio())
@@ -219,6 +223,7 @@ def medir_latencia(
                 totales: list[float] = []
                 por_etapa: dict[str, list[float]] = {}
                 for _ in range(repeticiones):
+                    motor.retriever.olvidar_consultas()  # si no, solo la primera vuelta calcularía el vector
                     for pregunta in preguntas:
                         resultado = motor.consultar(pregunta, "latencia")
                         totales.append(resultado.diagnostico["contrato_http"]["latencia_ms"])
@@ -237,7 +242,6 @@ def medir_latencia(
             "cumple_presupuesto": p95 <= presupuesto,
         }
     return informe
-
 
 
 def comparar_reportes(rutas_artefactos: list[str], salida: str | Path):

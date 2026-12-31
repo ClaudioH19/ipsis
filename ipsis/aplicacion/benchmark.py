@@ -4,7 +4,6 @@ Por perfil y banco crea un proyecto temporal (``ipsis init`` en el idioma del
 banco, ``cargar``, ``indexar``), evalúa con ``evaluar_backend_activo`` (el
 motor se calienta antes de medir) y junta las observaciones. Las métricas y
 el reporte son puros (``ipsis.evaluacion.benchmark``).
-
 """
 from __future__ import annotations
 
@@ -64,10 +63,9 @@ def _fijar_perfil(perfil: str) -> None:
 
 def _evaluar_en_proyecto(perfil: str, manifiesto: Path, banco, main, ajustes: dict | None = None):
     """Proyecto temporal del perfil para un banco: el artefacto de la evaluación y los segundos que tardó el índice."""
-    from ipsis.aplicacion.evaluacion import evaluar_backend_activo
+    from ipsis.aplicacion.evaluacion import cargar_corpus_del_banco, evaluar_backend_activo
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil, idioma_activo, perfil_activo
 
-    corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
     anterior, idioma_previo, perfil_previo = Path.cwd(), idioma_activo(), perfil_activo()
     # ignore_cleanup_errors: en Windows un cliente Qdrant aún abierto bloquea
     # el índice y, sin esto, el error de limpieza taparía el error real.
@@ -89,9 +87,7 @@ def _evaluar_en_proyecto(perfil: str, manifiesto: Path, banco, main, ajustes: di
                     config = leer(rutas.MOTOR, "motor")
                     config["ajustes_perfil"] = ajustes
                     escribir(rutas.MOTOR, config, "motor")
-                for archivo in banco.manifiesto.corpus.archivos:
-                    if main(["load", str(corpus / archivo.ruta)]) != 0:
-                        raise RuntimeError(t("app.load_failed", file=archivo.ruta))
+                cargar_corpus_del_banco(manifiesto, banco, main)
                 inicio = time.perf_counter()
                 if main(["index"]) != 0:
                     raise RuntimeError(t("app.index_failed", what=perfil))
@@ -121,7 +117,7 @@ def ejecutar_benchmark_perfiles(
     """
     from ipsis.configuracion.perfiles import perfil_efectivo
     from ipsis.evaluacion.banco import cargar_banco
-    from ipsis.evaluacion.metricas import reporte_cobertura
+    from ipsis.evaluacion.metricas import PRIMERAS, reporte_lugares
 
     desconocidos = [p for p in perfiles if p not in PERFILES_BENCHMARK]
     if desconocidos:
@@ -135,7 +131,7 @@ def ejecutar_benchmark_perfiles(
     resultados: list[ResultadoPerfil] = []
     artefactos: list[str] = []
     for perfil in perfiles:
-        pares, observaciones, indexado, tono = [], [], 0.0, None
+        pares, observaciones, indexado, tono, primeras = [], [], 0.0, None, PRIMERAS
         for manifiesto, banco in zip(rutas_bancos, bancos):
             artefacto, segundos = evaluar(perfil, manifiesto, banco)
             # ipsis compare exige una etiqueta de backend por ejecución: la del perfil.
@@ -150,12 +146,13 @@ def ejecutar_benchmark_perfiles(
             pares += [(c, por_id[c.id]) for c in banco.casos]
             observaciones += list(artefacto.observaciones)
             tono = artefacto.tono or tono
+            primeras = min(primeras, artefacto.reporte.lugares.primeras)
         instalacion = perfil_efectivo(perfil)
         latencia = latencia_de(observaciones)
         resultados.append(ResultadoPerfil(
             nombre=perfil, perfil=perfil, presupuesto_p95_ms=instalacion.presupuesto_p95_ms, latencia=latencia,
             cumple_presupuesto=latencia.p95 <= instalacion.presupuesto_p95_ms,
-            cobertura=reporte_cobertura(pares), modelos=_modelos(instalacion),
+            lugares=reporte_lugares(pares, primeras), modelos=_modelos(instalacion),
             recuperacion=instalacion.recuperacion_modo or "hibrida",
             tiempo_indexado_s=round(indexado, 1),
             tono=tono,
@@ -163,10 +160,7 @@ def ejecutar_benchmark_perfiles(
 
     usados = [BancoUsado(dataset_id=b.manifiesto.dataset_id, dataset_version=b.manifiesto.dataset_version,
                          uso=b.manifiesto.uso, idioma=b.manifiesto.idioma, n_casos=len(b.casos)) for b in bancos]
-    from ipsis.evaluacion.metricas import CRITERIO_RESPUESTA
-
-    return ReporteBenchmark(schema_version=3, criterio_respuesta=CRITERIO_RESPUESTA,
-                            bancos=usados, nota=nota_de(usados), perfiles=resultados, artefactos=artefactos)
+    return ReporteBenchmark(bancos=usados, nota=nota_de(usados), perfiles=resultados, artefactos=artefactos)
 
 
 def escribir_reporte_benchmark(reporte: ReporteBenchmark, salida: str | Path) -> tuple[Path, Path]:

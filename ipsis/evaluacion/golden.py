@@ -12,8 +12,10 @@ import csv
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from textwrap import shorten
 
 from ipsis.evaluacion.banco import (
     BancoEvaluacion,
@@ -42,8 +44,7 @@ TIPOS_ANTERIORES = {"respondible": "answerable", "sin_respuesta": "no_answer", "
 # Subtipo del archivo ↔ subtipo del banco (interno).
 SUBTIPO_INTERNO = {"same_topic_trap": "trampa_mismo_tema", "trampa_mismo_tema": "trampa_mismo_tema"}
 SUBTIPO_PUBLICO = {"trampa_mismo_tema": "same_topic_trap"}
-MINIMO_FILAS = 30
-PROPORCION_MINIMA_SIN_RESPUESTA = 0.30
+MINIMO_RESPONDIBLES = 20
 UMBRAL_EXACTA = 0.6  # s_cov(pregunta, evidencia) ≥ 0,6 → exacta; si no, parafrasis
 
 _CATEGORIA_Y_ESTADO = {
@@ -228,11 +229,14 @@ def ubicar_respuesta(
     documentos: dict[str, str],
     documento: str | None = None,
     alias: dict[str, str] | None = None,
+    parecido: Callable[[str], float] | None = None,
 ) -> tuple[Ubicacion, list[str]]:
     """Ubica ``respuesta`` en el corpus: primero literal y después con los
     espacios colapsados (saltos de línea, dobles espacios), mapeando a los
     offsets originales. ``documento`` acepta un ``doc_id`` o un alias (título
-    o nombre de archivo). Devuelve la ubicación y los avisos."""
+    o nombre de archivo). Si aparece varias veces, elige la línea con más
+    ``parecido`` a la pregunta (la primera si empatan o si no se da) y avisa
+    cuál fue. Devuelve la ubicación y los avisos."""
     candidatos = documentos
     if documento:
         doc_id = documento if documento in documentos else (alias or {}).get(documento)
@@ -243,11 +247,18 @@ def ubicar_respuesta(
                    for ini, fin in _ocurrencias(respuesta, texto)]
     if not encontrados:
         raise ValueError(t("bankfile.answer_not_found", answer=respuesta))
+
+    def linea(encontrado: tuple[str, int, int]) -> str:
+        texto = documentos[encontrado[0]]
+        desde, hasta = linea_de(texto, *encontrado[1:])
+        return texto[desde:hasta]
+
+    elegido = max(encontrados, key=lambda e: parecido(linea(e))) if parecido else encontrados[0]
     avisos = []
-    if len(encontrados) > 1 and not documento:
-        docs = sorted({d for d, _, _ in encontrados})
-        avisos.append(t("bankfile.answer_repeated", n=len(encontrados), documents=", ".join(docs)))
-    doc_id, ini, fin = encontrados[0]
+    if len(encontrados) > 1:
+        avisos.append(t("bankfile.answer_repeated", n=len(encontrados), answer=respuesta, document=elegido[0],
+                        passage=shorten(linea(elegido), 100, placeholder="…")))
+    doc_id, ini, fin = elegido
     return Ubicacion(doc_id, ini, fin, documentos[doc_id][ini:fin]), avisos
 
 
@@ -342,16 +353,10 @@ def separar_dev_test(filas: list[FilaGolden], estratos: dict[str, str] | None = 
 
 
 def avisos_de_tamano(filas: list[FilaGolden]) -> list[str]:
-    """Avisos de tamaño y balance. Ninguno impide importar: un golden chico sirve de prueba rápida."""
-    avisos = []
-    if len(filas) < MINIMO_FILAS:
-        avisos.append(t("bankfile.small", n=len(filas), minimum=MINIMO_FILAS))
-    sin = sum(f.tipo in {"no_answer", "false_premise"} for f in filas)
-    if filas and sin / len(filas) < PROPORCION_MINIMA_SIN_RESPUESTA:
-        avisos.append(t("bankfile.few_unanswerable", n=sin, total=len(filas), minimum=PROPORCION_MINIMA_SIN_RESPUESTA))
-    if not any(f.subtipo == "same_topic_trap" for f in filas):
-        avisos.append(t("bankfile.no_traps"))
-    return avisos
+    """Aviso de tamaño. No impide importar: un golden chico sirve de prueba rápida. Cuentan las preguntas con
+    respuesta marcada, que son las que miden ``ipsis evaluate``."""
+    respondibles = sum(f.tipo == "answerable" for f in filas)
+    return [t("bankfile.small", n=respondibles, minimum=MINIMO_RESPONDIBLES)] if respondibles < MINIMO_RESPONDIBLES else []
 
 
 def _validar_fila(fila: FilaGolden, ids_respondibles: set[str], ids: set[str]) -> list[str]:
@@ -421,8 +426,10 @@ def a_banco(
                 if fila.contexto:
                     avisos.append(t("bankfile.context_changed", origin=fila.origen))
                 try:
-                    ubicacion, avisos_fila = ubicar_respuesta(fila.respuesta_literal, documentos, fila.documento,
-                                                              alias)
+                    palabras = terminos_pregunta(fila.pregunta, paquete)
+                    ubicacion, avisos_fila = ubicar_respuesta(
+                        fila.respuesta_literal, documentos, fila.documento, alias,
+                        parecido=lambda linea: s_cov(palabras, terminos(linea, paquete), estadisticas))
                 except ValueError as e:
                     errores.append(f"{fila.origen}: {e}")
                     continue
@@ -727,7 +734,7 @@ def exportar_squad2(banco: BancoEvaluacion, documentos: dict[str, str]) -> tuple
 
 
 __all__ = [
-    "COLUMNAS", "ErrorGolden", "FilaGolden", "MINIMO_FILAS", "ResultadoImportacion",
+    "COLUMNAS", "ErrorGolden", "FilaGolden", "MINIMO_RESPONDIBLES", "ResultadoImportacion",
     "SUBTIPOS", "TIPOS", "Ubicacion", "a_banco", "asignar_ids", "avisos_de_tamano", "leer_csv", "leer_golden",
     "leer_jsonl", "leer_squad2", "oracion_de", "separar_dev_test", "ubicar_respuesta",
     "Plantilla", "Seccion", "elegir_secciones", "escribir_plantilla", "generar_plantilla", "secciones_de",

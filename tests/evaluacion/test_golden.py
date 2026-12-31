@@ -60,6 +60,7 @@ def test_respuesta_ausente_falla():
 def test_respuesta_repetida_avisa_y_documento_desambigua():
     ubicacion, avisos = ubicar_respuesta("10 días hábiles", DOCS)
     assert avisos and "2 veces" in avisos[0]
+    assert ubicacion.doc_id == "reglamento" and "El reembolso se paga" in avisos[0]  # dice cuál marcó
     ubicacion, avisos = ubicar_respuesta("6 meses", DOCS, documento="Manual del equipo",
                                           alias={"Manual del equipo": "manual"})
     assert ubicacion.doc_id == "manual" and avisos == []
@@ -143,10 +144,20 @@ def test_separacion_por_estrato_reparte_exactas_y_parafrasis():
     assert split == separar_dev_test(list(reversed(filas)), estratos)
 
 
-def test_avisos_de_tamano_y_balance():
-    avisos = avisos_de_tamano(_filas(10, 2))
-    assert any("prueba rápida" in a and "30" in a for a in avisos)  # chico: aviso, no error
-    assert any("no_answer o false_premise" in a for a in avisos)
+def test_aviso_de_tamano_cuenta_las_que_tienen_respuesta():
+    (aviso,) = avisos_de_tamano(_filas(10, 30))
+    assert "10 preguntas con respuesta marcada" in aviso and "20" in aviso  # chico: aviso, no error
+    assert avisos_de_tamano(_filas(20, 0)) == []
+
+
+def test_una_respuesta_repetida_se_marca_donde_habla_de_la_pregunta():
+    """Dos plazos iguales en el mismo documento: vale el de la línea que comparte palabras con la pregunta."""
+    est, es = _est()
+    fila = FilaGolden(id="v1", pregunta="¿En cuánto tiempo se agenda la visita técnica?", tipo="answerable",
+                      respuesta_literal="10 días hábiles", documento="reglamento")
+    resultado = a_banco([fila], DOCS, CORPUS, estadisticas=est, paquete=es)
+    assert resultado.banco.casos[0].evidencias[0].texto.startswith("La visita técnica")
+    assert any("visita técnica" in a for a in resultado.avisos)
 
 
 def test_a_banco_ubica_clasifica_y_valida_contra_el_corpus():

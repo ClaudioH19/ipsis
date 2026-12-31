@@ -78,10 +78,9 @@ ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --outpu
 ipsis doctor
 ```
 
-La respuesta completa se mide igual para todos los perfiles; QA tiene su propia
-métrica y no aplica sin lector. `evaluate` falla ante directas sin el dato esperado
-o falsos `ok`.
-`doctor` y `/ready` validan funcionamiento, no exactitud de respuestas.
+`evaluate` dice cuántas veces la fuente correcta sale primera o entre las tres
+primeras, y en qué preguntas no. `benchmark` compara lo mismo entre perfiles.
+`doctor` y `/ready` validan funcionamiento, no si las fuentes son las correctas.
 
 Después de desplegar, puedes editar `config/assistant.yaml` o `config/engine.yaml`
 de esta carpeta y ejecutar `docker compose restart asistente`. Para usar la CLI

@@ -112,7 +112,8 @@ def importar_golden(ruta: str | Path) -> ResumenBanco:
 
 def _cargar_banco_vigente():
     """El banco importado, solo si sigue siendo válido para el corpus actual."""
-    from ipsis.evaluacion.banco import cargar_banco, validar_evidencias_contra_corpus
+    from ipsis.evaluacion.banco import CorpusCambiado, cargar_banco, validar_evidencias_contra_corpus
+    from ipsis.ingesta.ingesta import textos_del_corpus
 
     manifiesto = Path(rutas.GOLDEN_MANIFIESTO)
     if not manifiesto.is_file():
@@ -121,18 +122,11 @@ def _cargar_banco_vigente():
         banco = cargar_banco(manifiesto)
     except FileNotFoundError as e:
         raise ErrorGolden([t("app.bank_document_missing", file=Path(e.filename).name)]) from e
+    except CorpusCambiado as e:
+        raise ErrorGolden([t("app.bank_corpus_changed")]) from e
     except ValueError as e:
-        if "hash del corpus" in str(e):
-            raise ErrorGolden([t("app.bank_corpus_changed")]) from e
         raise ErrorGolden([t("app.bank_invalid", error=e)]) from e
-    from ipsis.ingesta.parsear import parsear_documento
-
-    textos = {}
-    directorio = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
-    for archivo in banco.manifiesto.corpus.archivos:
-        documento = parsear_documento(str(directorio / archivo.ruta), doc_id=archivo.doc_id,
-                                      doc_titulo=archivo.doc_id, version="1")
-        textos[archivo.doc_id] = documento.texto_completo
+    textos = textos_del_corpus(rutas.DOCUMENTOS)
     try:
         validar_evidencias_contra_corpus(banco, textos)
     except ValueError as e:

@@ -382,34 +382,38 @@ avatar:
   opt_eyes: '#rrggbb color of the eyes.'
   colors: 'Avatar colors: body {body}, eyes {eyes}.'
 evaluate:
-  help: Run a quick evaluation if there is a golden set.
+  help: Measure in which place the right source comes for your golden set.
   opt_bank: 'Versioned bank manifest (default: golden/bank/manifest.json).'
   opt_output: Optional path to save the JSON report.
-  no_golden: There is no golden set in golden/bank/ yet -- nothing to evaluate.
-  format: The versioned format uses manifest.json + golden.jsonl with question, category, split, expected status and literal evidence with offsets.
-  see_docs: See docs/guide/golden.md for the format and the evaluation advice.
-  running: Evaluating the active backend against {path}...
+  no_golden: There is no golden set in golden/bank/ yet, so there is nothing to measure.
+  start: 'Start with ''ipsis golden template'', fill in golden/golden.csv and import it with ''ipsis golden import golden/golden.csv''.'
+  see_docs: See docs/guide/golden.md to build yours.
+  running: Questions from {path}
   failed: 'Could not evaluate: {error}'
-  line1: N={n} Recall@{k}={recall:.3f} MRR={mrr:.3f} status_accuracy={status:.3f}
-  line2: false_ok={false_ok:.3f} abstention_precision={abstention:.3f} full_answer_coverage={literal:.3f} offsets={offsets:.3f}
-  answers: 'Full answers with expected literal: {correct}/{direct}; answerable coverage {coverage}; accepted errors {errors}. Criterion: {criterion}.'
-  qa: 'QA spans: {n} evaluated, {incomplete} missing the complete expected literal; accuracy {accuracy}. No reader: not applicable.'
-  line3: excessive_answers={excessive:.3f} mean_latency={mean:.1f}ms p95={p95:.1f}ms
+  answerable: '{n} of {total} questions have a marked answer; the others do not count.'
+  nothing_to_measure: 'None of the {total} questions has a marked answer: there is no right source to look for.'
+  ratio: '{value} of {total} ({rate:.0f} %)'
+  first: '  Right source first       {ratio}'
+  among_first: '  Among the first {k}        {ratio}'
+  type_exacta: '    In the words of the document: first {first} · among the first {k} {among}'
+  type_parafrasis: '    In other words: first {first} · among the first {k} {among}'
+  not_first: 'Questions where the right source did not come first ({n}):'
+  case_place: '  place {place}   {question}'
+  case_absent: '  missing   {question}'
+  more_cases: '  and {n} more: save them all with --output'
+  latency: 'Time per question: mean {mean:.0f} ms, p95 {p95:.0f} ms.'
   written: Report written to {path}
-  guard: 'Wrong direct answers in this bank (must be 0): {verdict}'
-  pass: PASS
-  blocked: BLOCKED
+  not_literal: '{n} sources do not match the text of your documents: if they changed, run ''ipsis sync'' and repeat.'
 compare:
   help: Compare reports produced by 'ipsis evaluate'.
   arg_reports: Two or more comparable JSON reports.
   opt_output: Path of the consolidated report.
   failed: 'Could not compare: {error}'
-  dataset: Dataset {id}@{version}, k={k}
-  row: '{backend}: Recall={recall:.3f} MRR={mrr:.3f} false_ok={false_ok:.3f} status={status:.3f} p95_latency={p95:.1f}ms'
-  answer_quality: '  full-answer coverage {literal}; QA span accuracy {qa}; criterion {criterion}'
+  dataset: '{id}@{version}: {n} questions with a marked answer'
+  row: '  {backend}: first {first} · among the first {k} {among} · p95 {p95:.0f} ms'
   written: Comparison report written to {path}
 benchmark:
-  help: Compare profiles (quality, safety, latency and cost), retrieval modes or latency only.
+  help: Compare profiles (right source, latency and cost), retrieval modes or latency only.
   opt_bank: Versioned manifest to evaluate; repeatable (e.g. one bank per language).
   opt_latency_only: Measure p50/p95 per stage of each profile against its budget.
   opt_profiles: Profiles to compare (bm25,light,medium). With --latency-only, default light,medium.
@@ -420,7 +424,7 @@ benchmark:
   no_decisions: 'The report makes no decisions; review it before changing defaults.'
   within: ' [within budget]'
   over: ' [OVER budget]'
-  profile_row: '{name:16} direct coverage {coverage:.1%}  false ok {false_ok}/{unanswerable}  p50 {p50} ms  p95 {p95} ms (budget {budget}){mark}'
+  profile_row: '{name:8} first {first} · among the first {k} {among} · p50 {p50} ms · p95 {p95} ms (budget {budget}){mark}'
   reports: Report in {md} and {json}; per-profile reports for 'ipsis compare' in {folder}.
   ok: ok
   over_short: OVER
@@ -583,12 +587,10 @@ bankfile:
   no_extension: (no extension)
   unknown_document: 'unknown document: {document!r}'
   answer_not_found: 'the answer does not appear in the documents: {answer!r}'
-  answer_repeated: the answer appears {n} times ({documents}); the first one is used. Fill in the 'document' column to choose
+  answer_repeated: 'the answer «{answer}» appears {n} times; the one in {document} is marked: «{passage}». If it is another one, copy a longer piece or fill in the ''document'' column'
   invalid_id: '{origin}: invalid id {id!r} (lowercase letters, digits, ''_'' or ''-'')'
   repeated_id: '{origin}: id {id!r} repeated (also in {other})'
-  small: 'the golden set has {n} rows: good as a quick check; to compare profiles you want at least {minimum}'
-  few_unanswerable: 'only {n} of {total} rows are no_answer or false_premise (less than {minimum:.0%}): the risk of false ok answers cannot be measured well'
-  no_traps: 'there are no ''same_topic_trap'' rows: add unanswerable questions about the same topics as the answerable ones (e.g. «What does the warranty cover?» next to «When does it expire?»)'
+  small: 'the golden set has {n} questions with a marked answer: good as a quick check; to compare profiles you want at least {minimum}'
   invalid_type: '{origin}: invalid type {type!r}; use {valid}'
   needs_answer: '{origin}: an answerable row needs literal_answer copied from the document'
   only_answerable: '{origin}: only answerable rows carry literal_answer'
@@ -773,24 +775,23 @@ evaluation:
   not_literal: '{case}: evidence not literal or invalid offsets'
   compare_two: at least two runs are needed to compare
   compare_labels: each run needs a different backend label
-  compare_identity: the runs do not use the same dataset, corpus and k
-  compare_criterion: the reports use different answer evaluation criteria; re-evaluate both runs
-  note_regression: 'Regression bank: it compares profiles on the same cases. Its risk bounds certify no client.'
-  note_evaluation: 'Client evaluation bank: incorrect direct answers (as in ''ipsis evaluate'') must be 0; QA span quality is separate.'
+  compare_identity: the reports do not use the same questions and documents
+  compare_criterion: '{file} was measured by another version of ipsis and its figures mean something else: evaluate it again'
+  not_a_report: '{file} is not a report of ''ipsis evaluate'''
+  not_in_project: 'the bank asks about documents this project does not have: {documents}'
+  note_regression: 'Regression bank: it compares profiles on the same cases. It does not tell how it will go with the documents of a client.'
+  note_evaluation: 'Bank of the client: with few questions, a single one changes the figure a lot.'
   report_title: '# Benchmark by profile'
   report_bank: '- Bank `{bank}` ({language}, use {use}, {cases} cases)'
   report_project_language: project language
-  report_quality: '## Quality, safety and latency'
-  report_answer_quality: '## Full answers and QA spans (separate metrics)'
-  report_answer_quality_header: '| Profile | Full answers with expected literal / direct | Answerable coverage | QA with complete literal / evaluated | QA missing literal |'
-  report_quality_header: '| Profile | Direct coverage | Exact | Paraphrase | False ok | Traps with false ok | Accepted risk x/n | p50 ms | p95 ms | p95 budget | Meets |'
+  report_quality: '## Place of the right source and latency'
+  report_quality_header: '| Profile | First | Among the first {k} | Missing | In the words of the document, first | In other words, first | p50 ms | p95 ms | p95 budget | Meets |'
   report_yes: 'yes'
   report_no: 'NO'
-  report_rejection: '## Correct rejection'
-  report_rejection_header: '| Profile | Out of domain | False premise | Ambiguous with false ok | Related (answerable) | Direct without literal |'
-  report_by_language: '## By language (direct coverage · exact · false ok)'
+  report_by_language: '## By language (first · among the first {k})'
   report_profile: Profile
-  report_false_ok: '## False ok per profile (hard negatives)'
+  report_not_first: '## Questions where the right source did not come first (and its place)'
+  report_absent: missing
   report_none: none
   report_cost: '## Cost'
   report_cost_header: '| Profile | Models (parameters · ONNX on disk) | Retrieval | Indexing (s) |'
@@ -1081,8 +1082,8 @@ progress:
   index: Preparing the search index
   doctor: Checking the project and what it needs
   audit: Checking project integrity
-  evaluate: Evaluating answers with your question bank
-  benchmark: Measuring quality and response times
+  evaluate: Looking for the right source of each question
+  benchmark: Measuring the sources and times of each profile
   query: Looking for an answer in your documents
   engine: Preparing the engine for the conversation
   models: Checking the profile's models
@@ -1092,6 +1093,7 @@ progress:
   failed: "[!] {task} was not completed · {seconds:.1f} s"
   cancelled: "[-] {task} cancelled · {seconds:.1f} s"
   stage_documento: "Reading {archivo} ({actual}/{total})"
+  stage_pregunta: "Asking ({actual}/{total})"
   stage_parseo: Reading the document catalog
   stage_fragmentado: "Preparing passages from {total} document(s)"
   stage_validacion: "Checking {total} passage(s)"
