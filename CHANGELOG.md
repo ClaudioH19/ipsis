@@ -13,10 +13,20 @@ a minor change may break compatibility and is marked as such.
   series such as "Art. 1", "Art. 2". Tables are read row by row. Page numbers, running headers after the first one and the printed index no longer
   get into the sources, and words cut at the end of a line are joined. Without a model. With 686 questions over 59 public PDF, the answer
   is visible in one of the three cards in 395, before in 337. The sources are about half as long, so the first one has the whole answer less
-  often (444, before 467), and reports full of tables lose some.
+  often (444, before 467).
   **The sources of your PDF and their order change: run `ipsis sync` once.** Until then a project answers as before, but `ipsis doctor` and
   `/ready` say that the index is out of date. If you have a golden set over PDF, run `ipsis golden import` again: its answers are
   marked by position. Other formats do not change.
+- **The tables of a PDF, read better** ([ADR 0020](docs/decisions/0020-read-the-structure-of-a-pdf.md#tables-second-version)). Each figure
+  stays in its cell with its sign, the names of the columns are recognized when they take several lines or are years, and a table
+  printed sideways is read with its columns. A table that fits stays in the same source as the text of its section, and each row is
+  also searched with the title of its table, above it or below it. With 524 questions over 60 public PDF, the answer is seen in one of
+  the three cards in 333 (301 with the previous reading of PDF); when it is in a table, in 163 of 275 (133). If you had already run
+  `ipsis sync` with the previous reading of PDF, run it once more.
+- **The open source shows the row that matched.** Of a long table, in any format, the widget and `ipsis chat` show the names of its
+  columns and the rows from the one that matched, in place of a notice to open the context, and the text next to a short table is no
+  longer left out. A table split between two sources is still a table in both. Columns of figures take less room, so more of them fit on
+  a phone. The sources and their text do not change.
 - **Conversation memory, off by default** ([ADR 0019](docs/decisions/0019-conversation-memory-in-v2.md)). With
   `ipsis configure conversation_memory=true`, a follow-up such as "and II?" is searched on its own and also with the words of the
   topic. What was added is always shown ("I also searched: …") and can be removed, and "New conversation" starts again. When in
@@ -156,6 +166,9 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **Figures of a PDF went missing.** The reading of PDF added on 2027-01-01 (`197eb90`) took figures, column names and whole rows close to
+  the edge of a page for page numbers or running headers, and left them out of the sources. It happened above all in long reports with
+  tables and in cropped PDF. Run `ipsis sync` once.
 - **A PDF that is damaged or asks for a password says so,** in place of a technical error in English. The other files still load.
 - **The bullets of a PDF made with Word are shown as bullets,** not as a black box.
 - **A golden set over spreadsheets that point to each other, or a database, is valid.** `ipsis golden validate` said that the

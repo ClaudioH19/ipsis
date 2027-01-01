@@ -168,7 +168,6 @@
     clear_input: "Clear search",
     source_original: "View original text",
     source_table: "Source table",
-    source_table_hint: "Open the source below to read the table with its columns.",
     key_line_label: "Closest to your question",
     multi_heading: "{n} questions in your message",
     multi_jump_label: "Your questions",
@@ -574,9 +573,10 @@
     "  border:1px solid var(--rw-borde);border-radius:8px;scrollbar-width:thin;}",
     ".rw-tabla-scroll:focus-visible{outline:2px solid var(--rw-acento);outline-offset:2px;}",
     ".rw-tabla{border-collapse:collapse;table-layout:auto;min-width:100%;font-size:.95em;}",
-    ".rw-tabla td,.rw-tabla th{padding:10px 12px;min-width:140px;max-width:320px;",
+    ".rw-tabla td,.rw-tabla th{padding:10px 8px;min-width:120px;max-width:320px;",
     "  vertical-align:top;border-bottom:1px solid var(--rw-borde);border-right:1px solid var(--rw-borde);",
     "  text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;}",
+    ".rw-tabla th,.rw-tabla .rw-dato{min-width:0;}.rw-tabla .rw-dato{white-space:nowrap;}",
     ".rw-tabla tr:last-child>*{border-bottom:0;}.rw-tabla tr>*:last-child{border-right:0;}",
     ".rw-tabla th{font-weight:650;background:var(--rw-fondo);overflow-wrap:normal;hyphens:none;}",
     ".rw-tabla tbody tr:nth-child(even){background:color-mix(in srgb,var(--rw-fondo) 60%,transparent);}",
@@ -1454,9 +1454,11 @@
           for (var x = 0; x < columnas; x++) {
             if (ocupadas[y] && ocupadas[y][x]) continue;
             var c = porColumna[x], td = document.createElement(fila.header || fila.ficha && !x ? "th" : "td");
-            if (c) {
+            if (!c) td.className = "rw-dato";
+            else {
               td.colSpan = c.column_span; td.rowSpan = c.row_span;
               if (c.locator) td.title = c.locator;
+              if (!fila.header && !fila.ficha && c.text.length < 13) td.className = "rw-dato";  // una cifra no ocupa lo que un texto
               if (fila.header) td.setAttribute("scope", c.column_span > 1 ? "colgroup" : "col");
               else if (fila.ficha && !x) td.setAttribute("scope", "row");
               var finCelda = indice(c.offset_end);
@@ -1655,9 +1657,9 @@
       var caracteres = Array.from(completo);
       var inicioFuente = Math.max(0, (frag.coincidencia_inicio == null ? frag.offset_inicio : frag.coincidencia_inicio) - frag.offset_inicio);
       var finFuente = Math.min(caracteres.length, (frag.coincidencia_fin == null ? frag.offset_fin : frag.coincidencia_fin) - frag.offset_inicio);
+      if (!(inicioFuente < finFuente)) { inicioFuente = 0; finFuente = caracteres.length; }  // una fuente sin posición
       var inicio = caracteres.slice(0, inicioFuente).join("").length;
       var fin = caracteres.slice(0, finFuente).join("").length;
-      var coincidencia = completo.slice(inicio, fin) || completo;
       var textoClave = textoLineaClave(frag, frag.linea_clave), lineaClave = textoClave ? frag.linea_clave : null;
       if (textoClave) {
         var clave = document.createElement("p");
@@ -1668,34 +1670,42 @@
       }
       var pasaje = document.createElement("div");
       pasaje.className = "rw-resultado-vista";
-      var caracteresVista = Array.from(coincidencia), desdeVista = 0, hastaVista = caracteresVista.length, mostradas = 0;
-      // Las imágenes que caen en lo que se muestra van en su lugar; si no cae ninguna, se agrega la más cercana.
-      var inicioVista = frag.offset_inicio + inicioFuente;
-      function lejos(i) { return Math.max(inicioVista + desdeVista - i.offset_end, i.offset_start - inicioVista - hastaVista); }
-      function visibles(desde, hasta) {
-        var lista = frag.imagenes.filter(function (i) { return i.offset_end >= desde && i.offset_start <= hasta; });
-        mostradas = lista.length;
-        return lista;
+      // Lo que se ve empieza en el trozo que hizo coincidir la búsqueda; si la coincidencia cabe entera, en su comienzo.
+      var base = frag.offset_inicio || 0, mostradas = 0, recortada, desdeVista = base + inicioFuente, finVista = base + finFuente;
+      var tablas = bloquesVerificados(frag.bloques_fuente, completo, base).filter(function (b) { return b.kind === "table"; });
+      if (finVista - desdeVista > 500) {
+        if (frag.extracto > desdeVista && frag.extracto < finVista) desdeVista = frag.extracto;
+        finVista = Math.min(finVista, desdeVista + 500);
       }
-      var tablaCoincidente = bloquesVerificados(frag.bloques_fuente, completo, frag.offset_inicio).find(function (b) {
-        return b.kind === "table" && b.offset_start < frag.offset_inicio + finFuente &&
-          frag.offset_inicio + inicioFuente < b.offset_end;
+      var trozo = desdeVista;
+      tablas.forEach(function (b) {
+        // Una tabla no se corta a lo ancho: si empieza en ella, se ve con sus columnas; si la alcanza, se ve hasta su final.
+        if (b.offset_start <= trozo && trozo < b.offset_end) desdeVista = b.offset_start;
+        if (b.offset_start < finVista && finVista < b.offset_end) finVista = b.offset_end;
       });
-      // Una tabla corta se muestra con sus columnas; el contexto completo conserva las grandes.
-      if (tablaCoincidente && Array.from(tablaCoincidente.text).length <= 1600) {
-        documentoVisual(pasaje, tablaCoincidente.text, [tablaCoincidente], tablaCoincidente.offset_start, null, pregunta, lineaClave,
-          visibles(tablaCoincidente.offset_start, tablaCoincidente.offset_end));
-      } else if (tablaCoincidente) pasaje.textContent = texto("source_table_hint");
-      else {
-        // Si no cabe entera, empieza en el trozo que hizo coincidir la búsqueda.
-        var total = caracteresVista.length, salto = total > 500 && frag.extracto - frag.offset_inicio - inicioFuente || 0;
-        if (salto < 0 || salto >= total) salto = 0;
-        desdeVista = salto;
-        hastaVista = Math.min(total, salto + 500);
-        documentoVisual(pasaje, (salto ? "\u2026 " : "") + caracteresVista.slice(salto, salto + 500).join("") +
-          (salto + 500 < total ? "\u2026" : ""), [], inicioVista + desdeVista - (salto ? 2 : 0), null, pregunta, undefined,
-          visibles(inicioVista + desdeVista, inicioVista + hastaVista));
-      }
+      tablas = tablas.filter(function (b) { return b.offset_start >= desdeVista && b.offset_end <= finVista; }).map(function (b) {
+        if (b.offset_end - b.offset_start <= 1600) return b;
+        // De una tabla larga, los nombres de sus columnas y las filas desde la que coincidió; el resto está en el contexto.
+        var letras = 0, filas = b.rows.filter(function (f) {
+          var ultima = f.cells[f.cells.length - 1];
+          if (f.header) return true;
+          if (!ultima || ultima.offset_end <= trozo || letras > 500) return false;
+          return letras += ultima.offset_end - f.cells[0].offset_start + 1;
+        });
+        recortada = true;
+        return Object.assign({}, b, { rows: filas.map(function (f, i) {
+          return { header: f.header, cells: f.cells.map(function (c) {
+            return Object.assign({}, c, { row_span: Math.min(c.row_span, filas.length - i) });
+          }) };
+        }) });
+      });
+      // Las imágenes que caen en lo que se muestra van en su lugar; si no cae ninguna, se agrega la más cercana.
+      function lejos(i) { return Math.max(desdeVista - i.offset_end, i.offset_start - finVista); }
+      var visibles = frag.imagenes.filter(function (i) { return i.offset_end >= desdeVista && i.offset_start <= finVista; });
+      mostradas = visibles.length;
+      var antes = desdeVista > base + inicioFuente && !(tablas[0] && tablas[0].offset_start === desdeVista);
+      documentoVisual(pasaje, (antes ? "\u2026 " : "") + caracteres.slice(desdeVista - base, finVista - base).join("") +
+        (recortada || finVista < base + finFuente ? "\u2026" : ""), tablas, desdeVista - (antes ? 2 : 0), null, pregunta, lineaClave, visibles);
       if (!mostradas && frag.imagenes.length) {
         mostradas = 1;
         pasaje.appendChild(figura(frag.imagenes.slice().sort(function (a, b) { return lejos(a) - lejos(b); })[0], pasaje.textContent));
@@ -1718,7 +1728,7 @@
         fuenteAbierta = frag.chunk_id;
         if (!PRESENTACION.lectura || !frag.doc_id || detalles.open) return;
         ev.preventDefault();
-        abrirLector(frag, item, inicioVista + desdeVista, inicioVista + hastaVista, detalles);
+        abrirLector(frag, item, desdeVista, finVista, detalles);
       });
       if (frag.imagenes.length > mostradas) {
         var masImagenes = document.createElement("button"), faltan = frag.imagenes.length - mostradas;

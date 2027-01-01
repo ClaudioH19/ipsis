@@ -133,8 +133,9 @@ del comienzo de la sección, ganan 159 y empeoran 39. SQAC tampoco es un reglame
 
 `source_blocks` trae los párrafos, encabezados y tablas del fragmento, con filas, columnas, celdas y offsets, verificados contra su
 texto. El widget los usa para dibujar la tabla; **Ver texto original** muestra el texto literal con sus separadores. La primera fila
-solo es encabezado si el documento lo declara. Si falta estructura o la tabla queda cortada por el límite de contexto, se conserva el
-texto literal: nunca se inventan columnas a partir de una barra `|`. Un solo registro de una planilla o base se muestra como lista
+solo es encabezado si el documento lo declara o si, en un PDF, se reconoce por cómo se ve. Si la tabla queda cortada por el límite de
+contexto, las filas enteras siguen siendo una tabla y la que quedó a medias va como texto literal; si falta estructura, todo va así:
+nunca se inventan columnas a partir de una barra `|`. Un solo registro de una planilla o base se muestra como lista
 «campo | valor».
 
 Con `document_images`, `images` liga cada imagen a su lugar en el texto ([ADR 0016](../decisions/0016-images-of-the-documents.md)).

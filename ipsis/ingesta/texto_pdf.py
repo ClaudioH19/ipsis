@@ -11,6 +11,7 @@ El texto siempre es el del documento. Solo se dejan fuera los números de págin
 from __future__ import annotations
 
 import ctypes
+import math
 import re
 import unicodedata
 from collections import Counter, defaultdict
@@ -36,6 +37,7 @@ _SERIE = re.compile(rf"([^\W\d_]{{2,14}})\.?\s*(?:[Nn][.º°o]{{1,2}}\s*)?(\d{{1
 _ITEM = re.compile(r"(?:[-*+•‣◦▪●○■□➢✓·–—]|\(?\d{1,3}[.)]|\(?[a-zA-Z][)]|[ivx]{1,4}[.)])\s*\S")
 _VINETAS = str.maketrans("\uf0b7\uf0a7\uf0d8", "•▪➢")
 _CIFRAS = re.compile(r"(?<!\d)\d{1,4}(?!\d)")
+_DE_CUANTAS = re.compile(r"#(\s*(?:[^\W\d_]{1,3}|/|\|)\s*)\d{1,4}(?!\d)")
 _SOLO_NUMERO = re.compile(r"\W*(?:[^\W\d_]{1,8}\.?\s*)?#(?:\s*(?:[^\W\d_]{1,3}|/|\|)\s*[\d#]{1,4})?\W*")  # «Página # de 12»
 _PUNTEADO = re.compile(r"(.*[^\W\d_].*?)\s*(?:[.·_]\s?){4,}\s*([\w.\-]{0,8})\s*")  # «Alcance ........ 139-D»
 _DE_INDICE = re.compile(r"(.*[^\W\d_].*?)[\s.…_·]*[\s.…_·](\d{1,4})\s*")
@@ -138,8 +140,39 @@ class _Pagina:
 
         self.pdf, self.numero, self.vistos = crudo, numero, {}
         self.hoja = pagina.get_textpage()
-        self.alto = pagina.get_height()
+        # Un PDF recortado conserva las posiciones de la hoja entera, y una hoja apaisada suele traer su texto de lado.
+        self.borde, self.giro = pagina.get_cropbox(), self._giro()
+        esquinas = self._derecho(*self.borde[:2]), self._derecho(*self.borde[2:])
+        (self.izquierda, self.derecha), (self.pie, self.cima) = (sorted(lados) for lados in zip(*esquinas))
         self.rutas = self._etiquetas(pagina)
+
+    def _giro(self) -> int:
+        """Cuántos cuartos de vuelta tiene el texto de la hoja, si casi todo está girado igual."""
+        total = self.hoja.count_chars()
+        angulos = (self.pdf.FPDFText_GetCharAngle(self.hoja, i) for i in range(0, total, total // 200 + 1)
+                   if not chr(self.pdf.FPDFText_GetUnicode(self.hoja, i)).isspace())
+        giros = Counter(round(a / (math.pi / 2)) % 4 for a in angulos if a >= 0)
+        giro, veces = giros.most_common(1)[0] if giros else (0, 0)
+        return giro if veces > 0.8 * sum(giros.values()) else 0
+
+    def _derecho(self, x: float, y: float) -> tuple[float, float]:
+        """El punto con el texto al derecho."""
+        izquierda, pie, derecha, cima = self.borde
+        return ((x, y), (cima - y, x - izquierda), (derecha - x, cima - y), (y - pie, derecha - x))[self.giro]
+
+    def _se_ve(self, i: int) -> bool:
+        """Si la letra ``i`` cae en la parte visible de la hoja: las marcas de la imprenta quedan fuera."""
+        x0, x1, y0, y1 = self._caja(i)
+        return self.izquierda <= (x0 + x1) / 2 <= self.derecha and self.pie <= (y0 + y1) / 2 <= self.cima
+
+    def _caja(self, i: int) -> tuple[float, float, float, float]:
+        """Lo que ocupa la letra ``i``: izquierda, derecha, abajo y arriba."""
+        x0, x1, y0, y1 = (ctypes.c_double() for _ in range(4))
+        self.pdf.FPDFText_GetCharBox(self.hoja, i, x0, x1, y0, y1)
+        if not self.giro:
+            return x0.value, x1.value, y0.value, y1.value
+        (a, b), (c, d) = self._derecho(x0.value, y0.value), self._derecho(x1.value, y1.value)
+        return min(a, c), max(a, c), min(b, d), max(b, d)
 
     def _etiquetas(self, pagina) -> dict[int, tuple]:
         """El elemento declarado de cada tramo marcado de la página."""
@@ -185,9 +218,17 @@ class _Pagina:
             if pdf.FPDFTextObj_GetTextRenderMode(objeto) == 2 or _NEGRITA.search(nombre.value.decode("latin-1")):
                 grosor = max(grosor, 700)
             marca = pdf.FPDFPageObj_GetMarkedContentID(objeto)
-            self.vistos[clave] = (round(tamano.value * escala, 1), grosor, nombre.value.decode("latin-1"), self.rutas.get(marca, ()),
-                                  bool(self.rutas) and marca < 0 and self._es_adorno(objeto))
+            self.vistos[clave] = (round(self._en_la_hoja(i, tamano.value * escala), 1), grosor, nombre.value.decode("latin-1"),
+                                  self.rutas.get(marca, ()), bool(self.rutas) and marca < 0 and self._es_adorno(objeto))
         return self.vistos[clave]
+
+    def _en_la_hoja(self, i: int, tamano: float) -> float:
+        """El tamaño con que se ve la letra ``i``: un dibujo insertado puede achicar o agrandar todo lo que trae."""
+        caja = self.pdf.FS_RECTF()
+        if not self.pdf.FPDFText_GetLooseCharBox(self.hoja, i, caja):
+            return tamano
+        medida = max(abs(caja.top - caja.bottom), abs(caja.right - caja.left))
+        return medida / 1.15 if medida > 3 * tamano or 0 < medida < 0.2 * tamano else tamano
 
     def _es_adorno(self, objeto) -> bool:
         nombre, largo = (ctypes.c_ushort * 32)(), ctypes.c_ulong()
@@ -198,20 +239,24 @@ class _Pagina:
                 return True
         return False
 
+    def _otro_renglon(self, a: int, b: int, tamano: float) -> bool:
+        """Si la letra ``b`` queda a la izquierda y a otra altura que ``a``: el PDF no siempre separa dos renglones de cifras."""
+        (_, x1, y0, _), (x0, _, y1, _) = self._caja(a), self._caja(b)
+        return x0 < x1 - tamano and abs(y0 - y1) > 0.6 * tamano
+
     def tramos(self) -> list[Tramo]:
         pdf, hoja, salida = self.pdf, self.hoja, []
         letras, desde, datos, ancho, huecos = [], None, None, False, []
-        x, y, caja = ctypes.c_double(), ctypes.c_double(), [ctypes.c_double() for _ in range(4)]
+        x, y = ctypes.c_double(), ctypes.c_double()
 
         def cerrar(corte=False):
             nonlocal letras, desde, ancho, huecos
             texto = _letras_validas("".join(letras))
             if re.search(r"[^\W\d_]-\s*$", texto):  # al final de la hoja, el guion llega como una letra más
                 texto, corte = texto.rstrip()[:-1], True
-            if texto.strip() and desde is not None:
+            if texto.strip() and desde is not None and any(map(self._se_ve, desde)):
                 pdf.FPDFText_GetCharOrigin(hoja, desde[0], x, y)
-                pdf.FPDFText_GetCharBox(hoja, desde[1], *caja)
-                x0, y0, x1 = x.value, y.value, caja[1].value
+                (x0, y0), x1 = self._derecho(x.value, y.value), self._caja(desde[1])[1]
                 limites = [(0, None, x0), *huecos, (len(letras), x1, None)]
                 trozos = tuple((a[2], b[1], " ".join(_letras_validas("".join(letras[a[0]:b[0]])).split()))
                                for a, b in zip(limites, limites[1:]))
@@ -231,17 +276,15 @@ class _Pagina:
                 letras.append(" ")
                 continue
             suyo = self._objeto(i)
-            if desde is not None and suyo[3:] != datos[3:]:
+            if desde is not None and (suyo[3:] != datos[3:] or letras[-1] == " " and self._otro_renglon(desde[1], i, datos[0])):
                 cerrar()
             if desde is None:
                 letras, desde, datos, pesos = [], [i, i], suyo, Counter()
             elif letras[-1] == " ":
-                pdf.FPDFText_GetCharBox(hoja, desde[1], *caja)
-                fin = caja[1].value
-                pdf.FPDFText_GetCharBox(hoja, i, *caja)
-                hueco = caja[0].value - fin
+                fin, comienzo = self._caja(desde[1])[1], self._caja(i)[0]
+                hueco = comienzo - fin
                 if hueco > 1.2 * max(datos[0], 4):
-                    huecos.append((len(letras), fin, caja[0].value))
+                    huecos.append((len(letras), fin, comienzo))
                     # Después de la primera palabra: lo que sigue a un número o a una viñeta siempre queda separado.
                     ancho = ancho or hueco > 2.5 * max(datos[0], 4) and " " in "".join(letras).strip()
             letras.append(letra)
@@ -259,22 +302,32 @@ class _Pagina:
 # ---------------------------------------------------------------------------
 # Lo que no es contenido: encabezados repetidos, números de página e índice
 # ---------------------------------------------------------------------------
-def _sin_adornos(paginas: list[list[Tramo]], altos: list[float]) -> list[list[Tramo]]:
+def _sin_adornos(paginas: list[list[Tramo]], visibles: list[tuple[float, float]]) -> list[list[Tramo]]:
     """Quita los números de página y deja solo la primera vez de cada encabezado o pie que se repite."""
     total = sum(len(t.texto) for p in paginas for t in p) or 1
     declarados = sum(len(t.texto) for p in paginas for t in p if t.adorno) < 0.4 * total
-    orillas = [[t for t in p if not _MARGEN * altos[n] < t.y < (1 - _MARGEN) * altos[n]] for n, p in enumerate(paginas)]
-    # Un número es de página si avanza con ellas: «Capítulo 1», «Capítulo 2» encabezan hojas, pero no las cuentan.
-    avances = defaultdict(set)
+    margenes = [(pie + _MARGEN * (cima - pie), cima - _MARGEN * (cima - pie)) for pie, cima in visibles]
+    orillas = [[t for t in p if not margenes[n][0] < t.y < margenes[n][1]] for n, p in enumerate(paginas)]
+    # Un número es de página si avanza con ellas: «Capítulo 1», «Capítulo 2» encabezan hojas, pero no las cuentan. En un informe
+    # largo, las cifras de sus tablas coinciden con unas cuantas por azar.
+    avances, en_su_sitio = defaultdict(set), defaultdict(set)  # lo segundo, cuando cada capítulo vuelve a contar
     for n, orilla in enumerate(orillas):
         for t in orilla:
             for x in _CIFRAS.findall(t.texto):
                 avances[int(x) - n].add(n)
+                for cerca in (-1, 0, 1):
+                    en_su_sitio[int(x) - n, round(t.y / 8) + cerca].add(n)
     bastan = max(2, min(_REPETIDA, len(paginas)))
-    avances = {a for a, hojas in avances.items() if len(hojas) >= bastan}
+    avances = {a for a, hojas in avances.items() if len(hojas) >= max(bastan, 0.1 * len(paginas))}
+    en_su_sitio = {a for a, hojas in en_su_sitio.items() if len(hojas) >= max(bastan, 0.04 * len(paginas))}
 
     def clave(t):
-        return _CIFRAS.sub(lambda m: "#" if int(m[0]) - t.pagina in avances else m[0], " ".join(t.texto.split()).casefold())
+        def es_pagina(numero):
+            avance = int(numero) - t.pagina
+            return avance in avances or (avance, round(t.y / 8)) in en_su_sitio
+
+        texto = _CIFRAS.sub(lambda m: "#" if es_pagina(m[0]) else m[0], " ".join(t.texto.split()).casefold())
+        return _DE_CUANTAS.sub(r"#\1#", texto)  # «página 4 de 4» es el mismo pie que «página 3 de 4»
 
     sitios, hojas = defaultdict(set), defaultdict(set)
     for n, orilla in enumerate(orillas):
@@ -282,18 +335,41 @@ def _sin_adornos(paginas: list[list[Tramo]], altos: list[float]) -> list[list[Tr
             hojas[clave(t)].add(n)
             for cerca in (-1, 0, 1):
                 sitios[clave(t), round(t.y / 8) + cerca].add(n)
+    muchas = max(_REPETIDA, 0.25 * len(paginas))
+
+    def renglon(t):
+        return [u for u in paginas[t.pagina] if abs(u.y - t.y) < 2]
+
+    def celdas(t):
+        return [x for u in renglon(t) for x in ([c for *_, c in u.trozos] or [u.texto])]
+
+    def cuenta_hojas(t):
+        texto = clave(t)
+        return ("#" in texto and _SOLO_NUMERO.fullmatch(texto) and len(hojas[texto]) >= bastan
+                or bool(re.fullmatch(r"[ivxl]{1,6}", t.texto)) and len(renglon(t)) < 4)  # no las letras sueltas de una palabra
+
     vistos, salida = set(), []
     for n, pagina in enumerate(paginas):
-        orilla, limpia = {id(t) for t in orillas[n]}, []
+        quita = {id(t) for t in orillas[n] if cuenta_hojas(t)}
+        repetidas = {id(t) for t in pagina if t.adorno and declarados}
+        # Lo que se repite solo es un encabezado o un pie si no queda contenido entre él y el borde: los nombres de las columnas
+        # («2023  2024», «en millones») también se repiten a la misma altura.
+        for arriba in (True, False):
+            fuera = sorted((t for t in orillas[n] if (t.y > sum(visibles[n]) / 2) == arriba), key=lambda t: -t.y if arriba else t.y)
+            for t in fuera:
+                if id(t) not in quita | repetidas:
+                    if sum(bool(tablas_pdf.PERIODO.fullmatch(x)) for x in celdas(t)) > 1:  # «31.3.2005  31.3.2006»
+                        break
+                    bastantes = muchas if t.dentro_de("TD", "TH") else _REPETIDA
+                    if len(sitios[clave(t), round(t.y / 8)]) < bastantes and len(hojas[clave(t)]) < muchas:
+                        break
+                    repetidas.add(id(t))
+        limpia = []
         for t in pagina:
-            texto = clave(t)
-            en_orilla = id(t) in orilla
-            if en_orilla and ("#" in texto and _SOLO_NUMERO.fullmatch(texto) and len(hojas[texto]) >= bastan
-                              or re.fullmatch(r"[ivxl]{1,6}", t.texto)):
+            if id(t) in quita:
                 continue
-            repetida = en_orilla and (len(sitios[texto, round(t.y / 8)]) >= _REPETIDA
-                                      or len(hojas[texto]) >= max(_REPETIDA, 0.25 * len(paginas)))
-            if repetida or (t.adorno and declarados):
+            if id(t) in repetidas:
+                texto = clave(t)
                 if texto in vistos or _SOLO_NUMERO.fullmatch(texto) and "#" in texto or not any(c.isalpha() for c in texto):
                     continue
                 vistos.add(texto)
@@ -369,6 +445,7 @@ def _celda(t: Tramo) -> tuple | None:
 def _parrafos(tramos: list[Tramo]) -> list[Parrafo]:
     """Junta los renglones de cada párrafo. Manda el elemento declarado; sin él, el espacio, la letra y la puntuación. Las
     tablas que se reconocen por su dibujo salen celda por celda, como las declaradas."""
+    tramos = tablas_pdf.por_filas(tramos)
     partes = tablas_pdf.separar(tramos)
     saltos = [a.y - b.y for a, b in zip(tramos, tramos[1:]) if a.pagina == b.pagina and 0.5 * a.tamano < a.y - b.y < 2.2 * a.tamano]
     interlinea = median(saltos) if saltos else 14.0
@@ -456,13 +533,19 @@ def _valor(numero: str) -> int:
     return sum(-a if a < b else a for a, b in zip(cifras, [*cifras[1:], 0]))
 
 
+def _numera_su_pagina(p: Parrafo) -> bool:
+    """«Página 4 de 4 · Informe anual»: un pie que no se repitió lo suficiente para reconocerlo por eso."""
+    m = re.match(r"[^\W\d_]{2,8}\.?\s(\d{1,4})\s(?:[^\W\d_]{1,3}|/)\s\d{1,4}\b", p.texto)
+    return bool(m) and int(m[1]) == p.tramos[0].pagina + 1
+
+
 def _series(parrafos: list[Parrafo], no_es_titulo) -> dict[int, tuple[str, int]]:
     """Los párrafos que empiezan con la misma palabra y un número que avanza de a uno: «Art. 1», «Art. 2», «Art. 3». Devuelve,
     por posición, la palabra y dónde termina el rótulo. Los pies («Figura 1», «Tabla 2») no son títulos."""
     casos = defaultdict(list)
     for i, p in enumerate(parrafos):
         m = _SERIE.match(p.texto)
-        if m and p.celda is None and not no_es_titulo(p.texto):
+        if m and p.celda is None and not no_es_titulo(p.texto) and not _numera_su_pagina(p):
             casos[plegar(m[1])].append((i, _valor(m[2]), m.end()))
     salida = {}
     for palabra, vistos in casos.items():
@@ -510,7 +593,8 @@ def _marcar_titulos(parrafos: list[Parrafo], marcadores: list[tuple[int, int, st
 
     def posible(p, largo=LARGO_TITULO):
         return (p.celda is None and p.ocr is None and len(p.texto) <= largo and len(p.texto.split()) <= 0.15 * largo
-                and _legible(p.texto) and not _PARA_LLENAR.search(p.texto) and not no_es_titulo(p.texto))
+                and _legible(p.texto) and not _PARA_LLENAR.search(p.texto) and not no_es_titulo(p.texto)
+                and not _numera_su_pagina(p))
 
     declarados = [(p, clase) for p in parrafos if posible(p, 2 * LARGO_TITULO) and (clase := _declarado(p))]
     un_solo_nivel = len({clase[1] for _, clase in declarados if clase[1]}) < 2
@@ -737,12 +821,12 @@ class LecturaPDF:
 
 
 def leer(pdf) -> LecturaPDF:
-    paginas, altos, letras = [], [], []
+    paginas, visibles, letras = [], [], []
     for n in range(len(pdf)):
         pagina = pdf[n]
         lectura = _Pagina(pagina, n)
         paginas.append(lectura.tramos())
-        altos.append(lectura.alto)
+        visibles.append((lectura.pie, lectura.cima))
         letras.append(sum(len(t.texto) for t in paginas[-1]))
         lectura.hoja.close()
         pagina.close()
@@ -753,7 +837,7 @@ def leer(pdf) -> LecturaPDF:
         pagina = destino.get_index() if destino else None
         if pagina is not None and m.level < 6 and (titulo := " ".join(_letras_validas(m.get_title() or "").split())):
             marcadores.append((pagina, m.level, titulo))
-    return LecturaPDF(_sin_adornos(paginas, altos), letras, marcadores)
+    return LecturaPDF(_sin_adornos(paginas, visibles), letras, marcadores)
 
 
 def _comparar_grosor(tramos: list[Tramo]):

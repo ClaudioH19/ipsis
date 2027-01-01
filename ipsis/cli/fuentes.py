@@ -249,9 +249,8 @@ def _lineas_tabla(filas: list[dict], ancho: int | None, pregunta: str = "", vaci
     return salida
 
 
-def _tabla_que_coincide(f: dict, desde: int, hasta: int) -> dict | None:
-    return next((b for b in f.get("bloques_fuente") or []
-                 if b.get("kind") == "table" and b["offset_start"] < hasta and desde < b["offset_end"]), None)
+def _tablas(f: dict) -> list[dict]:
+    return [b for b in f.get("bloques_fuente") or [] if b.get("kind") == "table"]
 
 
 def _coincidencia(f: dict) -> tuple[int, int]:
@@ -262,34 +261,69 @@ def _coincidencia(f: dict) -> tuple[int, int]:
     return (desde, hasta) if desde < hasta else (base, final)
 
 
+def _desde_donde_coincidio(f: dict) -> int:
+    """Dónde empieza lo que se ve: en el trozo que hizo coincidir la búsqueda o, si la coincidencia cabe entera, en su comienzo."""
+    desde, hasta = _coincidencia(f)
+    extracto = f.get("offset_extracto_inicio")
+    return extracto if hasta - desde > EXTRACTO and extracto is not None and desde < extracto < hasta else desde
+
+
 def tramo_mostrado(fuente: Fuente) -> tuple[int, int]:
-    """Qué parte del documento se ve en la fuente abierta: desde donde coincidió la búsqueda si no cabe entera, como en
-    el widget."""
-    desde, hasta = _coincidencia(fuente.datos)
-    extracto = fuente.datos.get("offset_extracto_inicio")
-    inicio = extracto if hasta - desde > EXTRACTO and extracto is not None and desde < extracto < hasta else desde
-    fin = min(hasta, inicio + EXTRACTO)
+    """Qué parte del documento se ve en la fuente abierta, como en el widget. Una tabla no se corta a lo ancho: si empieza
+    en ella, se ve con sus columnas; si la alcanza, se ve hasta su final."""
+    f = fuente.datos
+    hasta, trozo = _coincidencia(f)[1], _desde_donde_coincidio(f)
+    inicio, fin = trozo, min(hasta, trozo + EXTRACTO)
+    for tabla in _tablas(f):
+        if tabla["offset_start"] <= trozo < tabla["offset_end"]:
+            inicio = tabla["offset_start"]
+        if tabla["offset_start"] < fin < tabla["offset_end"]:
+            return inicio, tabla["offset_end"]
     if fin < hasta:  # no deja una palabra a medias
-        texto, base = fuente.datos["texto"], fuente.datos["offset_inicio"]
+        texto, base = f["texto"], f["offset_inicio"]
         fin = max(fin - 40, base + texto.rfind(" ", 0, fin - base + 1)) if texto[fin - base] != " " else fin
     return inicio, fin
 
 
+def _filas_mostradas(tabla: dict, trozo: int) -> list[dict]:
+    """De una tabla larga, los nombres de sus columnas y las filas desde la que coincidió; el resto está en el contexto."""
+    if len(tabla["text"]) <= TABLA_ENTERA:
+        return tabla["rows"]
+    filas, letras = [], 0
+    for fila in tabla["rows"]:
+        if fila.get("header"):
+            filas.append(fila)
+        elif fila["cells"] and fila["cells"][-1]["offset_end"] > trozo and letras <= EXTRACTO:
+            filas.append(fila)
+            letras += fila["cells"][-1]["offset_end"] - fila["cells"][0]["offset_start"] + 1
+    return filas
+
+
 def lineas_pasaje(fuente: Fuente, ancho: int | None, pregunta: str = "") -> list[list[Trozo]]:
-    """El extracto literal de la fuente."""
+    """El extracto literal de la fuente, con sus tablas en columnas."""
     f, texto, base = fuente.datos, fuente.datos["texto"], fuente.datos["offset_inicio"]
-    desde, hasta = _coincidencia(f)
-    inicio, fin = tramo_mostrado(fuente)
-    tabla = _tabla_que_coincide(f, desde, hasta)
-    if tabla is not None:
-        if len(tabla["text"]) <= TABLA_ENTERA:
-            return _lineas_tabla(tabla["rows"], ancho, pregunta, vacios=False)
-        filas = [r for r in tabla["rows"] if r.get("header") or
-                 any(c["offset_start"] < fin and inicio < c["offset_end"] for c in r["cells"])]
-        lineas = _lineas_tabla(filas, ancho, pregunta, vacios=False)
-        return lineas + [[("…", "tenue")]] if len(filas) < len(tabla["rows"]) else lineas
-    recorte = ("… " if inicio > desde else "") + texto[inicio - base:fin - base].strip() + ("…" if fin < hasta else "")
-    return _lineas_texto(recorte, ancho, pregunta)
+    (desde, hasta), trozo, (inicio, fin) = _coincidencia(f), _desde_donde_coincidio(f), tramo_mostrado(fuente)
+    tablas = [t for t in _tablas(f) if inicio <= t["offset_start"] and t["offset_end"] <= fin]
+    lineas: list[list[Trozo]] = []
+    posicion, recortada = inicio, False
+
+    def agregar(parte: list[list[Trozo]]) -> None:
+        if parte:
+            lineas.extend([[], *parte] if lineas else parte)
+
+    for tabla in tablas:
+        antes = texto[posicion - base:tabla["offset_start"] - base].strip()
+        agregar(_lineas_texto(("… " if antes and posicion == inicio > desde else "") + antes, ancho, pregunta))
+        filas = _filas_mostradas(tabla, trozo)
+        recortada = recortada or len(filas) < len(tabla["rows"])
+        agregar(_lineas_tabla(filas, ancho, pregunta, vacios=False))
+        posicion = tabla["offset_end"]
+    resto = texto[posicion - base:fin - base].strip()
+    if tablas and not resto:
+        return lineas + [[("…", "tenue")]] if recortada or fin < hasta else lineas
+    agregar(_lineas_texto(("… " if not tablas and inicio > desde else "") + resto + ("…" if recortada or fin < hasta else ""),
+                          ancho, pregunta))
+    return lineas
 
 
 # --- la respuesta ---------------------------------------------------------------------------

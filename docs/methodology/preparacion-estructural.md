@@ -196,8 +196,8 @@ costos de embeddings, búsqueda, cross-encoder y lector se miden por separado.
 | Texto plano (`.txt`) | Párrafos bajo los títulos que reconoce el parser de texto; parser `texto-estructura-1` |
 | PDF: títulos | De los marcadores, de las etiquetas del PDF, de su índice impreso o, si no los hay, de lo que se ve: letra, negrita, numeración y series («Art. 1», «Art. 2»…). Por deducción puede sobrar o faltar alguno ([ADR 0020](../decisions/0020-read-the-structure-of-a-pdf.md)) |
 | PDF: párrafos y listas | En el orden del archivo, también entre páginas. Las palabras cortadas al final del renglón se unen. El índice, los números de página y los encabezados repetidos (salvo el primero) quedan fuera del texto |
-| PDF: tablas | Las que el PDF declara y las que dibuja con columnas separadas, fila por fila; una tabla dudosa queda como texto. Los nombres de las columnas solo se usan si se reconocen |
-| PDF: páginas sin texto | Con OCR, como párrafos; sin OCR, con aviso, y un PDF escaneado entero se rechaza. Uno dañado o con contraseña, también. Parser `pdf-estructura-2` |
+| PDF: tablas | Las que el PDF declara y las que dibuja con columnas separadas, fila por fila, cada cifra en su celda y con su signo. Una tabla dudosa queda como texto. Los nombres de las columnas solo se usan si se reconocen. Una tabla que cabe entera va en la misma fuente que el texto de su sección, y cada fila se busca también con el texto que la presenta y con el título que esté debajo («Tabla 2: …») |
+| PDF: páginas sin texto | Con OCR, como párrafos; sin OCR, con aviso, y un PDF escaneado entero se rechaza. Uno dañado o con contraseña, también. Parser `pdf-estructura-3` |
 | XLSX, XLS, CSV, TSV, JSON y SQLite | Registros completos con etiquetas y coordenadas, con las relaciones entre tablas resueltas; parser `tabular-2`, sin recalcular fórmulas. Ver [datos](../guide/inventories.md) |
 
 La tabla expresa capacidades de estructura, no comprensión de manuales,

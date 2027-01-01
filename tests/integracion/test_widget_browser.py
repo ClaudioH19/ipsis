@@ -219,8 +219,7 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
     scroll.focus()
     expect(scroll).to_be_focused()
     assert scroll.evaluate("e => e.getBoundingClientRect().right") <= ancho
-    if ancho == 375:
-        assert scroll.evaluate("e => e.scrollWidth > e.clientWidth")
+    assert scroll.evaluate("e => e.scrollWidth <= e.clientWidth")          # «20%» no ocupa lo que un texto: cabe también en el móvil
     page.get_by_text("View original text", exact=True).click()
     expect(page.locator(".rw-fuente-literal pre")).to_have_text(fuente)
     assert page.locator(".rw-resultado img").count() == 0
@@ -1301,4 +1300,76 @@ def test_el_extracto_muestra_hasta_500_caracteres(navegador, servidor_widget, la
     # Con 500 cabe entero; con 501 empieza en el trozo y llega al final.
     esperado = fuente if largo == 500 else "… " + fuente[8:]
     expect(page.locator(".rw-resultado-vista").first).to_have_text(esperado)
+    page.close()
+
+
+def _tabla_en(partes, filas, base=0):
+    """Una fuente «antes + tabla + después» con su bloque de tabla, como la publica la API."""
+    antes, despues = partes
+    texto, celdas = antes, []
+    for i, fila in enumerate(filas):
+        suyas = []
+        for j, valor in enumerate(fila):
+            texto += " | " if j else "\n" if i else ""
+            suyas.append({"column": j, "column_span": 1, "row_span": 1, "text": valor, "offset_start": base + len(texto),
+                          "offset_end": base + len(texto) + len(valor)})
+            texto += valor
+        celdas.append({"header": i == 0, "cells": suyas})
+    fin = len(texto)
+    tabla = {"kind": "table", "offset_start": base + len(antes), "offset_end": base + fin, "text": texto[len(antes):],
+             "columns": len(filas[0]), "rows": celdas}
+    texto += despues
+    return {"text": texto, "offset_start": base, "offset_end": base + len(texto), "match_start": base,
+            "match_end": base + len(texto), "source_blocks": [tabla]}
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("donde, filas, antes", [
+    ("Plazo 3", ["Plazo 1", "Plazo 2", "Plazo 3", "Plazo 4"], False),      # empieza en la tabla: entera, con sus columnas
+    ("Los plazos", ["Plazo 1", "Plazo 2", "Plazo 3", "Plazo 4"], True)])   # empieza antes y la alcanza: hasta su final
+def test_la_tarjeta_no_corta_una_tabla_corta(navegador, servidor_widget, donde, filas, antes):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    datos = _tabla_en(("Relleno. " * 60 + "\n\nLos plazos son estos:\n\n", "\n\nDespués sigue otra cosa. " + "Más texto. " * 60),
+                      [("Trámite", "Días"), *((n, f"{i + 1}0 días") for i, n in enumerate(filas))], base=1000)
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"][0].update(datos, excerpt_start=1000 + datos["text"].index(donde))
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "plazos")
+    vista = page.locator(".rw-resultado-vista").first
+    expect(vista.locator("th")).to_have_text(["Trámite", "Días"])
+    expect(vista.locator("tbody tr")).to_have_count(5)
+    assert vista.inner_text().startswith("… Los plazos son estos:") is antes
+    page.close()
+
+
+@pytest.mark.browser
+def test_de_una_tabla_larga_se_ven_las_columnas_y_las_filas_que_coincidieron(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    datos = _tabla_en(("", ""), [("Cuenta", "2023", "2022"), *((f"Cuenta número {i:03}", f"{i}.100", f"{i}.200") for i in range(90))], base=40)
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"][0].update(datos, excerpt_start=40 + datos["text"].index("Cuenta número 050"))
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "cuenta 050")
+    vista = page.locator(".rw-resultado-vista").first
+    expect(vista.locator("th")).to_have_text(["Cuenta", "2023", "2022"])
+    expect(vista.locator("tbody tr").nth(1).locator("td").first).to_have_text("Cuenta número 050")
+    assert 10 <= vista.locator("tbody tr").count() <= 25
+    assert vista.locator(".rw-tabla-scroll").evaluate("e => e.scrollWidth <= e.clientWidth")     # las cifras caben en el móvil
+    assert vista.inner_text().rstrip().endswith("…")
+    page.locator(".rw-resultado summary").first.click()
+    expect(page.locator(".rw-resultado-contexto").first.locator("tbody tr")).to_have_count(91)   # el contexto sigue completo
+    page.close()
+
+
+@pytest.mark.browser
+def test_una_tabla_ancha_se_desplaza_dentro_de_su_marco(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    texto = "Un texto que no es una cifra"
+    publico = _pagina_fuentes(continuar=False)
+    publico["fragments"][0].update(_tabla_en(("", ""), [tuple(f"Columna {i}" for i in range(6)), (texto,) * 6, (texto,) * 6]))
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "texto")
+    marco = page.locator(".rw-resultado-vista .rw-tabla-scroll").first
+    assert marco.evaluate("e => e.scrollWidth > e.clientWidth && e.getBoundingClientRect().right <= innerWidth")
+    assert min(marco.locator("td").evaluate_all("c => c.map(e => e.offsetWidth)")) >= 120      # legible, no una letra por renglón
     page.close()

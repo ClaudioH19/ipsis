@@ -8,6 +8,9 @@ from ipsis.nucleo.esquemas import ChunkRecord
 
 CHUNKER_VERSION = "unidades-estructura-1.2"
 
+_TITULO_TABLA = re.compile(r"\s*(?:tabla|table|tabela|cuadro|quadro)\s+\S*\d", re.IGNORECASE)
+MAX_CONTEXTO_PDF = 300  # letras del texto vecino con que se busca cada fila: más largo, la fila no cabría en el modelo
+
 _MARCA_LISTA = re.compile(r"^\s*(?:[-•*·]\s|\(?[a-z]\)|\d+\))", re.IGNORECASE)
 
 
@@ -33,15 +36,28 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
 
     def cerrar():
         nonlocal actual
-        if actual:
+        if len(actual) == 1 and actual[0].element_id in tablas:
+            sola = tablas[actual[0].element_id]
+            grupos.append(([por_id[fid] for fid in sola.filas_ids], sola, etiqueta_grupo))
+        elif actual:
             grupos.append((actual, None, etiqueta_grupo))
         actual = []
+
+    es_pdf = documento.parser_version.startswith("pdf-")
+
+    def peso(*elementos):
+        """Palabras; en un PDF, también letras: hay escrituras que no separan las palabras."""
+        return sum(max(len(x.texto.split()), len(x.texto) // 8 if es_pdf else 0) for x in elementos)
 
     for e in documento.elementos:
         if e.metadata.get("tipo") == "fila":
             continue
         if e.tipo == "tabla":
-            cerrar()
+            # En un PDF, una tabla que cabe entera sigue junto al texto de su sección: lo que dice de qué trata suele estar
+            # ahí, y el PDF la trae a veces en trozos que solos no dicen nada.
+            junta = es_pdf and peso(e) <= max_palabras
+            if not junta or actual and (actual[-1].seccion_path != e.seccion_path or peso(*actual, e) > max_palabras):
+                cerrar()
             tabla = tablas[e.element_id]
             filas = [por_id[fid] for fid in tabla.filas_ids]
             if etiqueta and list(ruta_etiqueta or []) != list(e.seccion_path):
@@ -51,6 +67,11 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
             etiqueta_tabla = etiqueta_tabla or etiqueta
             if documento.parser_version.startswith("tabular-"):
                 grupos.append((filas, tabla, None))
+                continue
+            if junta:
+                if not actual:
+                    etiqueta_grupo = etiqueta_tabla
+                actual.append(e)
                 continue
             # Una tabla pequeña es una unidad completa; una grande conserva
             # filas enteras, y referencias separadas a sus encabezados.
@@ -69,38 +90,70 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
             etiqueta = None
         elif e.texto.strip():
             # Sin encabezados, una línea corta que parece título abre una unidad nueva (no cruza «secciones» visuales).
-            titulo_visual = not e.seccion_path and parece_titulo_corto(e.texto)
+            # En un PDF también son cortas las celdas sueltas y los restos de una figura: ahí solo corta si ya hay algo que cerrar.
+            titulo_visual = not e.seccion_path and parece_titulo_corto(e.texto) and (not es_pdf or peso(*actual) >= palabras_hijo)
             if actual and (e.metadata.get("enfasis_parrafo") or titulo_visual or actual[-1].seccion_path != e.seccion_path or
-                    sum(len(x.texto.split()) for x in actual) + len(e.texto.split()) > max_palabras):
+                           peso(*actual, e) > max_palabras):
                 cerrar()
             if list(ruta_etiqueta or []) != list(e.seccion_path):
                 etiqueta = None
             # Con encabezados, la etiqueta es una línea en énfasis; sin ellos (la sección está vacía) sirve cualquier
             # línea corta que parezca un título: así el alcance también existe en documentos poco estructurados.
-            if etiqueta_corta(e.texto) and (e.metadata.get("enfasis_parrafo") or
-                    (not e.seccion_path and parece_titulo_corto(e.texto))):
-                etiqueta, ruta_etiqueta = etiqueta_corta(e.texto), list(e.seccion_path)
+            enfasis = bool(e.metadata.get("enfasis_parrafo"))
+            if etiqueta_corta(e.texto) and (enfasis or (not e.seccion_path and parece_titulo_corto(e.texto))):
+                # En un PDF, una línea corta en medio de la unidad puede ser una celda: no nombra lo que sigue.
+                etiqueta = etiqueta_corta(e.texto) if enfasis or not (es_pdf and actual) else None
+                ruta_etiqueta = list(e.seccion_path)
             if not actual:
                 etiqueta_grupo = etiqueta
             actual.append(e)
     cerrar()
 
+    enteros = [e for e in documento.elementos if e.metadata.get("tipo") != "fila"] if es_pdf else []
+    siguientes = {e.element_id: enteros[i + 1:i + 3] for i, e in enumerate(enteros) if e.tipo == "tabla"}
+
+    def sin_nombres(tabla):
+        """Una tabla de PDF ya dice si sus columnas tienen nombre; en las demás, la primera fila se conserva como contexto."""
+        return es_pdf and not tabla.filas_encabezado
+
+    def referencias(tabla):
+        refs, anterior = [], por_id.get(tabla.contexto_previo_id)
+        if anterior is not None:
+            refs.append({"element_id": anterior.element_id, "offset_inicio": anterior.offset_inicio,
+                "offset_fin": anterior.offset_fin, "rol": "contexto_previo"})
+        for fid in [tabla.filas_ids[i] for i in tabla.filas_encabezado] or tabla.filas_ids[:0 if sin_nombres(tabla) else 1]:
+            header = por_id[fid]
+            refs.append({"element_id": fid, "offset_inicio": header.offset_inicio,
+                "offset_fin": header.offset_fin, "rol": "encabezado" if tabla.encabezado_explicito else "primera_fila"})
+        if es_pdf and (pie := titulo_debajo(tabla, anterior)) is not None:
+            refs.append({"element_id": pie.element_id, "offset_inicio": pie.offset_inicio,
+                "offset_fin": pie.offset_fin, "rol": "titulo_debajo"})
+        return refs
+
+    def titulo_debajo(tabla, anterior):
+        """«Tabla 2: …» escrito bajo la tabla, como en los artículos; si arriba ya hay uno, el de abajo es de la siguiente."""
+        if anterior is not None and _TITULO_TABLA.match(anterior.texto):
+            return None
+        sigue = [e for e in siguientes.get(tabla.table_id, ()) if e.seccion_path == por_id[tabla.table_id].seccion_path]
+        es_suyo = sigue and sigue[0].tipo == "parrafo" and _TITULO_TABLA.match(sigue[0].texto)
+        return sigue[0] if es_suyo and not (len(sigue) > 1 and sigue[1].tipo == "tabla") else None
+
+    def texto_contexto(ref):
+        texto = documento.texto_completo[ref["offset_inicio"]:ref["offset_fin"]]
+        if not es_pdf or len(texto) <= MAX_CONTEXTO_PDF:
+            return texto
+        if ref["rol"] == "contexto_previo" and not _TITULO_TABLA.match(texto):  # de un párrafo, lo que presenta la tabla es lo último
+            return texto[-MAX_CONTEXTO_PDF:].split(None, 1)[-1]
+        return texto[:MAX_CONTEXTO_PDF] if ref["rol"] in ("contexto_previo", "titulo_debajo") else texto
+
     for numero, (grupo, tabla, alcance) in enumerate(grupos):
         inicio, fin = grupo[0].offset_inicio, grupo[-1].offset_fin
-        contexto_refs = []
-        sin_nombres = tabla is not None and not tabla.filas_encabezado and documento.parser_version.startswith("pdf-")
-        if tabla is not None:
-            anterior = por_id.get(tabla.contexto_previo_id)
-            if anterior is not None:
-                contexto_refs.append({"element_id": anterior.element_id, "offset_inicio": anterior.offset_inicio,
-                    "offset_fin": anterior.offset_fin, "rol": "contexto_previo"})
-                if grupo[0].element_id == tabla.filas_ids[0] and len(anterior.texto.split()) + sum(len(e.texto.split()) for e in grupo) <= max_palabras:
-                    inicio = anterior.offset_inicio
-            # La primera fila se conserva como contexto, sin inferir que sea header. Una tabla de PDF ya dice si lo tiene.
-            for fid in [tabla.filas_ids[i] for i in tabla.filas_encabezado] or tabla.filas_ids[:0 if sin_nombres else 1]:
-                header = por_id[fid]
-                contexto_refs.append({"element_id": fid, "offset_inicio": header.offset_inicio,
-                    "offset_fin": header.offset_fin, "rol": "encabezado" if tabla.encabezado_explicito else "primera_fila"})
+        contexto_refs = referencias(tabla) if tabla is not None else []
+        primera = tabla or tablas.get(grupo[0].element_id)
+        anterior = por_id.get(primera.contexto_previo_id) if primera is not None else None
+        if anterior is not None and grupo[0].element_id in (primera.table_id, primera.filas_ids[0]) and (
+                len(anterior.texto.split()) + sum(len(e.texto.split()) for e in grupo) <= max_palabras):
+            inicio = anterior.offset_inicio
         pid = f"{documento.doc_id}__u{numero:04d}"
         fuente = documento.texto_completo[inicio:fin]
         padre = ChunkRecord(chunk_id=pid, doc_id=documento.doc_id, doc_titulo=documento.titulo,
@@ -111,22 +164,26 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
             metadata={"elementos": [e.element_id for e in grupo], "table_id": tabla.table_id if tabla else None,
                       "referencias_contexto": contexto_refs, "structure_hash": documento.structure_hash,
                       **({"alcance": alcance} if alcance else {})})
-        if tabla is not None and not sin_nombres:
+        if tabla is not None and not sin_nombres(tabla):
             from ipsis.ingesta.lectura import contexto_tabla
 
             lectura = contexto_tabla(documento, tabla, [e.element_id for e in grupo], por_id)
             padre.metadata["contexto_lectura"] = lectura.model_dump(mode="json")
         padres[pid] = padre
-        prefijo = "\n".join([documento.titulo, *padre.seccion_path,
-            *[documento.texto_completo[r["offset_inicio"]:r["offset_fin"]] for r in contexto_refs]])
-        # «ArtistId» también se busca como «Artist Id»: solo en el texto que se indexa, no en el que se muestra.
-        if nombres := grupo[0].metadata.get("search_names"):
-            prefijo += "\n" + nombres
-        buscables = grupo[1:] if documento.parser_version.startswith("tabular-") and tabla else grupo
-        for e in buscables:
+        buscables = [(e, tabla, contexto_refs) for e in
+                     (grupo[1:] if documento.parser_version.startswith("tabular-") and tabla else grupo)]
+        if tabla is None:  # una fuente con texto y tablas: cada fila se busca con los nombres de sus columnas
+            buscables = [(por_id[fid], t, refs) for e in grupo for t in [tablas.get(e.element_id)]
+                         for refs in [referencias(t) if t else []] for fid in (t.filas_ids if t else [e.element_id])]
+        for e, suya, refs in buscables:
+            prefijo = "\n".join([documento.titulo, *padre.seccion_path,
+                *map(texto_contexto, refs)])
+            # «ArtistId» también se busca como «Artist Id»: solo en el texto que se indexa, no en el que se muestra.
+            if nombres := grupo[0].metadata.get("search_names"):
+                prefijo += "\n" + nombres
             # Filas completas siempre; párrafos largos se dividen sin perder texto.
             limites = [(0, len(e.texto))]
-            if not tabla:
+            if not suya:
                 palabras = list(re.finditer(r"\S+", e.texto))
                 puntos = [0, *[palabras[i].start() for i in range(palabras_hijo, len(palabras), palabras_hijo)], len(e.texto)]
                 limites = list(zip(puntos, puntos[1:]))
@@ -138,9 +195,9 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
                 hijos.append(ChunkRecord(chunk_id=cid, doc_id=documento.doc_id, doc_titulo=documento.titulo,
                     version=documento.version, texto_fuente=texto, texto_embedding=f"{prefijo}\n{texto}",
                     offset_inicio=e.offset_inicio + desde, offset_fin=e.offset_inicio + hasta,
-                    seccion_path=padre.seccion_path, tipo_contenido=padre.tipo_contenido, parent_id=pid,
-                    metadata={"element_id": e.element_id, "table_id": tabla.table_id if tabla else None,
-                              "referencias_contexto": contexto_refs, "structure_hash": documento.structure_hash,
+                    seccion_path=padre.seccion_path, tipo_contenido="tabla" if suya else "narrativo", parent_id=pid,
+                    metadata={"element_id": e.element_id, "table_id": suya.table_id if suya else None,
+                              "referencias_contexto": refs, "structure_hash": documento.structure_hash,
                               **({"alcance": alcance} if alcance else {})}))
     for chunks in (list(padres.values()), hijos):
         for i, ch in enumerate(chunks):

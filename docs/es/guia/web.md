@@ -223,7 +223,8 @@ Con el motor v2 (`response_mode: ranked_sources` en `GET /config`) el widget usa
 - **Una hoja abierta y las demás detrás:** la primera llega abierta y marcada «La más cercana» (nunca como la respuesta); las
   otras asoman detrás con su nombre completo. Tocar una la trae al frente. La hoja abierta muestra el pasaje literal y
   debajo su procedencia. Si el pasaje no cabe, el extracto empieza en el trozo que hizo coincidir la búsqueda
-  (`excerpt_start` en la API), con «…» delante. Con `presentation.expand_context: true` todas llegan abiertas.
+  (`excerpt_start` en la API), con «…» delante. Una tabla no se corta a lo ancho: se ve con sus columnas y, si es larga, con las filas desde la que
+  coincidió; el resto está en el contexto. Con `presentation.expand_context: true` todas llegan abiertas.
 - **En escritorio, las otras hojas van al costado:** con fuentes a la vista, el panel flotante se ensancha a 720 px (en ventanas
   de 900 px o más) y todas quedan visibles junto a la abierta. Con `size: compact` conserva su ancho. Incrustado, se ordena
   igual si su contenedor deja al menos unos 610 px.

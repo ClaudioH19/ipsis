@@ -1,6 +1,6 @@
 # ADR 0020: read the structure of a PDF, declared or visible
 
-Status: implemented (2027-01-01).
+Status: implemented (2027-01-01). Tables were revised the same day, see [Tables, second version](#tables-second-version).
 
 ## Context
 
@@ -17,12 +17,14 @@ clearly larger font. Two real regulations of internships showed what that misses
 
 - **First what the PDF declares; the rest is deduced from how it looks** (`ipsis/ingesta/texto_pdf.py`). Many PDF exported from
   Word or LibreOffice say inside what each piece is. In order: bookmarks, tags, printed index. Without them: font, bold, numbering
-  ("II.4.1.") and series ("Art. 1", "Art. 2", "Art. 3"…). No word of any subject or language, and no model.
+  ("II.4.1.") and series ("Art. 1", "Art. 2", "Art. 3"…). No word of any subject and no model; the only words of a
+  language are those that start the title of a table ("Table 2", "Cuadro 3").
 - **A style of letter is a heading only if it behaves like one in that document:** what follows it is usually text, and more than
   a few words. The labels of a drawing, the buttons of a device and the totals in bold of a balance sheet look like headings.
 - **Tables** (`tablas_pdf.py`), declared or drawn: several lines in a row that leave the same vertical strips free, with
   short data between them. Each row is kept whole, with its cells. The names of the columns are only used if they are recognized, never
-  guessed from the first row. When in doubt it is not a table, and the lines stay as text.
+  guessed from the first row. When in doubt it is not a table, and the lines stay as text. How a row is read, grouped and shown is in
+  [Tables, second version](#tables-second-version).
 - **The text is still that of the document.** Only page numbers, repeated headers (the first one stays) and the lines of the printed index
   are left out. Words cut at the end of a line are joined.
 - **Each paragraph knows its page**, so an image goes next to the text of its page without searching for it.
@@ -77,12 +79,53 @@ These two were looked at while writing the rules, so their figures are optimisti
 674 images of 75 PDF are all next to text of their page. 653 files of other formats (Word, Markdown, text, CSV and Excel)
 give exactly the same fragments.
 
+## Tables, second version
+
+The first version lost sources in reports full of tables. Looking for the reason showed a mistake in it: figures, column names and whole rows
+close to the edge of the page were taken for page numbers or running headers and **left out of the text**. In a report with a table on every
+page, the numbers of some of them match the page count by chance, and "2023 | 2022" repeats at the same height.
+
+- **A page number has to advance with the pages in at least a tenth of them** (or a twenty-fifth, always in the same place), and what
+  repeats is only a header or a footer if there is no content between it and the edge of the page. Dates that name columns are neither.
+- **What counts is the page as it is seen.** One PDF in ten is cropped and keeps the positions of the whole sheet, so the edge was measured in
+  the wrong place. Text outside the visible part (marks of the printer) is left out. A table printed sideways is read as if it were upright;
+  before, each row was a run of figures without columns.
+- **Each figure in its cell, with its sign.** A financial report writes "$" at the start of the column and the figure at the end, and some PDF
+  join several figures in one stretch or draw the table column by column.
+- **The names of the columns**, also when they take several lines of different height above the table ("Prior to / 2016"), and when they are
+  years ("2022 | 2021"), unless the rows below bring years too.
+- **A table that fits goes in the same source as the text of its section**, without crossing a heading. Alone, it does not say what it is about.
+  Loose short lines (cells, labels of a drawing) no longer become sources of their own.
+- **Each row is searched with what introduces the table,** above it or below it ("Table 2: …"), and with the names of its columns. Only the
+  search uses it: the published text does not change.
+- **The open source shows the row that matched.** A short table is shown whole. Of a long one, the names of its columns and the rows from the
+  one that matched; before there was only a notice to open the context. A table split between two sources is still a table in both, though
+  the second part does not repeat the names. This applies to the tables of any format, in the widget and in the terminal.
+
+Measured once, with 524 questions over 60 public PDF (1,115 pages, almost all in English) that were not used to adjust the rules, `light`
+profile. "Before" is the reading with `pypdf`:
+
+| | Before | First version | Second version |
+|---|---|---|---|
+| The answer is seen in the first card | 254 | 264 | **296** |
+| It is seen in one of the three | 288 | 301 | **333** |
+| The first source contains it | **371** | 329 | 363 |
+| One of the three contains it | **425** | 388 | 414 |
+
+Of the 275 questions whose answer is in a table, it is seen in one of the three cards in 163 (133 with the first version, 128 before). In annual
+and quarterly reports, in 57 of 99 (50 and 50). Against the first version, 43 questions win and 11 lose.
+
+The cropped and sideways pages, and the dates that name columns, were fixed after that measurement, when reviewing the same documents, so
+these figures do not include them. Asked again only to check that nothing got worse, the 425 questions that are not over financial
+reports gave the same (277 seen in one of the three cards, before 276): pages like those are few.
+
 ## Limits
 
 - **The first source has the answer less often** and is half as long. Who reads only the first one, whole, loses; who reads the
   passage of the three cards, or the same amount of text, wins.
 - Deduced headings can be missing or left over, above all in slides, brochures and forms. Exporting with heading styles avoids it.
-- Tables without regular columns, or with cells of several lines, can be read with rows joined or cut. Merged cells are not always recognized.
+- Tables without regular columns, or with cells of several lines, can be read with rows joined or cut: of 205 rows checked in those
+  documents, four in ten did not come out whole. Merged cells are not always recognized.
 - A scan whose text was put by another program is read with the mistakes of that program.
 - Questions over tables that compare or calculate are still not answered.
 

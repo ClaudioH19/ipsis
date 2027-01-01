@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 from apoyo import pdf_con_letras
 
+from ipsis.indice.presentacion import bloques_fuente
 from ipsis.ingesta.parsear import parsear_pdf
 from ipsis.ingesta.texto_pdf import _letras_validas
 from ipsis.ingesta.unidades import unidades_documento
@@ -11,9 +12,9 @@ from ipsis.ingesta.unidades import unidades_documento
 LARGO = "El estudiante entrega el plan de trabajo a la coordinación antes de comenzar su práctica,"
 
 
-def _leer(tmp_path, paginas, arbol=None):
+def _leer(tmp_path, paginas, arbol=None, **hoja):
     ruta = tmp_path / "d.pdf"
-    ruta.write_bytes(pdf_con_letras(paginas, arbol))
+    ruta.write_bytes(pdf_con_letras(paginas, arbol, **hoja))
     doc = parsear_pdf(str(ruta), doc_id="d", doc_titulo="D", version="1")
     for b in doc.bloques:
         assert doc.texto_completo[b.offset_inicio:b.offset_fin] == b.texto
@@ -108,6 +109,15 @@ def test_el_indice_los_numeros_de_pagina_y_el_encabezado_repetido_quedan_fuera(t
     assert doc.texto_completo.count("Universidad de Prueba") == 1
     assert doc.texto_completo.count("Requisitos de inscripción") == 1
     assert not any(b.texto.isdigit() for b in doc.bloques)
+
+
+def test_el_pie_de_la_ultima_hoja_no_es_un_titulo(tmp_path):
+    # En la última, los dos números coinciden; y el de una sola hoja, distinto de los demás, no se repite.
+    paginas = [[*_hoja(_n(f"Sede {chr(65 + n)}"), None, LARGO, f"en la sede {chr(65 + n)}."),
+                (f"Página {n + 1} de 4", 72, 40, 11, True)] for n in range(4)]
+    assert "Página" not in _leer(tmp_path, paginas).texto_completo
+    paginas[3][-1] = ("Página 4 de 4 Oficina de sedes", 72, 40, 11, True)
+    assert [t for _, t in _titulos(_leer(tmp_path, paginas))] == ["Sede A", "Sede B", "Sede C", "Sede D"]
 
 
 def test_una_lista_de_precios_no_es_un_indice(tmp_path):
@@ -210,6 +220,120 @@ def test_los_puntos_de_relleno_separan_las_celdas(tmp_path):
     assert "Correa | 24 meses" in d.texto_completo
 
 
+def test_una_tabla_dibujada_columna_por_columna_se_lee_por_filas(tmp_path):
+    """Hay programas que escriben todos los nombres, después todas las cifras de 2023 y después las de 2024."""
+    filas = [("Ingresos", "1.204", "1.310"), ("Gastos", "890", "915"), ("Impuestos", "62", "70"), ("Resultado", "252", "325")]
+    letras = _columnas(filas)
+    por_columnas = [t for x in (72, 260, 400) for t in letras if t[1] == x]
+    d = _preparar(tmp_path, [por_columnas])
+    assert d.texto_completo.splitlines() == [" | ".join(f) for f in filas]
+    assert [t.filas for t in d.tablas] == [4]
+
+
+def test_el_signo_de_la_moneda_va_con_su_cifra(tmp_path):
+    """En un balance, «$» se dibuja al comienzo de la columna y la cifra al final."""
+    filas = [("Ingresos", "$", "1,204", "$", "1,310"), ("Gastos", "", "890", "", "(915)"), ("Total", "$", "314", "$", "395")]
+    d = _preparar(tmp_path, [_columnas(filas, xs=(72, 230, 290, 380, 440))])
+    assert d.texto_completo.splitlines() == ["Ingresos | $ 1,204 | $ 1,310", "Gastos | 890 | (915)", "Total | $ 314 | $ 395"]
+    assert d.tablas[0].columnas == 3
+
+
+def test_cada_cifra_en_su_celda():
+    from ipsis.ingesta.tablas_pdf import Celda, _cifras_enteras
+
+    def separa(*textos):
+        return [c.texto for c in _cifras_enteras([Celda(t, 60 * i, 60 * i + 50) for i, t in enumerate(textos)])]
+
+    assert separa("Papeles", "$", "21,670 $", "15,108 $ 19,589 $", "13,696") == ["Papeles", "$ 21,670", "$ 15,108", "$ 19,589", "$ 13,696"]
+    assert separa("Año", "2022 2023 2024") == ["Año", "2022", "2023", "2024"]
+    assert separa("Variación", "(371", ")", "7.6", "%") == ["Variación", "(371)", "7.6 %"]
+    assert separa("Con espacio de miles", "12 345,67") == ["Con espacio de miles", "12 345,67"]
+    assert separa("Teléfono", "2 123 45 67") == ["Teléfono", "2 123 45 67"]
+    assert separa("Total", "$") == ["Total", "$"]
+
+
+def test_los_nombres_de_columna_en_varios_renglones_entran_en_la_tabla(tmp_path):
+    datos = [("Préstamos", "21.211", "7.304", "36.424"), ("Líneas de crédito", "15.060", "8.636", "36.852"), ("Total", "36.271", "15.940", "73.276")]
+    xs = (72, 260, 340, 430)
+    nombres = [("Año terminado el 31 de diciembre", 290, 734, 11, False), ("Dentro del", 430, 720, 11, False),
+               ("Antes de", 340, 713, 11, False), ("período de", 430, 707, 11, False),
+               ("2020", 260, 694, 11, False), ("2016", 340, 694, 11, False), ("pago", 430, 694, 11, False)]
+    d = _preparar(tmp_path, [_hoja(LARGO, desde=770) + nombres + _columnas(datos, desde=678, xs=xs)])
+    tabla, = d.tablas
+    assert d.texto_completo.splitlines()[-5:-3] == ["Año terminado el 31 de diciembre", "2020 | Antes de 2016 | Dentro del período de pago"]
+    assert tabla.filas_encabezado == [0, 1]
+    hijos, _ = unidades_documento(d)
+    fila = next(h for h in hijos if h.texto_fuente.startswith("Préstamos"))
+    assert "Dentro del período de pago" in fila.texto_embedding
+
+
+def test_el_parrafo_de_arriba_no_pasa_a_ser_encabezado(tmp_path):
+    datos = [("Ingresos", "120", "130"), ("Gastos", "80", "95"), ("Total", "40", "35")]
+    d = _preparar(tmp_path, [_hoja("La escuela revisa estas cifras cada año.", desde=716) + _columnas(datos)])
+    assert d.tablas[0].filas == 3 and d.tablas[0].filas_encabezado == []
+    assert [e.texto for e in d.elementos if e.tipo == "parrafo"] == ["La escuela revisa estas cifras cada año."]
+
+
+def test_las_cifras_cerca_del_borde_no_son_numeros_de_pagina(tmp_path):
+    """En un informe largo, alguna cifra de arriba coincide con la página y los nombres de las columnas se repiten."""
+    def cifras(n):
+        return str(n * 37 % 41), str(n * 17 % 23)
+
+    def hoja(n):
+        filas = [("Concepto", "2023", "2024"), (f"Ingresos de la sede {chr(65 + n)}", *cifras(n)), ("Gastos", "12", str(n * n)), ("Otros", "3", "4")]
+        return [("Informe anual", 72, 775, 9, False), (f"La sede {chr(65 + n)} presenta sus resultados del trimestre.", 72, 755, 11, False),
+                *_columnas(filas, desde=735), *_hoja(LARGO, desde=600), (str(n + 1), 300, 30, 9, False)]
+
+    d = _preparar(tmp_path, [hoja(n) for n in range(20)])
+    for n in range(20):
+        assert f"Ingresos de la sede {chr(65 + n)} | {' | '.join(cifras(n))}" in d.texto_completo
+    assert d.texto_completo.count("Concepto | 2023 | 2024") == 20 and d.texto_completo.count("Informe anual") == 1
+    assert not any(e.texto.isdigit() for e in d.elementos)
+
+
+def test_las_fechas_que_nombran_columnas_no_son_un_encabezado_repetido(tmp_path):
+    fechas = [("31.3.2005", 260, 745, 11, False), ("31.3.2006", 400, 745, 11, False)]
+    doc = _leer(tmp_path, [[*fechas, *_columnas([(f"Sede {chr(65 + n)}{i}", f"{n}.{i}00", f"{i}.{n}00") for i in range(4)], desde=725),
+                            *_hoja(LARGO, f"según lo que informa la sede {chr(65 + n)} al cierre del año.", desde=600)] for n in range(5)])
+    assert doc.texto_completo.count("31.3.2005 | 31.3.2006") == 5
+
+
+@pytest.mark.parametrize("giro", [90, 180, 270])
+def test_una_tabla_de_lado_se_lee_como_si_estuviera_derecha(tmp_path, giro):
+    filas = [("Sede", "2023", "2024"), ("Norte", "1.200", "1.350"), ("Sur", "980", "1.010"), ("Centro", "2.400", "2.150")]
+    hoja = [("Matrícula por sede", 72, 580, 16, True), *_columnas(filas, desde=540)]
+    derecha, girada = _leer(tmp_path, [hoja]), _leer(tmp_path, [hoja], giro=giro)
+    assert "Norte | 1.200 | 1.350" in derecha.texto_completo
+    assert girada.texto_completo == derecha.texto_completo
+
+
+def test_de_una_hoja_recortada_cuenta_lo_que_se_ve(tmp_path):
+    # Se ve de 150 a 700: el total está lejos de los bordes de la hoja entera y el número de página, cerca del pie visible.
+    paginas = [[("plano.indd 9:49:15", 72, 60, 8, False), *_hoja(f"La sede {chr(65 + n)} recibe a sus visitas.", LARGO, desde=600),
+                ("Página " + str(n + 1), 72, 165, 9, False)] for n in range(5)]
+    texto = _leer(tmp_path, paginas, visible=(50, 150, 560, 700)).texto_completo
+    assert "indd" not in texto and "Página" not in texto and texto.count("recibe a sus visitas") == 5
+
+
+def test_una_tabla_corta_queda_con_el_texto_de_su_seccion(tmp_path):
+    filas = [("Práctica", "Horas"), ("Inicial", "80"), ("Profesional", "160")]
+    d = _preparar(tmp_path, [_hoja(_n("1. Duración"), None, LARGO, "según esta tabla.") + _columnas(filas, desde=650)
+                             + _hoja(LARGO + " al terminar.", None, _n("2. Notas"), None, LARGO + " siempre.", desde=590)])
+    hijos, padres = unidades_documento(d)
+    con_tabla = next(p for p in padres.values() if "Profesional | 160" in p.texto_fuente)
+    assert "según esta tabla." in con_tabla.texto_fuente and "al terminar." in con_tabla.texto_fuente
+    assert "siempre" not in con_tabla.texto_fuente  # nunca cruza un título
+    fila = next(h for h in hijos if h.texto_fuente == "Profesional | 160")
+    assert "Práctica | Horas" in fila.texto_embedding and fila.metadata["table_id"] == d.tablas[0].table_id
+    assert fila.parent_id == con_tabla.chunk_id
+
+
+def test_las_lineas_cortas_de_un_pdf_sin_titulos_no_se_vuelven_fuentes_sueltas(tmp_path):
+    d = _preparar(tmp_path, [_hoja(*(x for n in range(12) for x in (f"Dato suelto {n}", None, None)), x=72 )])
+    hijos, padres = unidades_documento(d)
+    assert len(padres) == 1 and len(hijos) == 12
+
+
 def test_dos_columnas_de_texto_no_son_una_tabla(tmp_path):
     izquierda = ["El estudiante entrega el plan de trabajo a la", "coordinación antes de comenzar su práctica, y", "conserva una copia firmada por la empresa que lo", "recibe durante las ocho semanas que dura."]
     derecha = ["La empresa designa a una persona que acompaña al", "estudiante, revisa su avance cada semana y firma", "el informe final antes de que llegue a la escuela,", "que lo evalúa en un plazo de quince días."]
@@ -284,6 +408,49 @@ def test_la_fila_de_totales_de_un_balance_no_es_un_titulo(tmp_path):
     doc = _leer(tmp_path, [_hoja(("Informe anual", 16, True), None, LARGO, LARGO, None, _n("Resultado neto 19.232,79 2.774,59"), None,
                                  LARGO, LARGO)])
     assert [x for _, x in _titulos(doc)] == ["Informe anual"]
+
+
+@pytest.mark.parametrize("comienzo, queda", [("Tabla 2: Resultados de la prueba final.", True), ("La prueba se hizo en dos etapas.", False)])
+def test_de_un_texto_largo_la_fila_lleva_el_titulo_o_lo_mas_cercano(tmp_path, comienzo, queda):
+    from ipsis.ingesta.unidades import unidades_documento
+    parrafo = [(x, 72, 740 - 13 * n, 11, False) for n, x in enumerate([f"{comienzo} {LARGO}"[:88], *[LARGO[:88]] * 5, "Estos son los valores medidos."])]
+    d = _preparar(tmp_path, [[*parrafo, *_columnas([("Método", "Acierto"), ("Simple", "71 %"), ("Doble", "84 %")], desde=640)]])
+    fila = next(h for h in unidades_documento(d)[0] if "Doble" in h.texto_fuente)
+    assert (comienzo in fila.texto_embedding, "valores medidos" in fila.texto_embedding) == (queda, not queda)
+
+
+@pytest.mark.parametrize("primera, son_nombres", [
+    (("(en millones)", "2022", "2021"), True), (("Al cierre de", "Jun 30, 2022", "Jun 30, 2021 (a)"), True),
+    (("Ingresos", "2022", "1.450"), False)])
+def test_una_fila_de_anos_nombra_las_columnas(tmp_path, primera, son_nombres):
+    filas = [primera, ("Ventas", "$ 1.200", "$ 1.100"), ("Costos", "(800)", "(750)"), ("Resultado neto", "400", "350")]
+    d = _preparar(tmp_path, [_hoja(("Estado de resultados", 16, True), None, LARGO, LARGO) + _columnas(filas, desde=560)])
+    assert [t.filas_encabezado for t in d.tablas] == [[0] if son_nombres else []]
+
+
+def test_los_nombres_de_columna_de_un_pdf_se_muestran_como_encabezado(tmp_path):
+    doc = _preparar(tmp_path, [_columnas([("Sede", "Cupos"), ("Norte", "120"), ("Sur", "98"), ("Centro", "240")])])
+    tabla = next(b for b in bloques_fuente(doc, 0, len(doc.texto_completo)) if b["kind"] == "table")
+    assert [f["header"] for f in tabla["rows"]] == [True, False, False, False]
+
+
+def test_los_anos_de_cada_fila_son_datos(tmp_path):
+    filas = [("Línea 1", "1990", "2004"), ("Línea 2", "1995", "2011"), ("Línea 3", "2001", "2019")]
+    d = _preparar(tmp_path, [_hoja(("Historia de la red", 16, True), None, LARGO, LARGO) + _columnas(filas, desde=560)])
+    assert [t.filas_encabezado for t in d.tablas] == [[]]
+
+
+@pytest.mark.parametrize("arriba, esperados", [("Los resultados fueron los siguientes:", 3), ("Tabla 1. Resultados de otro año.", 0)])
+def test_el_titulo_escrito_bajo_la_tabla_acompana_a_sus_filas(tmp_path, arriba, esperados):
+    from ipsis.ingesta.unidades import unidades_documento
+    hoja = [(arriba, 72, 720, 11, False), *_columnas([("Método", "Acierto"), ("Simple", "71 %"), ("Doble", "84 %"), ("Triple", "90 %")], desde=690),
+            ("Tabla 2. Resultados por método en la prueba final.", 72, 590, 11, False), (LARGO[:80], 72, 540, 11, False)]
+    d = _preparar(tmp_path, [hoja])
+    hijos, _ = unidades_documento(d)
+    con_titulo = [h for h in hijos if any(r["rol"] == "titulo_debajo" for r in h.metadata["referencias_contexto"])]
+    assert len([h for h in con_titulo if "%" in h.texto_fuente]) == esperados
+    assert all("Tabla 2. Resultados por método" in h.texto_embedding for h in con_titulo)
+    assert all("Tabla 2" not in h.texto_fuente for h in con_titulo)        # lo publicado no cambia: solo ayuda a buscar
 
 
 def test_cada_parrafo_y_cada_fila_dicen_su_pagina(tmp_path):

@@ -2,11 +2,34 @@
 from __future__ import annotations
 
 
+def _filas_enteras(documento, tabla, renglones: dict, inicio: int, fin: int) -> tuple[int, int, list[dict]] | None:
+    """Las filas de ``tabla`` que caben enteras entre ``inicio`` y ``fin``, con el tramo que ocupan: una tabla larga puede
+    quedar repartida entre dos fuentes, y cada parte sigue siendo una tabla."""
+    lugares = [renglones.get(x) for x in tabla.filas_ids]
+    enteras = {i for i, lugar in enumerate(lugares) if lugar and inicio <= lugar[0] and lugar[1] <= fin}
+    if len(enteras) < tabla.filas:  # las que comparten una celda combinada con una fila que no cabe tampoco están enteras
+        enteras -= {i for c in tabla.celdas if c.filas > 1 and c.fila not in enteras for i in range(c.fila, c.fila + c.filas)}
+    if not enteras:
+        return None
+    primera, ultima = min(enteras), max(enteras)
+    # Los nombres que se deducen de cómo se ve un PDF cuentan: sin ellos, una cifra no dice de qué es.
+    nombran = tabla.encabezado_explicito or str(getattr(documento, "parser_version", "")).startswith("pdf-")
+    filas = [{"header": bool(nombran and i in tabla.filas_encabezado), "cells": []} for i in range(primera, ultima + 1)]
+    for c in tabla.celdas:
+        if primera <= c.fila <= ultima and not c.continuacion_de:
+            filas[c.fila - primera]["cells"].append({
+                "column": c.columna, "column_span": c.columnas, "row_span": min(c.filas, ultima + 1 - c.fila), "text": c.texto,
+                "offset_start": c.referencia.offset_inicio, "offset_end": c.referencia.offset_fin, "locator": c.referencia.localizador})
+    return lugares[primera][0], lugares[ultima][1], filas
+
+
 def bloques_fuente(documento, inicio: int, fin: int) -> list[dict]:
     fuente = documento.texto_completo
     candidatos = []
     elementos = getattr(documento, "elementos", []) or getattr(documento, "bloques", [])
     tablas = {t.table_id: t for t in getattr(documento, "tablas", [])}
+    renglones = {e.element_id: (e.offset_inicio, e.offset_fin) for e in elementos
+                 if tablas and getattr(e, "metadata", {}).get("tipo") == "fila"}
     for elemento in elementos:
         metadata = getattr(elemento, "metadata", {})
         if metadata.get("tipo") == "fila":
@@ -19,15 +42,10 @@ def bloques_fuente(documento, inicio: int, fin: int) -> list[dict]:
                   "text": fuente[a:b], "offset_start": a, "offset_end": b}
         completo = a == elemento.offset_inicio and b == elemento.offset_fin
         tabla = tablas.get(getattr(elemento, "element_id", None))
-        if tabla is not None and completo:
-            filas = []
-            for i in range(tabla.filas):
-                celdas = [{"column": c.columna, "column_span": c.columnas, "row_span": c.filas,
-                           "text": c.texto, "offset_start": c.referencia.offset_inicio,
-                           "offset_end": c.referencia.offset_fin, "locator": c.referencia.localizador}
-                          for c in tabla.celdas if c.fila == i and not c.continuacion_de]
-                filas.append({"header": tabla.encabezado_explicito and i in tabla.filas_encabezado, "cells": celdas})
-            bloque.update(kind="table", columns=tabla.columnas, rows=filas)
+        if tabla is not None and (filas := _filas_enteras(documento, tabla, renglones, a, b)):
+            desde, hasta = (a, b) if completo else filas[:2]
+            bloque.update(kind="table", columns=tabla.columnas, rows=filas[2],
+                          text=fuente[desde:hasta], offset_start=desde, offset_end=hasta)
         elif tipo == "tabla" and completo and metadata.get("cells"):
             bloque.update(kind="table", columns=metadata["columns"],
                           rows=[{"header": metadata.get("header", False),

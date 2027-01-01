@@ -97,6 +97,39 @@ def test_una_fila_de_datos_se_lee_campo_por_campo():
     assert "     producto  Taladro\n     precio    59990\n     Inventario" in salida and "nota" not in salida
 
 
+def _con_tabla(antes, n, despues=""):
+    texto, filas = antes, []
+    for i, valores in enumerate([("Cuenta", "2023"), *((f"Cuenta número {k:03}", f"{k}.100") for k in range(n))]):
+        texto += "\n" if i else ""
+        celdas = []
+        for j, v in enumerate(valores):
+            texto += " | " if j else ""
+            celdas.append({"column": j, "text": v, "offset_start": len(texto), "offset_end": len(texto) + len(v)})
+            texto += v
+        filas.append({"header": i == 0, "cells": celdas})
+    tabla = {"kind": "table", "offset_start": len(antes), "offset_end": len(texto), "text": texto[len(antes):], "rows": filas}
+    return {"doc_id": "d", "version": "1", "doc_titulo": "Informe", "seccion": "Cuentas", "texto": texto + despues,
+            "offset_inicio": 0, "bloques_fuente": [tabla]}
+
+
+def _pasaje(f, desde):
+    f["offset_extracto_inicio"] = f["texto"].index(desde)
+    return texto(lineas_pasaje(Pila(contrato(f, forma="neutral"), "x").fuentes[0], 80))
+
+
+def test_una_tabla_no_se_corta_y_conserva_el_texto_de_al_lado():
+    f = _con_tabla(RELLENO + "\n\nLas cuentas son estas:\n\n", 4, "\n\n" + RELLENO)
+    salida = _pasaje(f, "Las cuentas")
+    assert salida.startswith("… Las cuentas son estas:\n\nCuenta") and "Cuenta número 003   3.100" in salida
+    assert _pasaje(f, "Cuenta número 002").startswith("Cuenta              2023\nCuenta número 000")
+
+
+def test_de_una_tabla_larga_salen_sus_columnas_y_las_filas_que_coincidieron():
+    salida = _pasaje(_con_tabla("", 90), "Cuenta número 050").split("\n")
+    assert salida[0].split() == ["Cuenta", "2023"] and salida[1].startswith("Cuenta número 050") and salida[-1] == "…"
+    assert 10 <= len(salida) <= 30
+
+
 def test_acepta_la_respuesta_publica_de_ask():
     publica = {"result_shape": "documents", "fragments": [
         {"doc_id": d, "doc_title": d, "section": "Plazos", "version": "1", "offset_start": 0, "offset_end": 9,

@@ -12,7 +12,7 @@ from ipsis.nucleo.esquemas import ElementRecord
 PARSER_VERSION = "docx-estructura-1"
 PARSER_VERSION_MARKDOWN = "markdown-estructura-1"
 PARSER_VERSION_TEXTO = "texto-estructura-1"
-PARSER_VERSION_PDF = "pdf-estructura-2"
+PARSER_VERSION_PDF = "pdf-estructura-3"
 PARSER_VERSION_LATEX = "latex-estructura-1"
 AVISO_VISUAL = "imágenes o formas: contenido visual no extraído"
 

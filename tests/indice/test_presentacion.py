@@ -54,9 +54,32 @@ def test_tabla_preparada_conserva_combinaciones_y_encabezados_no_inferidos(tmp_p
     assert tabla["rows"][0]["cells"][0]["row_span"] == 2
     assert tabla["rows"][2]["cells"][0]["column_span"] == 2
     assert not any(f["header"] for f in tabla["rows"])
-    recortado = bloques_fuente(d, 1, len(d.texto_completo) - 1)
-    assert all(b["kind"] != "table" for b in recortado)
-    assert recortado[0]["text"] == d.texto_completo[1:-1]
+    # «Vertical» ocupa dos filas: cortada la primera, la segunda tampoco está entera.
+    recortado = bloques_fuente(d, 1, len(d.texto_completo))
+    assert [(b["kind"], b["text"]) for b in recortado] == [("paragraph", "ertical |  | \n |  | \n"), ("table", "Horizontal |  | ")]
+    assert all(b["kind"] != "table" for b in bloques_fuente(d, 1, d.texto_completo.index("zontal")))
+
+
+def test_de_una_tabla_repartida_entre_dos_fuentes_cada_parte_sigue_siendo_una_tabla(tmp_path):
+    doc = Document()
+    t = doc.add_table(rows=6, cols=2)
+    t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    for i, fila in enumerate([("Sede", "Cupos"), *((f"Sede {n}", f"{n}0") for n in range(1, 6))]):
+        for celda, texto in zip(t.rows[i].cells, fila):
+            celda.text = texto
+    archivo = tmp_path / "sedes.docx"
+    doc.save(archivo)
+    d = preparar_docx(archivo, doc_id="d", doc_titulo="Sedes")
+    texto = d.texto_completo
+    corte = texto.index("Sede 3") + 3  # en medio de una fila
+    primera, resto = bloques_fuente(d, 0, corte)
+    assert (primera["kind"], resto["kind"], resto["text"]) == ("table", "paragraph", "\nSed")
+    assert [f["header"] for f in primera["rows"]] == [True, False, False]
+    cola, segunda = bloques_fuente(d, corte, len(texto))
+    assert (cola["kind"], segunda["kind"]) == ("paragraph", "table")
+    assert [f["cells"][0]["text"] for f in segunda["rows"]] == ["Sede 4", "Sede 5"]
+    for b in (primera, segunda):
+        assert texto[b["offset_start"]:b["offset_end"]] == b["text"]
 
 
 def test_markdown_mantiene_posiciones_y_reconoce_encabezado_declarado(tmp_path):

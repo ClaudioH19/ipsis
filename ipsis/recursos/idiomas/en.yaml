@@ -420,7 +420,6 @@ interfaz:
   clear_input: 'Clear search'
   source_original: 'View original text'
   source_table: 'Source table'
-  source_table_hint: 'Open the source below to read the table with its columns.'
   key_line_label: 'Closest to your question'
   search_results_count_one: '1 result for “{query}”'
   result_closest: 'Closest'
