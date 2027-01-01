@@ -35,22 +35,7 @@ def _pdf_pagina_con_texto(texto: str, *, contenido: str | None = None) -> bytes:
     stream = (contenido or f"BT /F1 12 Tf 72 700 Td ({texto}) Tj ET").encode("latin-1")
     objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
 
-    out = io.BytesIO()
-    out.write(b"%PDF-1.4\n")
-    offsets = [0]
-    for i, body in enumerate(objs, start=1):
-        offsets.append(out.tell())
-        out.write(f"{i} 0 obj\n".encode())
-        out.write(body)
-        out.write(b"\nendobj\n")
-    xref_offset = out.tell()
-    n = len(objs) + 1
-    out.write(f"xref\n0 {n}\n".encode())
-    out.write(b"0000000000 65535 f \n")
-    for off in offsets[1:]:
-        out.write(f"{off:010d} 00000 n \n".encode())
-    out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (n, xref_offset))
-    return out.getvalue()
+    return _pdf_de_objetos(objs)
 
 
 def _pdf_pagina_vacia() -> bytes:
@@ -62,19 +47,77 @@ def _pdf_pagina_vacia() -> bytes:
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
         b"<< /Length 0 >>\nstream\n\nendstream",
     ]
+    return _pdf_de_objetos(objs)
+
+
+def pdf_con_letras(paginas: list[list[tuple]], arbol: list | None = None) -> bytes:
+    """PDF con varias páginas de renglones ``(texto, x, y, tamaño, negrita)``. ``texto`` puede ser una lista de trozos que se
+    dibujan seguidos. Con ``arbol``, el PDF declara su estructura como lo hace Word: ``(rol, [hijos])``, donde un hijo es otro
+    elemento o ``(página, renglón)``; los renglones que no están en él quedan marcados como decoración."""
+    objs: list[bytes] = [b"", b"", b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+                         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
+
+    def agregar(cuerpo: bytes) -> int:
+        objs.append(cuerpo)
+        return len(objs)
+
+    def escapar(t: str) -> str:
+        return t.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
+
+    hojas = [agregar(b"") for _ in paginas]
+    duenos: dict[tuple[int, int], int] = {}
+
+    def elemento(nodo, padre: int) -> int:
+        rol, hijos = nodo
+        yo = agregar(b"")
+        refs = []
+        for hijo in hijos:
+            if isinstance(hijo[0], int):
+                duenos[hijo] = yo
+                refs.append(f"<< /Type /MCR /Pg {hojas[hijo[0]]} 0 R /MCID {hijo[1]} >>")
+            else:
+                refs.append(f"{elemento(hijo, yo)} 0 R")
+        objs[yo - 1] = f"<< /Type /StructElem /S /{rol} /P {padre} 0 R /K [{' '.join(refs)}] >>".encode()
+        return yo
+
+    raiz = agregar(b"") if arbol else 0
+    if arbol:
+        hijos = [elemento(nodo, raiz) for nodo in arbol]
+    for n, renglones in enumerate(paginas):
+        operaciones = []
+        for k, (texto, x, y, tamano, negrita) in enumerate(renglones):
+            trozos = [texto] if isinstance(texto, str) else texto
+            dibujo = (f"BT /{'F2' if negrita else 'F1'} {tamano} Tf {x} {y} Td "
+                      + " ".join(f"({escapar(t)}) Tj" for t in trozos) + " ET")
+            if arbol:
+                dibujo = (f"/P << /MCID {k} >> BDC " if (n, k) in duenos else "/Artifact BMC ") + dibujo + " EMC"
+            operaciones.append(dibujo)
+        flujo = " ".join(operaciones).encode("cp1252")
+        contenido = agregar(b"<< /Length %d >>\nstream\n" % len(flujo) + flujo + b"\nendstream")
+        objs[hojas[n] - 1] = (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /StructParents {n} /Resources "
+                              f"<< /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {contenido} 0 R >>").encode()
+    objs[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+    objs[1] = f"<< /Type /Pages /Kids [{' '.join(f'{h} 0 R' for h in hojas)}] /Count {len(hojas)} >>".encode()
+    if arbol:
+        padres = " ".join(f"{n} [{' '.join(f'{duenos[n, k]} 0 R' if (n, k) in duenos else 'null' for k in range(len(r)))}]"
+                          for n, r in enumerate(paginas))
+        objs[raiz - 1] = (f"<< /Type /StructTreeRoot /K [{' '.join(f'{h} 0 R' for h in hijos)}] "
+                          f"/ParentTree << /Nums [{padres}] >> >>").encode()
+        objs[0] = f"<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot {raiz} 0 R >>".encode()
+    return _pdf_de_objetos(objs)
+
+
+def _pdf_de_objetos(objs: list[bytes]) -> bytes:
     out = io.BytesIO()
     out.write(b"%PDF-1.4\n")
-    offsets = [0]
+    offsets = []
     for i, body in enumerate(objs, start=1):
         offsets.append(out.tell())
-        out.write(f"{i} 0 obj\n".encode())
-        out.write(body)
-        out.write(b"\nendobj\n")
+        out.write(f"{i} 0 obj\n".encode() + body + b"\nendobj\n")
     xref_offset = out.tell()
     n = len(objs) + 1
-    out.write(f"xref\n0 {n}\n".encode())
-    out.write(b"0000000000 65535 f \n")
-    for off in offsets[1:]:
+    out.write(f"xref\n0 {n}\n".encode() + b"0000000000 65535 f \n")
+    for off in offsets:
         out.write(f"{off:010d} 00000 n \n".encode())
     out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (n, xref_offset))
     return out.getvalue()

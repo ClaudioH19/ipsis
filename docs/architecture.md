@@ -128,6 +128,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `parsear.py`, `latex.py` | PDF, DOCX, Markdown, LaTeX and TXT to text with structure and offsets |
 | `preparacion.py`, `unidades.py`, `hermanos.py`, `lectura.py` | The [structural preparation](methodology/preparacion-estructural.md): sections, tables, small pieces to search, and what tells similar sections apart ([ADR 0009](decisions/0009-structural-preparation-by-default.md)) |
 | `tabulares.py`, `hojas.py`, `fuentes_datos.py`, `descubrir.py`, `conexiones.py` | Spreadsheets, CSV, JSON and databases: finds the tables, their keys and relations, and writes each row as a record ([ADR 0018](decisions/0018-one-way-to-read-any-table.md)) |
+| `texto_pdf.py`, `tablas_pdf.py` | The structure of a PDF: what it declares and what is deduced from how it looks ([ADR 0020](decisions/0020-read-the-structure-of-a-pdf.md)) |
 | `imagenes.py`, `figuras_pdf.py` | The images of a document and the text they go with ([ADR 0016](decisions/0016-images-of-the-documents.md)) |
 | `fichas.py`, `indice_media.py` | Video and audio records ([ADR 0011](decisions/0011-media-records-in-a-separate-lane.md)) |
 | `sincronizar.py` | Compares the catalog with the folder, for `ipsis sync` |

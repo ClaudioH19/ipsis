@@ -23,13 +23,10 @@ conoce :class:`DocumentoParseado`, nunca el formato de origen.
 
   - **``.docx``**: :func:`parsear_docx` (sin cambios respecto de las etapas
     anteriores). Secciones desde los estilos Heading 1/2/3 de Word.
-  - **``.pdf`` con capa de texto**: :func:`parsear_pdf`, con ``pypdf``
-    (licencia BSD-3-Clause, permisiva -- **deliberadamente NO se usa
-    PyMuPDF**, que es AGPL y obligaría a liberar bajo esa misma licencia a
-    quien distribuya este plugin). Secciones desde los marcadores/outline del
-    PDF si existen; si no, se indexa sin secciones y se advierte (ver docstring
-    de ``parsear_pdf`` para por qué no se implementó además una heurística por
-    tamaño de letra en esta tanda).
+  - **``.pdf`` con capa de texto**: :func:`parsear_pdf`, con ``pypdfium2``
+    (permisiva; PyMuPDF se descartó por ser AGPL). Títulos, párrafos, listas y
+    tablas salen de lo que el PDF declara por dentro y, si no declara nada, de
+    lo que se ve en la página (``ipsis.ingesta.texto_pdf``).
   - **``.pdf`` escaneado**: se detecta porque la extracción de texto devuelve
     casi nada por página -- se RECHAZA con :class:`DocumentoEscaneadoError`
     (nunca se indexa un documento vacío en silencio).
@@ -259,6 +256,14 @@ def parsear_docx(ruta: str, doc_id: str, doc_titulo: str, version: str) -> Docum
 Evento = tuple  # (texto, nivel_heading) o (texto, None, tipo_contenido)
 
 
+def _datos_del_evento(datos: dict, inicio: int) -> dict:
+    """Los datos de una fila traen sus celdas con offsets propios: aquí pasan a ser los del documento."""
+    if "cells" not in datos:
+        return dict(datos)
+    return {**datos, "cells": [{**c, "offset_start": c["offset_start"] + inicio, "offset_end": c["offset_end"] + inicio}
+                               for c in datos["cells"]]}
+
+
 def _ensamblar_bloques(eventos: list[Evento]) -> tuple[str, list[Bloque]]:
     """``eventos``: lista de ``(texto, nivel_heading)``. ``nivel_heading`` no
     ``None`` marca un título que actualiza la pila de secciones (mismo
@@ -307,9 +312,7 @@ def _ensamblar_bloques(eventos: list[Evento]) -> tuple[str, list[Bloque]]:
         bloques.append(Bloque(
             indice=indice, seccion_path=seccion_path_bloque, seccion_nivel=seccion_nivel,
             tipo_contenido=tipo_contenido, texto=texto, offset_inicio=inicio, offset_fin=fin,
-            metadata={**evento[4], "cells": [{**c, "offset_start": c["offset_start"] + inicio,
-                          "offset_end": c["offset_end"] + inicio} for c in evento[4]["cells"]]}
-                     if len(evento) > 4 else {},
+            metadata=_datos_del_evento(evento[4], inicio) if len(evento) > 4 else {},
         ))
         indice += 1
 
@@ -350,7 +353,7 @@ def _es_item(linea: str) -> bool:
 def _parece_titulo(linea: str) -> bool:
     """Una línea corta, sin puntuación final y que empieza en mayúscula o
     número: «Garantía», «3. Mantenimiento». Heurística conservadora para
-    documentos que no marcan sus títulos (``.txt``, PDF sin marcadores)."""
+    documentos que no marcan sus títulos (``.txt``, páginas leídas con OCR)."""
     linea = linea.strip()
     if not linea or len(linea) > 80 or len(linea.split()) > 10 or _RE_FIN_DE_FRASE.search(linea):
         return False
@@ -519,17 +522,10 @@ def parsear_texto_plano(ruta: str, doc_id: str, doc_titulo: str, version: str) -
 
 
 # ---------------------------------------------------------------------------
-# PDF con capa de texto: `pypdf` (BSD-3-Clause, licencia permisiva).
-#
-# Decisión de licencia: se descartó
-# PyMuPDF a propósito -- es AGPL-3.0, lo que obligaría a liberar bajo esa
-# misma licencia (copyleft fuerte) a cualquiera que distribuya este plugin
-# como parte de un producto propio. `pypdf` (antes PyPDF2) es BSD-3-Clause,
-# compatible con un plugin que alguien más empaquete y distribuya sin heredar
-# una licencia. `pdfplumber` (la otra opción considerada) es
-# también viable (MIT) pero depende de `pdfminer.six` con una superficie más
-# grande; `pypdf` ya estaba disponible en este entorno (verificado antes de
-# elegir, no asumido) y es más liviano.
+# PDF con capa de texto: `pypdfium2` (Apache-2.0 o BSD-3-Clause), que también
+# dibuja las páginas para el OCR y las imágenes. PyMuPDF se descartó a
+# propósito: es AGPL-3.0 y obligaría a quien distribuya ipsis dentro de un
+# producto propio a liberarlo bajo esa misma licencia.
 # ---------------------------------------------------------------------------
 
 # Umbral heurístico (no una métrica medida: un parámetro del algoritmo de
@@ -540,81 +536,12 @@ def parsear_texto_plano(ruta: str, doc_id: str, doc_titulo: str, version: str) -
 UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA = 20
 
 
-def _mapear_outline_a_paginas(reader) -> dict[int, list[tuple[int, str]]]:
-    """Traduce el outline/marcadores del PDF (si existen) a
-    ``{indice_pagina: [(nivel, titulo), ...]}``, en el orden en que aparecen
-    en el outline. Devuelve ``{}`` si el PDF no tiene outline o si es
-    ilegible (algunos PDF traen un outline corrupto; se degrada a "sin
-    secciones" en vez de fallar la ingesta completa por eso)."""
-    try:
-        outline = reader.outline
-    except Exception:
-        return {}
-    if not outline:
-        return {}
-
-    resultado: dict[int, list[tuple[int, str]]] = {}
-
-    def _recorrer(nodos, nivel: int) -> None:
-        for nodo in nodos:
-            if isinstance(nodo, list):
-                _recorrer(nodo, nivel + 1)
-                continue
-            try:
-                pagina = reader.get_destination_page_number(nodo)
-                titulo = (nodo.title or "").strip()
-            except Exception:
-                continue
-            if titulo:
-                resultado.setdefault(pagina, []).append((nivel, titulo))
-
-    try:
-        _recorrer(outline, 1)
-    except Exception:
-        return {}
-    return resultado
-
-
 # Palabra cortada al final de una línea («garan-\ntía»): se une solo si sigue una minúscula.
 _RE_GUION_FINAL = re.compile(r"(?<=[^\W\d_])-\n(?=[^\W\d_A-ZÁÉÍÓÚÑÜÀÂÊÔÃÕÇ])")
-# Un título se distingue del cuerpo por un tamaño de letra al menos así de mayor.
-FACTOR_TITULO_PDF = 1.15
-
-
-def _titulos_por_tamano(pagina) -> tuple[str, dict[str, float]]:
-    """Texto de la página y, para las líneas escritas en letra más grande que
-    el cuerpo, ``{línea normalizada: tamaño}``. Lee el tamaño de cada trozo
-    con el ``visitor_text`` de pypdf; agrupa los trozos por altura."""
-    lineas: dict[float, list] = {}
-
-    def visitor(texto, cm, tm, _fuente, tamano):
-        if not texto or not texto.strip() or not tamano:
-            return
-        escala = abs(tm[3]) if tm[3] else 1.0
-        efectivo = float(tamano) * escala * (abs(cm[3]) if cm[3] else 1.0)
-        altura = round(float(tm[5]) * (cm[3] or 1.0) + float(cm[5]), 0)
-        datos = lineas.setdefault(altura, [[], 0.0])
-        datos[0].append(texto)
-        datos[1] = max(datos[1], efectivo)
-
-    texto_pagina = pagina.extract_text(visitor_text=visitor) or ""
-    if not lineas:
-        return texto_pagina, {}
-    # Tamaño del cuerpo: el que más caracteres escribe.
-    por_tamano: dict[float, int] = {}
-    for trozos, tamano in lineas.values():
-        por_tamano[round(tamano, 1)] = por_tamano.get(round(tamano, 1), 0) + sum(len(x) for x in trozos)
-    cuerpo = max(por_tamano, key=por_tamano.get)
-    grandes = {}
-    for trozos, tamano in lineas.values():
-        linea = " ".join("".join(trozos).split())
-        if tamano >= cuerpo * FACTOR_TITULO_PDF and _parece_titulo(linea):
-            grandes[linea] = tamano
-    return texto_pagina, grandes
 
 
 def _parrafos_pdf(texto_pagina: str) -> list[str]:
-    """Párrafos de una página. Si el PDF no trae líneas en blanco (lo común),
+    """Párrafos de una página leída con OCR. Si no trae líneas en blanco,
     corta donde una línea termina una frase y queda claramente más corta que
     las demás, o antes de un ítem de lista; nunca reescribe las líneas. Las
     palabras cortadas con guion se unen después de cortar: unidas antes, la
@@ -639,29 +566,35 @@ def _parrafos_pdf(texto_pagina: str) -> list[str]:
 
 
 def parsear_pdf(ruta: str, doc_id: str, doc_titulo: str, version: str) -> DocumentoParseado:
-    """Parsea un ``.pdf`` con capa de texto real. Secciones desde el
-    outline/marcadores del PDF si existen (:func:`_mapear_outline_a_paginas`);
-    si no, desde las líneas en letra más grande que el cuerpo
-    (:func:`_titulos_por_tamano`, el tamaño mayor es el nivel 1), y si
-    tampoco hay, se indexa sin ``seccion_path`` y se advierte. Los párrafos
-    se reconstruyen con :func:`_parrafos_pdf` (palabras cortadas con guion
-    unidas, ítems de lista por separado).
+    """Parsea un ``.pdf`` con capa de texto real (``ipsis.ingesta.texto_pdf``). Las
+    secciones salen de los marcadores, de los títulos que el PDF declara, de su
+    índice impreso o, si no hay nada de eso, de lo que se ve: letra, negrita y
+    numeración. Si tampoco hay, se indexa sin ``seccion_path`` y se advierte.
 
     Las páginas sin texto (escaneos, fotos) se leen con OCR si está
     disponible (``ipsis.ingesta.ocr``) y se avisa cuáles fueron. Rechaza con
     :class:`DocumentoEscaneadoError` si aun así el documento queda casi sin
     texto -- nunca indexa un documento vacío en silencio."""
-    import pypdf
+    import pypdfium2
 
-    reader = pypdf.PdfReader(ruta)
-    n_paginas = len(reader.pages)
-    if n_paginas == 0:
-        raise DocumentoEscaneadoError(t("core.pdf_no_pages", path=ruta))
+    from ipsis.ingesta import texto_pdf
+    from ipsis.ingesta.imagenes import es_pie
 
-    paginas = [_titulos_por_tamano(pagina) for pagina in reader.pages]
-    sin_texto = [i for i, (texto, _) in enumerate(paginas)
-                 if len(texto.strip()) < UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA]
-    leidas_ocr: list[int] = []
+    try:
+        pdf = pypdfium2.PdfDocument(ruta)
+    except pypdfium2.PdfiumError as error:
+        clave = getattr(error, "err_code", None) == pypdfium2.raw.FPDF_ERR_PASSWORD
+        raise ValueError(t("core.pdf_password" if clave else "core.pdf_damaged", path=ruta)) from error
+    try:
+        n_paginas = len(pdf)
+        if n_paginas == 0:
+            raise DocumentoEscaneadoError(t("core.pdf_no_pages", path=ruta))
+        lectura = texto_pdf.leer(pdf)
+    finally:
+        pdf.close()
+    letras = lectura.letras
+    sin_texto = [i for i, n in enumerate(letras) if n < UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA]
+    leidas_ocr: dict[int, list[Evento]] = {}
     confianza_ocr: dict[int, float] = {}
     motivo_sin_ocr, motor = "", None
     if sin_texto:
@@ -671,52 +604,19 @@ def parsear_pdf(ruta: str, doc_id: str, doc_titulo: str, version: str) -> Docume
         if motor is not None:
             for i, leida in leer_paginas(ruta, sin_texto, motor).items():
                 if len(leida.texto.strip()) >= UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA:
-                    paginas[i] = (leida.texto, {})  # sin tamaños de letra: los títulos salen del texto
-                    leidas_ocr.append(i)
+                    letras[i] = len(leida.texto.strip())
+                    leidas_ocr[i] = _eventos_de_ocr(leida.texto)
                     confianza_ocr[i] = leida.confianza
             if len(leidas_ocr) < len(sin_texto):
                 motivo_sin_ocr = t("core.ocr_no_text")
-    textos_paginas = [texto for texto, _ in paginas]
-    total_chars = sum(len(t.strip()) for t in textos_paginas)
-    promedio = total_chars / n_paginas
+    promedio = sum(letras) / n_paginas
     if promedio < UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA:
         raise DocumentoEscaneadoError(t("core.pdf_scanned", path=ruta, average=promedio,
                                         threshold=UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA, pages=n_paginas,
                                         ocr=motivo_sin_ocr))
 
-    encabezados_por_pagina = _mapear_outline_a_paginas(reader)
-    # Sin marcadores, los títulos salen del tamaño de letra: el mayor es el nivel 1.
-    tamanos = sorted({tam for _, grandes in paginas for tam in grandes.values()}, reverse=True)
-    nivel_por_tamano = {tam: min(i + 1, 3) for i, tam in enumerate(tamanos)}
-    hay_titulos_ocr = False
-
-    eventos: list[Evento] = []
-    for i, (texto_pagina, grandes) in enumerate(paginas):
-        for nivel, titulo in encabezados_por_pagina.get(i, []):
-            eventos.append((titulo, nivel))
-        if i in leidas_ocr and not encabezados_por_pagina:
-            # Una página leída con OCR no trae tamaños de letra: los títulos se
-            # reconocen como en texto plano (una línea suelta seguida de contenido).
-            # Tesseract suele dejar una línea en blanco entre renglones algo
-            # separados: no marcan párrafos, así que se cortan como en un PDF
-            # sin líneas en blanco (fin de frase en línea corta, ítems, títulos).
-            renglones = re.sub(r"\n\s*\n", "\n", texto_pagina)
-            de_ocr, titulos = _eventos_de_parrafos(_parrafos_pdf(renglones))
-            hay_titulos_ocr = hay_titulos_ocr or titulos
-            eventos.extend((" ".join(texto.split()), nivel, *resto) for texto, nivel, *resto in de_ocr)
-            continue
-        for parrafo in _parrafos_pdf(texto_pagina):
-            lineas = parrafo.split("\n")
-            normal = " ".join(lineas[0].split())
-            if not encabezados_por_pagina and normal in grandes:
-                eventos.append((normal, nivel_por_tamano[grandes[normal]]))
-                lineas = lineas[1:]
-            # dentro de un párrafo, los espacios repetidos de la extracción se colapsan
-            eventos.extend((" ".join(texto.split()), nivel, *resto)
-                           for texto, nivel, *resto in _eventos_de_lineas(lineas))
-
-    hay_estructura = bool(encabezados_por_pagina) or bool(tamanos) or hay_titulos_ocr
-    advertencias = [] if hay_estructura else [t("core.pdf_no_outline")]
+    eventos = texto_pdf.eventos_de(lectura, leidas_ocr, es_pie)
+    advertencias = [] if any(e[1] is not None for e in eventos) else [t("core.pdf_no_outline")]
     # Las páginas leídas con OCR se avisan (conviene revisar sus citas), y las que
     # siguen sin texto también, en vez de perderlas en silencio.
     if leidas_ocr:
@@ -740,6 +640,13 @@ def parsear_pdf(ruta: str, doc_id: str, doc_titulo: str, version: str) -> Docume
         doc_id=doc_id, doc_titulo=doc_titulo, version=version, ruta_origen=ruta,
         texto_completo=texto_completo, bloques=bloques, advertencias=advertencias,
     )
+
+
+def _eventos_de_ocr(texto: str) -> list[Evento]:
+    """Una página leída con OCR no trae letra ni posición: los títulos se reconocen como en texto plano (una línea suelta
+    seguida de contenido). Tesseract suele dejar una línea en blanco entre renglones algo separados; no marcan párrafos."""
+    eventos, _ = _eventos_de_parrafos(_parrafos_pdf(re.sub(r"\n\s*\n", "\n", texto)))
+    return [(" ".join(parrafo.split()), nivel, *resto) for parrafo, nivel, *resto in eventos]
 
 
 # ---------------------------------------------------------------------------

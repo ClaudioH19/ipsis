@@ -43,8 +43,8 @@ ipsis index
 La carpeta destino debe ser nueva y estar fuera del proyecto original. La copia
 usa v2 y un índice estructural distinto; el original conserva su configuración.
 Esta variante soporta estructura del cuerpo de DOCX, PDF, Markdown, LaTeX, texto plano y registros
-XLSX/XLS/CSV/TSV/JSON/SQLite, y publica avisos de extracción (las tablas Markdown quedan como párrafos; el PDF no
-conserva tablas ni números de página). No garantiza mejor calidad de respuesta.
+XLSX/XLS/CSV/TSV/JSON/SQLite, y publica avisos de extracción (las tablas Markdown quedan como párrafos; los
+títulos y tablas de un PDF se deducen si el archivo no los declara). No garantiza mejor calidad de respuesta.
 Ver [preparación estructural](../../methodology/preparacion-estructural.md).
 
 Cada respuesta tiene un estado, que el widget pinta distinto:
@@ -300,6 +300,7 @@ campos de la API y migración del consejo retirado.
 | `ipsis doctor` dice que faltan modelos | `ipsis models download` |
 | Índice incompatible tras cambiar de perfil | `ipsis index` |
 | Los documentos cambiaron | `ipsis sync` (`ipsis doctor` lo detecta) |
+| Las secciones de un PDF están mal o faltan | Se deducen cuando el archivo no las declara. Expórtalo de nuevo desde Word o LibreOffice con sus estilos de título («crear marcadores» o «PDF etiquetado»), o carga el DOCX |
 | El navegador bloquea el widget | Agrega el origen exacto del sitio con `ipsis configure cors_origins=https://…` |
 | El widget muestra un ícono en vez del avatar | La CSP de tu sitio no permite `'unsafe-eval'` (lo necesita el motor del avatar), o el avatar no es válido: `ipsis personality validate`. El chat funciona igual |
 | `/ready` responde 503 | Lee `project.blocking`: trae el chequeo que falla y el comando que lo arregla (lo mismo que `ipsis doctor`) |

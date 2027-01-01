@@ -169,7 +169,7 @@ def test_la_ingesta_estructural_arma_payloads_de_markdown_sin_modelos(tmp_path, 
 # ---------------------------------------------------------------------------
 from apoyo import _combinar_con_outline, _pdf_pagina_con_lineas, _pdf_pagina_con_texto
 
-from ipsis.ingesta.preparacion import preparar_pdf
+from ipsis.ingesta.preparacion import PARSER_VERSION_PDF, preparar_pdf
 
 
 def test_pdf_con_outline_usa_los_marcadores_como_secciones(tmp_path):
@@ -178,7 +178,7 @@ def test_pdf_con_outline_usa_los_marcadores_como_secciones(tmp_path):
                                             _pdf_pagina_con_texto("Contenido del capitulo dos de prueba.")],
                                            [("Introduccion", 0), ("Capitulo Dos", 1)]))
     d = preparar_pdf(ruta, doc_id="m", doc_titulo="M")
-    assert d.parser_version == "pdf-estructura-1" and d.tablas == []
+    assert d.parser_version == PARSER_VERSION_PDF and d.tablas == []
     assert [e.texto for e in d.elementos if e.tipo == "titulo"] == ["Introduccion", "Capitulo Dos"]
     cap2 = next(e for e in d.elementos if "capitulo dos de prueba" in e.texto.lower())
     assert cap2.seccion_path == ["Capitulo Dos"]
@@ -229,7 +229,7 @@ def test_pdf_real_del_banco_general_se_prepara_con_offsets_literales():
 
     ruta = Path(__file__).resolve().parents[1] / "datos/banco_general/bueno/corpus/compras.pdf"
     d = preparar_documento(ruta, doc_id="compras", doc_titulo="Compras")
-    assert d.parser_version == "pdf-estructura-1" and len(d.elementos) > 3
+    assert d.parser_version == PARSER_VERSION_PDF and len(d.elementos) > 3
     for e in d.elementos:
         assert d.texto_completo[e.offset_inicio:e.offset_fin] == e.texto
     hijos, padres = unidades_documento(d)

@@ -41,7 +41,7 @@ ipsis index
 folder must be new and outside the source project. The copy uses v2 and a
 separate structural index; the source keeps its configuration. This variant
 supports DOCX body structures, PDF, Markdown, LaTeX, plain text and XLSX/XLS/CSV/TSV/JSON/SQLite records with explicit
-extraction warnings (Markdown tables stay as paragraphs; PDF has no tables or page numbers). Preparation does not guarantee better answers. See
+extraction warnings (Markdown tables stay as paragraphs; the headings and tables of a PDF are deduced when the file does not declare them). Preparation does not guarantee better answers. See
 [structural preparation](../methodology/preparacion-estructural.md).
 
 Every answer has a status, and the widget renders each one differently:
@@ -294,6 +294,7 @@ source titles and excerpts, a top search field and expandable context.
 | `ipsis doctor` says models are missing | `ipsis models download` |
 | Incompatible index after changing profile | `ipsis index` |
 | The documents changed | `ipsis sync` (`ipsis doctor` detects it) |
+| The sections of a PDF are wrong or missing | They are deduced when the file does not declare them. Export it again from Word or LibreOffice with its heading styles ("create bookmarks" or "tagged PDF"), or load the DOCX |
 | The browser blocks the widget | Add the exact origin of the site with `ipsis configure cors_origins=https://…` |
 | The widget shows an icon instead of the avatar | Your site's CSP does not allow `'unsafe-eval'` (the avatar engine needs it), or the avatar is invalid: `ipsis personality validate`. The chat works anyway |
 | `/ready` answers 503 | Read `project.blocking`: it brings the failing check and the command that fixes it (the same as `ipsis doctor`) |

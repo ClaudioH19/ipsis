@@ -36,8 +36,8 @@ def _verifica_offsets(doc) -> None:
 # Construcción de PDFs mínimos a mano (sin reportlab/fpdf, no son
 # dependencias del proyecto): un PDF válido con un solo objeto de página, un
 # stream de contenido con operadores de texto (`BT ... Tj ET`) y una tabla
-# xref con offsets calculados en Python -- suficiente para que `pypdf` lo
-# lea con `extract_text()` real, sin inventar la extracción.
+# xref con offsets calculados en Python -- suficiente para que `pypdfium2` lo
+# lea de verdad, sin inventar la extracción.
 # ---------------------------------------------------------------------------
 
 def test_pdf_con_outline_asigna_seccion_path_por_marcador(tmp_path: Path):

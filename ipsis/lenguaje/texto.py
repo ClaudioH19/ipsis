@@ -1,9 +1,10 @@
 """Utilidades léxicas deterministas compartidas por el motor."""
 from __future__ import annotations
 
-import threading
 import re
+import threading
 import unicodedata
+from functools import lru_cache
 
 
 def sin_acentos(texto: str) -> str:
@@ -56,6 +57,12 @@ def _stemmer(nombre: str):
     return stemmer
 
 
+@lru_cache(maxsize=100_000)
+def _raiz(nombre: str, palabra: str) -> str:
+    """Un corpus repite mucho sus palabras: sin recordarlas, indexar pasa la mayor parte del tiempo aquí."""
+    return _stemmer(nombre).stemWord(palabra)
+
+
 def terminos(texto: str, paquete=None) -> list[str]:
     """Términos para BM25 y señales léxicas: tokens normalizados y con stem.
 
@@ -65,7 +72,7 @@ def terminos(texto: str, paquete=None) -> list[str]:
     """
     tokens = tokenizar(texto)
     nombre = getattr(paquete, "stemmer", None)
-    return _stemmer(nombre).stemWords(tokens) if nombre else tokens
+    return [_raiz(nombre, token) for token in tokens] if nombre else tokens
 
 
 def dividir_oraciones(texto: str) -> list[tuple[int, int]]:

@@ -43,6 +43,13 @@ _PIE = re.compile(
 _FRASE_PIE = re.compile(r"\s*[^\W\d]+\.?\s*" + _NUMERO + r"[.:)–—-]*\s*.*?[.](?=\s|$)", re.DOTALL | re.IGNORECASE)
 _SOLO_ROTULO = re.compile(r"\s*[^\W\d]+\.?\s*" + _NUMERO + r"[.:]?\s*", re.IGNORECASE)
 _PIE_DE_TABLA = re.compile(r"\s*(?:tablas?|table|tabela|cuadro|quadro)\b", re.IGNORECASE)
+
+
+def es_pie(texto: str) -> bool:
+    """Si empieza como el pie de una figura o de una tabla: «Figura 3. …», «Tabla 2: …»."""
+    return bool(_PIE.match(texto) or _PIE_DE_TABLA.match(texto))
+
+
 _ESTILOS_PIE = {"Caption", "Descripcin", "Descripcion", "Legenda"}  # el estilo de Word, según su idioma
 # Texto alternativo que no escribió una persona: lo generó Word o es el nombre que puso el programa.
 _ALT_GENERADO = re.compile(
@@ -450,25 +457,20 @@ def _plegar(texto: str) -> tuple[str, list[int]]:
 class _TextoPDF(_Texto):
     """El texto del documento con el tramo que le toca a cada página."""
 
-    def __init__(self, documento: DocumentoPreparado, paginas: list[str]):
+    def __init__(self, documento: DocumentoPreparado, paginas: int):
         super().__init__(documento)
         self.plegado, self.offsets = _plegar(self.fuente)
-        self.paginas, cursor = [], 0
-        for pagina in paginas:
-            lugares = []
-            for linea in pagina.splitlines():
-                clave = _plegar(linea)[0]
-                if len(clave) >= 12:
-                    p = self.plegado.find(clave, cursor)
-                    if p >= 0:
-                        lugares.append((p, p + len(clave)))
-            # Una línea que se repite más adelante caería lejos: se queda lo que rodea a la mediana.
-            alcance = 2 * len(_plegar(pagina)[0]) + 200
-            centro = sorted(lugares)[len(lugares) // 2][0] if lugares else cursor
-            propios = [x for x in lugares if abs(x[0] - centro) <= alcance]
-            tramo = (min(a for a, _ in propios), max(b for _, b in propios)) if propios else (cursor, cursor)
-            self.paginas.append(tramo)
-            cursor = max(cursor, tramo[1])
+        suyos: dict[int, tuple[int, int]] = {}
+        for e in documento.elementos:
+            desde, hasta = e.metadata.get("paginas", (1, 0))
+            for n in range(desde - 1, hasta):
+                a, b = suyos.get(n, (e.offset_inicio, e.offset_fin))
+                suyos[n] = min(a, e.offset_inicio), max(b, e.offset_fin)
+        self.paginas, previo = [], 0  # en posiciones del texto plegado; una página sin texto va donde terminó la anterior
+        for n in range(paginas):
+            a, b = suyos.get(n, (previo, previo))
+            self.paginas.append((bisect.bisect_left(self.offsets, a), bisect.bisect_left(self.offsets, b)))
+            previo = max(previo, b)
 
     def buscar(self, linea: str, pagina: int) -> int | None:
         """Offset donde empieza ``linea`` dentro de su página; ``None`` si no está o si se repite por el documento."""
@@ -512,7 +514,7 @@ def _de_pdf(ruta: Path, preparado: DocumentoPreparado, salida: Extraccion):
             return
         fijas = plantilla(objetos)
         textos = [pagina.get_textpage() for pagina in pdf]
-        texto = _TextoPDF(preparado, [t.get_text_range() for t in textos])
+        texto = _TextoPDF(preparado, len(textos))
         paginas = []
         for n, propios in enumerate(objetos):
             if propios and textos[n].count_chars():  # sin capa de texto la página entera es un escaneo

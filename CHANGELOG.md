@@ -8,6 +8,15 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **The structure of a PDF: sections, articles, lists and tables** ([ADR 0020](docs/decisions/0020-read-the-structure-of-a-pdf.md)).
+  What the file declares (bookmarks, tags, printed index) is used first; the rest is deduced from font, bold, numbering and
+  series such as "Art. 1", "Art. 2". Tables are read row by row. Page numbers, running headers after the first one and the printed index no longer
+  get into the sources, and words cut at the end of a line are joined. Without a model. With 686 questions over 59 public PDF, the answer
+  is visible in one of the three cards in 395, before in 337. The sources are about half as long, so the first one has the whole answer less
+  often (444, before 467), and reports full of tables lose some.
+  **The sources of your PDF and their order change: run `ipsis sync` once.** Until then a project answers as before, but `ipsis doctor` and
+  `/ready` say that the index is out of date. If you have a golden set over PDF, run `ipsis golden import` again: its answers are
+  marked by position. Other formats do not change.
 - **Conversation memory, off by default** ([ADR 0019](docs/decisions/0019-conversation-memory-in-v2.md)). With
   `ipsis configure conversation_memory=true`, a follow-up such as "and II?" is searched on its own and also with the words of the
   topic. What was added is always shown ("I also searched: …") and can be removed, and "New conversation" starts again. When in
@@ -103,6 +112,8 @@ a minor change may break compatibility and is marked as such.
 
 ### Changed
 
+- **`pypdfium2` reads the text of a PDF,** not only its images. `pypdf` is no longer installed with ipsis.
+- **Indexing repeats less work:** the root of each word is computed once.
 - **`ipsis evaluate` measures the place of the right source.** It says in how many questions of the golden set the right source
   comes first and in how many it is among the first three, and lists the ones where it does not. A source is right if it shows,
   whole, the answer marked in the document. It replaces the figures about direct answers of the v1 engine, which were always
@@ -145,6 +156,8 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **A PDF that is damaged or asks for a password says so,** in place of a technical error in English. The other files still load.
+- **The bullets of a PDF made with Word are shown as bullets,** not as a black box.
 - **A golden set over spreadsheets that point to each other, or a database, is valid.** `ipsis golden validate` said that the
   evidence was not literal and `ipsis evaluate` gave wrong figures, because they read each file on its own.
 - **An answer that appears several times is marked where it talks about the question,** not at its first occurrence, and

@@ -88,6 +88,7 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
     for numero, (grupo, tabla, alcance) in enumerate(grupos):
         inicio, fin = grupo[0].offset_inicio, grupo[-1].offset_fin
         contexto_refs = []
+        sin_nombres = tabla is not None and not tabla.filas_encabezado and documento.parser_version.startswith("pdf-")
         if tabla is not None:
             anterior = por_id.get(tabla.contexto_previo_id)
             if anterior is not None:
@@ -95,8 +96,8 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
                     "offset_fin": anterior.offset_fin, "rol": "contexto_previo"})
                 if grupo[0].element_id == tabla.filas_ids[0] and len(anterior.texto.split()) + sum(len(e.texto.split()) for e in grupo) <= max_palabras:
                     inicio = anterior.offset_inicio
-            # La primera fila se conserva como contexto, sin inferir que sea header.
-            for fid in [tabla.filas_ids[i] for i in tabla.filas_encabezado] or tabla.filas_ids[:1]:
+            # La primera fila se conserva como contexto, sin inferir que sea header. Una tabla de PDF ya dice si lo tiene.
+            for fid in [tabla.filas_ids[i] for i in tabla.filas_encabezado] or tabla.filas_ids[:0 if sin_nombres else 1]:
                 header = por_id[fid]
                 contexto_refs.append({"element_id": fid, "offset_inicio": header.offset_inicio,
                     "offset_fin": header.offset_fin, "rol": "encabezado" if tabla.encabezado_explicito else "primera_fila"})
@@ -110,7 +111,7 @@ def unidades_documento(documento: DocumentoPreparado, max_palabras=400, palabras
             metadata={"elementos": [e.element_id for e in grupo], "table_id": tabla.table_id if tabla else None,
                       "referencias_contexto": contexto_refs, "structure_hash": documento.structure_hash,
                       **({"alcance": alcance} if alcance else {})})
-        if tabla is not None:
+        if tabla is not None and not sin_nombres:
             from ipsis.ingesta.lectura import contexto_tabla
 
             lectura = contexto_tabla(documento, tabla, [e.element_id for e in grupo], por_id)

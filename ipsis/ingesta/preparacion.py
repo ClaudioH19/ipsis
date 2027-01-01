@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import groupby
 from pathlib import Path
 
 from ipsis.nucleo.documentos import CeldaPreparada, DocumentoPreparado, ReferenciaFuente, TablaPreparada
@@ -11,7 +12,7 @@ from ipsis.nucleo.esquemas import ElementRecord
 PARSER_VERSION = "docx-estructura-1"
 PARSER_VERSION_MARKDOWN = "markdown-estructura-1"
 PARSER_VERSION_TEXTO = "texto-estructura-1"
-PARSER_VERSION_PDF = "pdf-estructura-1"
+PARSER_VERSION_PDF = "pdf-estructura-2"
 PARSER_VERSION_LATEX = "latex-estructura-1"
 AVISO_VISUAL = "imágenes o formas: contenido visual no extraído"
 
@@ -213,39 +214,80 @@ def _preparar_desde_parseado(parseado, *, parser_version, avisos_extra=(), forma
     El texto canónico y los offsets son los del parser existente (no se duplica su lectura de
     encabezados). Los títulos son los declarados por ``#`` (Markdown) o los que ese parser
     reconoce en texto plano; las filas de tablas Markdown quedan como párrafos."""
-    elementos, avisos = [], list(parseado.advertencias) + list(avisos_extra)
+    elementos, tablas, avisos = [], [], list(parseado.advertencias) + list(avisos_extra)
     pila: list[tuple[int, str]] = []  # (nivel, element_id) de los títulos abiertos
     seccion: list[str] = []
-    for bloque in parseado.bloques:
-        eid = f"{parseado.doc_id}__e{len(elementos):04d}"
-        if bloque.tipo_contenido == "titulo":
-            nivel = bloque.seccion_nivel
-            pila = [x for x in pila if x[0] < nivel]
-            padre = pila[-1][1] if pila else None
-            pila.append((nivel, eid))
-            seccion = list(bloque.seccion_path)
-            tipo, metadata = "titulo", {"parent_id": padre, "nivel": nivel}
-        else:
-            padre = pila[-1][1] if pila else None
-            # Una fila de tabla Markdown lleva su encabezado en la ruta del parser; aquí la sección
-            # es la del último título, igual que para un párrafo.
-            tipo = "lista" if bloque.tipo_contenido == "lista" else "parrafo"
-            metadata = {"parent_id": padre, "nivel": None}
-            if bloque.tipo_contenido == "tabla":
-                metadata["origen"] = "fila_tabla_markdown"
-        elementos.append(ElementRecord(
-            element_id=eid, tipo=tipo, texto=bloque.texto, offset_inicio=bloque.offset_inicio,
-            offset_fin=bloque.offset_fin, seccion_path=list(seccion),
-            metadata={"orden": len(elementos), **metadata}))
+    for tabla, grupo in groupby(parseado.bloques, lambda b: b.metadata["table_id"] if "declared" in b.metadata else None):
+        if tabla is not None:
+            tablas.append(_tabla_con_celdas(parseado, list(grupo), elementos, pila[-1][1] if pila else None, seccion))
+            continue
+        for bloque in grupo:
+            _agregar_bloque(parseado, bloque, elementos, pila, seccion)
     if any(e.metadata.get("origen") == "fila_tabla_markdown" for e in elementos):
         avisos.append(f"tablas {formato}: cada fila se conserva como párrafo, sin celdas ni encabezados")
     datos_estructura = {"parser": parser_version, "elementos": [e.model_dump(mode="json") for e in elementos],
                         "texto": parseado.texto_completo}
+    if tablas:
+        datos_estructura["tablas"] = [x.model_dump(mode="json") for x in tablas]
     return DocumentoPreparado(
         doc_id=parseado.doc_id, titulo=parseado.doc_titulo, version=str(parseado.version),
-        ruta_origen=str(parseado.ruta_origen), texto_completo=parseado.texto_completo, elementos=elementos,
+        ruta_origen=str(parseado.ruta_origen), texto_completo=parseado.texto_completo, elementos=elementos, tablas=tablas,
         parser_version=parser_version, source_hash="sha256:" + hashlib.sha256(Path(parseado.ruta_origen).read_bytes()).hexdigest(),
         structure_hash=_hash(datos_estructura), advertencias=sorted(set(avisos)))
+
+
+def _agregar_bloque(parseado, bloque, elementos, pila, seccion):
+    eid = f"{parseado.doc_id}__e{len(elementos):04d}"
+    if bloque.tipo_contenido == "titulo":
+        nivel = bloque.seccion_nivel
+        pila[:] = [x for x in pila if x[0] < nivel]
+        padre = pila[-1][1] if pila else None
+        pila.append((nivel, eid))
+        seccion[:] = bloque.seccion_path
+        tipo, metadata = "titulo", {"parent_id": padre, "nivel": nivel}
+    else:
+        padre = pila[-1][1] if pila else None
+        # Una fila de tabla Markdown lleva su encabezado en la ruta del parser; aquí la sección
+        # es la del último título, igual que para un párrafo.
+        tipo = "lista" if bloque.tipo_contenido == "lista" else "parrafo"
+        metadata = {"parent_id": padre, "nivel": None}
+        if bloque.tipo_contenido == "tabla":
+            metadata["origen"] = "fila_tabla_markdown"
+    if "paginas" in bloque.metadata:
+        metadata["paginas"] = bloque.metadata["paginas"]
+    elementos.append(ElementRecord(
+        element_id=eid, tipo=tipo, texto=bloque.texto, offset_inicio=bloque.offset_inicio,
+        offset_fin=bloque.offset_fin, seccion_path=list(seccion),
+        metadata={"orden": len(elementos), **metadata}))
+
+
+def _tabla_con_celdas(parseado, filas, elementos, padre, seccion) -> TablaPreparada:
+    """Una tabla cuyas filas traen sus celdas, como las que declara un PDF. Queda igual que una de Word."""
+    previo = elementos[-1] if elementos and elementos[-1].tipo != "titulo" and elementos[-1].seccion_path == seccion else None
+    tid, inicio, fin = f"{parseado.doc_id}__e{len(elementos):04d}", filas[0].offset_inicio, filas[-1].offset_fin
+    lugar = f"page[{filas[0].metadata['paginas'][0]}]/{filas[0].metadata['table_id']}"
+    elementos.append(ElementRecord(
+        element_id=tid, tipo="tabla", texto=parseado.texto_completo[inicio:fin], offset_inicio=inicio, offset_fin=fin,
+        seccion_path=list(seccion), metadata={"orden": len(elementos), "parent_id": padre, "localizador": lugar, "tipo": "tabla"}))
+    ids, celdas, encabezados = [], [], []
+    for n, fila in enumerate(filas):
+        fid = f"{tid}__r{n:04d}"
+        ids.append(fid)
+        if fila.metadata.get("header"):
+            encabezados.append(n)
+        elementos.append(ElementRecord(
+            element_id=fid, tipo="tabla", texto=fila.texto, offset_inicio=fila.offset_inicio, offset_fin=fila.offset_fin,
+            seccion_path=list(seccion), metadata={"orden": len(elementos), "parent_id": tid, "fila": n, "tipo": "fila",
+                                                  "localizador": f"{lugar}/tr[{n + 1}]", "paginas": fila.metadata["paginas"]}))
+        celdas += [CeldaPreparada(
+            cell_id=f"{fid}__c{c['column']:04d}", fila=n, columna=c["column"], columnas=c["column_span"], texto=c["text"],
+            referencia=ReferenciaFuente(element_id=fid, offset_inicio=c["offset_start"], offset_fin=c["offset_end"],
+                                        localizador=f"{lugar}/tr[{n + 1}]/tc[{k + 1}]")) for k, c in enumerate(fila.metadata["cells"])]
+    return TablaPreparada(
+        table_id=tid, filas=len(filas), columnas=max(c.columna + c.columnas for c in celdas), celdas=celdas,
+        filas_encabezado=encabezados, encabezado_explicito=bool(encabezados) and filas[0].metadata["declared"],
+        contexto_previo_id=previo.element_id if previo is not None else None, filas_ids=ids,
+        referencia=ReferenciaFuente(element_id=tid, offset_inicio=inicio, offset_fin=fin, localizador=lugar))
 
 
 def preparar_markdown(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPreparado:
@@ -265,9 +307,9 @@ def preparar_latex(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPrepara
 
 
 def preparar_pdf(ruta, *, doc_id, doc_titulo, version="1") -> DocumentoPreparado:
-    """PDF con capa de texto (o páginas leídas por OCR). Las secciones son las del outline del PDF o,
-    sin él, las líneas en letra claramente mayor que el cuerpo, como en ``parsear_pdf``; sin ninguna de
-    las dos el documento queda sin secciones y se advierte. Se conservan los avisos de OCR."""
+    """PDF con capa de texto (o páginas leídas por OCR). Las secciones, los párrafos, las listas y las tablas son
+    los de ``parsear_pdf``; si no se reconoce ningún título, el documento queda sin secciones y se advierte. Se
+    conservan los avisos de OCR."""
     from ipsis.ingesta.parsear import parsear_pdf
 
     return _preparar_desde_parseado(parsear_pdf(str(ruta), doc_id, doc_titulo, version),
