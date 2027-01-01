@@ -103,6 +103,8 @@ class PaqueteIdioma(_Estricto):
     unidades_tiempo: dict[str, list[str]] = Field(default_factory=dict)
     calificadores_plazo: dict[str, list[str]] = Field(default_factory=dict)
     referencias_documento: dict[str, list[str]] = Field(default_factory=dict)
+    # Lo que solo cuenta partes («Sección 2», «Anexo 3»): dos de ellas no son dos casos (ipsis.consulta.v2.forma).
+    partes_documento: list[str] = Field(default_factory=list)
     conectores_rango: dict[str, list[str]] = Field(default_factory=dict)  # claves: y (lista), a (rango)
     conectores_fecha: list[str] = Field(default_factory=list)
     conectores_fecha_relativa: list[str] = Field(default_factory=list)

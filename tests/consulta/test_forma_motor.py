@@ -48,14 +48,16 @@ def _motor(candidatos, presentacion=None, **kwargs):
                    plantillas={"abstencion": {"generico": ["No hay evidencia."], "zona_gris_intro": ["Pasajes:"]}}, **kwargs)
 
 
-HERMANAS = [_candidato("c1", "reglamento", ["Prácticas", "Duración"], rango=1),
-            _candidato("c2", "reglamento", ["Prácticas", "Horario"], rango=2)]
+CASOS = [_candidato("c1", "reglamento", ["Prácticas", "Práctica Inicial"], rango=1),
+         _candidato("c2", "reglamento", ["Prácticas", "Práctica Profesional II"], rango=2)]
+VECINAS = [_candidato("c1", "reglamento", ["Prácticas", "Duración"], rango=1),
+           _candidato("c2", "reglamento", ["Prácticas", "Horario"], rango=2)]
 DOS_DOCUMENTOS = [_candidato("c1", "reglamento", ["Prácticas"], rango=1),
                   _candidato("c2", "rubrica", ["Evaluación"], rango=2)]
 OTRA_SECCION = [_candidato("c1", "reglamento", ["Prácticas"], rango=1),
                 _candidato("c2", "reglamento", ["Titulación"], rango=2)]
-ALCANCES = [_candidato("c1", "reglamento", ["Tabla"], alcance="Ingeniería", rango=1),
-            _candidato("c2", "reglamento", ["Tabla"], alcance="Diseño", rango=2)]
+ALCANCES = [_candidato("c1", "reglamento", ["Tabla"], alcance="Práctica I", rango=1),
+            _candidato("c2", "reglamento", ["Tabla"], alcance="Práctica II", rango=2)]
 
 
 def _forma(candidatos, **kwargs):
@@ -64,29 +66,50 @@ def _forma(candidatos, **kwargs):
 
 
 def test_sin_opciones_la_forma_se_publica_porque_esta_encendida_por_defecto():
-    assert _motor(HERMANAS).consultar(PREGUNTA, "s").contrato_http["forma_resultados"] == "variantes"
+    assert _motor(CASOS).consultar(PREGUNTA, "s").contrato_http["forma_resultados"] == "variantes"
 
 
 @pytest.mark.parametrize("candidatos, esperada", [
-    (HERMANAS, "variantes"), (ALCANCES, "variantes"), (DOS_DOCUMENTOS, "documentos"), (OTRA_SECCION, "neutral")])
+    (CASOS, "variantes"), (ALCANCES, "variantes"), (VECINAS, "neutral"), (DOS_DOCUMENTOS, "documentos"), (OTRA_SECCION, "neutral")])
 def test_la_forma_sale_de_lo_publicado(candidatos, esperada):
     assert _forma(candidatos) == esperada
 
 
+@pytest.mark.parametrize("pregunta, esperada", [
+    ("¿Cuántas horas dura la práctica?", "variantes"),
+    ("¿Cuántas horas dura la práctica inicial?", "neutral"),              # ya dijo cuál, y es la primera
+    ("¿Cuántas horas dura la práctica profesional?", "variantes"),        # dijo otro
+    ("¿Cuántas horas dura la inicial y cuántas la 2?", "variantes"),      # los dos: «2» es «II»
+])
+def test_con_el_caso_en_la_pregunta_no_se_vuelve_a_preguntar(pregunta, esperada):
+    from ipsis.lenguaje.paquete import cargar_paquete
+
+    resultado = _motor(CASOS, presentacion={"activo": True}, idioma=cargar_paquete("es")).consultar(pregunta, "s")
+    assert resultado.contrato_http["forma_resultados"] == esperada
+
+
+def test_las_partes_de_un_documento_no_son_casos():
+    from ipsis.lenguaje.paquete import cargar_paquete
+
+    articulos = [_candidato(f"c{n}", "reglamento", ["Prácticas", f"Artículo {n}"], rango=n) for n in (1, 2)]
+    resultado = _motor(articulos, presentacion={"activo": True}, idioma=cargar_paquete("es")).consultar(PREGUNTA, "s")
+    assert resultado.contrato_http["forma_resultados"] == "neutral"
+
+
 def test_una_sola_fuente_es_neutral():
-    assert _forma(HERMANAS[:1]) == "neutral"
+    assert _forma(CASOS[:1]) == "neutral"
 
 
 APAGADA = {"activo": False}
 
 
 def test_apagada_no_deja_ninguna_clave():
-    resultado = _motor(HERMANAS, presentacion=APAGADA).consultar(PREGUNTA, "s")
+    resultado = _motor(CASOS, presentacion=APAGADA).consultar(PREGUNTA, "s")
     assert "forma_resultados" not in resultado.contrato_http and "forma_resultados" not in resultado.diagnostico
     assert "result_shape" not in respuesta_publica(resultado.contrato_http)
 
 
-@pytest.mark.parametrize("candidatos", [HERMANAS, DOS_DOCUMENTOS, OTRA_SECCION, ALCANCES])
+@pytest.mark.parametrize("candidatos", [CASOS, DOS_DOCUMENTOS, OTRA_SECCION, ALCANCES])
 def test_encenderla_no_cambia_ni_el_contenido_ni_el_orden(candidatos):
     def publicado(resultado):
         return ([e.model_dump(mode="json") for e in resultado.evidencias],
@@ -142,7 +165,7 @@ def test_pedir_mas_resultados_no_trae_forma():
 
 
 @pytest.mark.parametrize("candidatos, publica", [
-    (HERMANAS, "variants"), (DOS_DOCUMENTOS, "documents"), (OTRA_SECCION, "neutral")])
+    (CASOS, "variants"), (DOS_DOCUMENTOS, "documents"), (OTRA_SECCION, "neutral")])
 def test_la_api_publica_result_shape(candidatos, publica):
     contrato = _motor(candidatos, presentacion={"activo": True}).consultar(PREGUNTA, "s").contrato_http
     salida = respuesta_publica(contrato)
@@ -151,7 +174,7 @@ def test_la_api_publica_result_shape(candidatos, publica):
 
 
 def test_la_api_traduce_las_cuatro_formas():
-    base = _motor(HERMANAS).consultar(PREGUNTA, "s").contrato_http
+    base = _motor(CASOS).consultar(PREGUNTA, "s").contrato_http
     for interna, publica in {"clara": "clear", "variantes": "variants", "documentos": "documents",
                              "neutral": "neutral"}.items():
         assert respuesta_publica({**base, "forma_resultados": interna})["result_shape"] == publica

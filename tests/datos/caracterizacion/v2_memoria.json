@@ -132,7 +132,7 @@
     "has_more": true,
     "plan": "gray_zone",
     "response_mode": "ranked_sources",
-    "result_shape": "variants",
+    "result_shape": "neutral",
     "service_level": "normal",
     "status": "related"
   },

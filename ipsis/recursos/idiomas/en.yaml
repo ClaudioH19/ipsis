@@ -232,6 +232,7 @@ referencias_documento:
   capitulo:
   - chapter
   - chapters
+partes_documento: [article, section, chapter, title, annex, appendix, part, paragraph, clause, item, page, slide, table, figure, chart, exhibit, schedule, example, step]
 conectores_rango:
   y:
   - and

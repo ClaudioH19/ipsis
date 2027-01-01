@@ -144,7 +144,7 @@ def extraer_montos(texto: str) -> list[Entidad]:
 _ROMANOS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 
 
-def _romano_a_entero(texto: str) -> int | None:
+def romano_a_entero(texto: str) -> int | None:
     total, previo = 0, 0
     for c in reversed(texto.upper()):
         valor = _ROMANOS.get(c)
@@ -295,7 +295,7 @@ def extraer_articulos(texto: str, paquete=None) -> list[Entidad]:
         canon = reglas.referencias[m.group(1).casefold()]
         n1 = m.group(2)
         if not n1.isdigit():
-            if _romano_a_entero(n1) is None or not n1.isupper():
+            if romano_a_entero(n1) is None or not n1.isupper():
                 continue
             n1 = n1.lower()
         valor = f"{canon}_{n1}"

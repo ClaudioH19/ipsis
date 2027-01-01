@@ -18,7 +18,7 @@ def fr():
     return modulo
 
 
-def fila(id_, split, rango_final, margen=None, perfil="medium", doc2="d", seccion=("R", "A"), seccion2=("R", "B"),
+def fila(id_, split, rango_final, margen=None, perfil="medium", doc2="d", seccion=("R", "Práctica I"), seccion2=("R", "Práctica II"),
          alcance=None, alcance2=None, tipo="logit_reranker", una_fuente=False):
     """Una pregunta con dos fuentes publicadas cuyo margen es ``margen`` (la segunda vale 0)."""
     publicadas = [{"rango": 1, "chunk_id": f"{id_}-1", "doc_id": "d", "seccion_path": list(seccion), "score": margen,
@@ -51,7 +51,7 @@ def test_wilson_inferior_penaliza_las_muestras_chicas(fr):
 
 def test_hit_por_relacion(fr):
     filas = [fila("m1", "dev", 1, margen=1.0, doc2="otro"), fila("m2", "dev", 2, margen=1.0, doc2="otro"),
-             fila("v1", "dev", 1, margen=1.0, seccion=("R", "A"), seccion2=("R", "B")),
+             fila("v1", "dev", 1, margen=1.0),
              fila("o1", "dev", 3, margen=1.0, seccion=("R", "A"), seccion2=("R", "A")),
              fila("u1", "dev", 1, una_fuente=True, margen=2.0)]
     r = fr.por_relacion(filas)
@@ -105,7 +105,7 @@ def test_las_formas_resultantes_usan_la_funcion_del_motor(fr):
     from ipsis.consulta.v2.forma import forma_de_pagina
 
     informe = fr.analizar_perfil(escenario(), 0.98, 0.30)
-    esperadas = {"clara": 10, "variantes": 10, "documentos": 0, "neutral": 0}      # margen ≥ 5 → clara; el resto, hermanas
+    esperadas = {"clara": 10, "variantes": 10, "documentos": 0, "neutral": 0}      # margen ≥ 5 → clara; el resto, dos casos
     assert informe["formas"]["dev"] == esperadas
     assert forma_de_pagina(escenario()[0]["publicadas"], activo=True, margen_claro=5.0) == "clara"
     sin_tau = fr.analizar_perfil(escenario(), 0.98, 0.99)                          # ningún τ: no hay «clara»

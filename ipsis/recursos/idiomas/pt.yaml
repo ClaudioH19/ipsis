@@ -237,6 +237,7 @@ referencias_documento:
   - capítulo
   - capitulo
   - capítulos
+partes_documento: [artigo, seção, capítulo, título, anexo, apêndice, parte, parágrafo, ponto, item, página, tabela, quadro, figura, gráfico, exemplo, passo, etapa]
 conectores_rango:
   y:
   - e

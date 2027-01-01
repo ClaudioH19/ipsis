@@ -177,6 +177,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Fixed
 
+- **The assistant spoke of cases that were not there.** "The answer changes with the case. Which one is yours?" came out over any two
+  neighbouring sections of a document, such as "Required documents" and "Student". Now only when their names are variants of one,
+  such as "Práctica Profesional I" and "Práctica Inicial", and the question does not say which. With 759 questions over real PDF it
+  went from 129 to 2 ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md#update-2027-01-01-what-counts-as-a-case)). The
+  same goes for `result_shape: variants` in `/ask`. The sources, their order and their text do not change, and there is no need to reindex.
 - **Figures of a PDF went missing.** The reading of PDF added on 2027-01-01 (`197eb90`) took figures, column names and whole rows close to
   the edge of a page for page numbers or running headers, and left them out of the sources. It happened above all in long reports with
   tables and in cropped PDF. Run `ipsis sync` once.

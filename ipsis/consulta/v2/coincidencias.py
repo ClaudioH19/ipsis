@@ -90,4 +90,16 @@ def coincidencias(palabras: list[Palabra], texto: str, rotulos: str, paquete) ->
     return halladas, ausentes
 
 
-__all__ = ["Palabra", "coincidencias", "palabras_de"]
+def menciona(palabras: list[Palabra], pregunta: str, nombre: str, paquete) -> bool:
+    """Si la pregunta dice ``nombre``, aunque sea en parte y con otra forma: «licitaciones privadas», o «2» por «II»."""
+    from ipsis.lenguaje.entidades import romano_a_entero
+
+    def numeros(escritas):
+        return {int(p) if p.isdigit() else romano_a_entero(p.upper()) for p in escritas
+                if p.isdigit() and len(p) < 4 or _ROMANO.fullmatch(p)}
+
+    return bool(coincidencias(palabras, nombre, "", paquete)[0] or numeros(_PALABRA.findall(nombre)) & numeros(
+        [*(p for p in _PALABRA.findall(pregunta) if p.isdigit()), *(p.escrita for p in palabras)]))
+
+
+__all__ = ["Palabra", "coincidencias", "menciona", "palabras_de"]

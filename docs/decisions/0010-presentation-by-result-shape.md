@@ -13,8 +13,8 @@ answer).
 
 - The engine **describes the page**, it does not change it. `MotorV2` computes the shape of the first
   page from what is already published (`ipsis/consulta/v2/forma.py`) and the API returns it as
-  `result_shape`: `variants` (the first two sources are variants of the same thing: same document and
-  sibling sections, or different scopes), `documents` (they come from different documents) or `neutral`.
+  `result_shape`: `variants` (the first two sources are cases of the same thing, see
+  [what counts as a case](#update-2027-01-01-what-counts-as-a-case)), `documents` (they come from different documents) or `neutral`.
   Which sources are shown, their order, windows and scores do not change.
 - The widget picks messages and layout from the shape: "It depends on your case" and a "Choose your case"
   row of shortcuts for `variants`; "Found in several documents" and a mark at each document change for
@@ -42,14 +42,41 @@ The shape contract above stays; the layout changes:
 
 Sources, order and texts do not change.
 
+## Update (2027-01-01): what counts as a case
+
+`variants` used to be any two sibling sections of a document, so the assistant said "the answer changes with the case" over sections
+such as "Required documents" and "Student". It now needs two names that are variants of one:
+
+- The scopes of the two sources or, in sibling sections, their titles, without their numbering. They share a word of four letters or
+  more and change in one or two: "Práctica Profesional I" and "Práctica Inicial".
+- Parts that only count ("Article 8", "Article 9"; `partes_documento` in the language pack), a topic and its detail ("Insurance",
+  "Insurance coverage") and the questions of an FAQ are not cases.
+- If the question already says the case of the first source and no other ("practice 2" says "Práctica II"), the page is `neutral`: there is
+  nothing to choose.
+
+When in doubt the page is `neutral`, whose message is always true. So cases whose names share no word ("Interns", "Contract staff") are
+not announced, although their sheets are shown as always.
+
+Measured in `light`, with the sources and their order unchanged:
+
+| The assistant says that there are several cases | Before | Now |
+|---|---|---|
+| 759 questions over 60 public PDF and two internship regulations | 129 | 2 |
+| 1,146 questions of the banks of the repository | 668 | 13 |
+| 28 questions that do not say the case, over two of those banks | not measured | 19 |
+
+The 129 pairs were read one by one: almost all are unrelated sections, and in the few that do compare two things (the licences of two
+companies, hogs and cattle) the question already says which. The 2 left are wrong. In the banks most questions say their case; the 13
+ask for one that the document does not have. Of the last 28, written for this measurement, the other 9 stay `neutral` because the first two
+names do not look alike enough or the question repeats a word of one of them.
+
 ## Evidence
 
 Measured on three real institutional documents (56 questions). The margin between the first two scores separates correct first sources only in `medium`
 (reranker logit): a margin of about 3.6 gave 21 of 21 correct on the first source, but the Wilson 95 %
 lower bound does not reach 0.98 with so few cases, and the questions were written by the same assistant
 that builds the system. In `light` (retrieval score, relative to the query) no margin reached 0.98.
-Among `variants` pages the first source was right in 83 % (dev) and 62.5 % (test) of the cases, which is
-where "It depends on your case" helps most. About 40 % of `medium` pages would stay `neutral`.
+Among `variants` pages, with the definition of that date, the first source was right in 83 % (dev) and 62.5 % (test) of the cases.
 
 ## Limits
 
