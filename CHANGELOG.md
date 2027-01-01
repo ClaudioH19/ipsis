@@ -30,6 +30,10 @@ a minor change may break compatibility and is marked as such.
   also searched with the title of its table, above it or below it. With 524 questions over 60 public PDF, the answer is seen in one of
   the three cards in 333 (301 with the previous reading of PDF); when it is in a table, in 163 of 275 (133). If you had already run
   `ipsis sync` with the previous reading of PDF, run it once more.
+- **The lines of a PDF table are read too** ([ADR 0020](docs/decisions/0020-read-the-structure-of-a-pdf.md#tables-drawn-with-lines)). A
+  cell with several lines of text stays in one row, merged cells keep their place, and the title written inside the table goes before it. In 67
+  public PDF with their tables marked by people, 2,219 of 2,459 rows come out whole (1,973 before). Run `ipsis sync` once in the projects
+  with PDF, and import the golden again if it has questions over them.
 - **The open source shows the row that matched.** Of a long table, in any format, the widget and `ipsis chat` show the names of its
   columns and the rows from the one that matched, in place of a notice to open the context, and the text next to a short table is no
   longer left out. A table split between two sources is still a table in both. Columns of figures take less room, so more of them fit on

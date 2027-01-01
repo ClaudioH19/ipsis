@@ -1,6 +1,6 @@
 # ADR 0020: read the structure of a PDF, declared or visible
 
-Status: implemented (2027-01-01). Tables were revised the same day, see [Tables, second version](#tables-second-version).
+Status: implemented (2027-01-01). Tables were revised the same day, see [Tables, second version](#tables-second-version) and [Tables drawn with lines](#tables-drawn-with-lines).
 
 ## Context
 
@@ -119,13 +119,55 @@ The cropped and sideways pages, and the dates that name columns, were fixed afte
 these figures do not include them. Asked again only to check that nothing got worse, the 425 questions that are not over financial
 reports gave the same (277 seen in one of the three cards, before 276): pages like those are few.
 
+## Tables drawn with lines
+
+The second version looked only at the letters. A cell of three lines of text came out as three rows, and a merged cell lost its place, even
+when the page draws the border of each cell. Now the lines are read too (`ipsis/ingesta/rejas_pdf.py`):
+
+- **Lines that cross make cells.** What is inside a cell stays together, in as many lines as it takes, and a merged cell says how many rows
+  and columns it covers. Filled rectangles count as lines: many tables are drawn with them.
+- **Lines only between rows, or rows painted in turns,** separate the rows, and the space between the letters separates the columns.
+- **The lines are only followed if they help.** Many tables draw them under the names of the columns or over the totals: if there are several
+  rows between two lines, each one comes out on its own. If each row is a single line of text, the lines add nothing and it is read as before.
+  Nor are they followed if the box only goes around the figures, with the name of each row outside, or around a whole section of a balance.
+- **A frame is not a table.** A box around a paragraph, the axes of a chart or a form with icons stay as text.
+- **The title written inside the table,** in a cell from side to side, goes before it, as what introduces it.
+- **Figures next to the edge of the page that belong to a table** are not taken for page numbers, and text drawn twice to look bold is read once.
+
+**Rows that come out whole.** The 67 PDF of the [ICDAR 2013 table competition](https://github.com/tabulapdf/tabula-java), with 2,459 rows of two
+or more cells marked by people. The rules were written with other documents, and this was the first time these were read. A row counts if one of
+ours has exactly its text, in order:
+
+| | Second version | With the lines |
+|---|---|---|
+| Rows that come out whole | 1,973 (80 %) | **2,215 (90 %)** |
+| And split in the same cells | 1,866 (76 %) | **2,117 (86 %)** |
+
+248 rows win and 6 lose. Later rules (names of columns without a line under them or between them, boxes that only go around the figures) were
+written after seeing these results; with them there are 2,219 and 2,134.
+
+**Answers that are seen.** 703 questions over 60 public PDF, `light` profile. Whole rows barely change what is seen in the cards:
+
+| | Second version | With the lines |
+|---|---|---|
+| The answer is seen in the first card | 381 | **388** |
+| It is seen in one of the three | 453 | **457** |
+| The first source contains it | 469 | **472** |
+| One of the three contains it | **562** | 559 |
+
+In the first card 15 questions win and 8 lose. Of the 308 whose answer is in a table, it is seen in the first card in 151 (147 before) and in
+one of the three in 187 (186). Administrative documents gain the most (85 of 144, before 77) and academic papers lose (91 of 169, before 95). The
+last rules were written after a first measurement with these documents, which gave almost the same (387 and 456).
+
+Reading takes about a tenth longer (43 ms per page, before 39). In 560 PDF not one letter of a table is lost when it is put in its cells.
+
 ## Limits
 
 - **The first source has the answer less often** and is half as long. Who reads only the first one, whole, loses; who reads the
   passage of the three cards, or the same amount of text, wins.
 - Deduced headings can be missing or left over, above all in slides, brochures and forms. Exporting with heading styles avoids it.
-- Tables without regular columns, or with cells of several lines, can be read with rows joined or cut: of 205 rows checked in those
-  documents, four in ten did not come out whole. Merged cells are not always recognized.
+- One row in ten still does not come out whole: above all, tables without lines whose cells take several lines of text, or whose columns are
+  not regular. An earlier version of this page said four in ten; most of those were mistakes in the transcriptions used to check them.
 - A scan whose text was put by another program is read with the mistakes of that program.
 - Questions over tables that compare or calculate are still not answered.
 

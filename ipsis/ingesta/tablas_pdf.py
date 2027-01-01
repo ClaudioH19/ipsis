@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from statistics import median
 
 MIN_FILAS = 3             # con dos celdas o más
+PALABRAS_FILA = 120       # una fila más larga es una página armada con una tabla, no un dato
 PALABRAS_CELDA = 6        # lo normal en una celda; en dos columnas de texto son más
 PALABRAS_ROTULO = 12      # lo más largo que puede ser el nombre de una fila
 _ALTO_NOMBRES = 7.0       # hasta dónde, en letras, puede llegar lo que nombra las columnas por encima de la primera fila
@@ -46,6 +47,7 @@ class Celda:
     x1: float
     columna: int = 0
     columnas: int = 1
+    filas: int = 1
 
 
 @dataclass
@@ -393,6 +395,8 @@ def _filas(renglones: list[Renglon], columnas) -> list[Renglon]:
                 previa.texto = (previa.texto[:-1] if not une else previa.texto) + une + c.texto
                 previa.x1, previa.columnas = c.x1, max(previa.columnas, c.columnas)
         fila.celdas.sort(key=lambda c: c.columna)
+        for a, b in zip(fila.celdas, fila.celdas[1:]):  # un renglón puede abarcar dos columnas y el siguiente, solo una
+            a.columnas = min(a.columnas, b.columna - a.columna)
         fila.tramos = [*fila.tramos, *r.tramos]
     return salida
 
@@ -428,7 +432,9 @@ def _encabezados(filas: list[Renglon]) -> int:
             suyos = [datos(g) for g in resto]
             sobre_datos = any(sum(k in d for d in suyos) >= 0.5 * len(resto) for k in range(filas[0].celdas[-1].columna + 1))
             distinta = len(resto) > 1 and all(letra(f).isdisjoint(letra(g)) for g in resto)
-            if datos(f) or not (sobre_datos or distinta):
+            # «    | 26/2/2015», encima de «Sede | Cupos | Rebaja»
+            fecha = f.celdas[0].columna > 0 and not resto[0].celdas[0].columna and len(resto[0].celdas) > len(f.celdas) and not suyos[0]
+            if datos(f) and not fecha or not (sobre_datos or distinta):
                 break
         n += 1
     while n and len(filas[n - 1].celdas) == 1:  # un rótulo entre filas, no el nombre de una columna
@@ -474,6 +480,21 @@ def _con_nombres(tabla: Tabla, antes: list[Renglon]) -> int:
         r.celdas[0].columna, r.celdas[0].columnas = 0, 1
     tabla.filas, tabla.encabezados = [*filas, *rotulos, *datos], len(filas)
     return cuantos + len(rotulos)
+
+
+def con_nombres_de_arriba(partes: list, dibujadas: list[Tabla]) -> list:
+    """``partes`` con los nombres de columna que quedaron encima de cada tabla de ``dibujadas`` dentro de ella."""
+    salida: list = []
+    for p in partes:
+        if any(p is t for t in dibujadas) and salida and not isinstance(salida[-1], Tabla):
+            desde = len(salida)
+            while desde and not isinstance(salida[desde - 1], Tabla) and salida[desde - 1].pagina == p.filas[0].tramos[0].pagina:
+                desde -= 1
+            antes = _renglones(salida[desde:])
+            if sobra := sum(len(r.tramos) for r in antes[len(antes) - _con_nombres(p, antes):]):
+                del salida[-sobra:]
+        salida.append(p)
+    return salida
 
 
 def _por_altura(renglones: list[Renglon], techo: float, letra: float) -> list[list[Renglon]]:

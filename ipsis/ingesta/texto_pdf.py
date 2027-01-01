@@ -16,13 +16,13 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from itertools import groupby
 from statistics import median
 
-from ipsis.ingesta import tablas_pdf
+from ipsis.ingesta import rejas_pdf, tablas_pdf
 
 FACTOR_TITULO = 1.15      # un título usa letra al menos así de grande frente al cuerpo
 LARGO_TITULO = 120
-PALABRAS_FILA = 120       # una fila más larga es una página armada con una tabla, no un dato
 _MARGEN = 0.14            # parte de la hoja, arriba y abajo, donde van los encabezados y los pies
 _PALABRAS_SECCION = 15     # lo mínimo que suele haber bajo los títulos de un mismo estilo
 _REPETIDA = 3             # páginas con la misma línea en el mismo sitio
@@ -66,6 +66,8 @@ class Tramo:
     columnas: bool = False  # un espacio ancho lo divide: es la fila de una tabla que el PDF no declara
     trozos: tuple = ()      # si tiene espacios anchos, ((x0, x1, texto), …) de cada parte
     negrita: bool = False   # más gruesa que el cuerpo del documento
+    reja: tuple | None = None   # (reja, fila, columna), si está en una celda dibujada con líneas
+    banda: tuple | None = None  # (pauta, cuál), si solo hay líneas horizontales entre las filas
 
     def dentro_de(self, *roles):
         return next((x for x in reversed(self.ruta) if x[0] in roles), None)
@@ -76,7 +78,7 @@ class Parrafo:
     tramos: list[Tramo]
     nivel: tuple | None = None    # clase de título; ``None`` si no lo es
     celda: tuple | None = None    # (tabla, fila, celda)
-    columna: tuple | None = None  # (columna, cuántas abarca), si la tabla se reconoció por su dibujo
+    columna: tuple | None = None  # (columna, cuántas abarca, cuántas filas), si la tabla se reconoció por su dibujo
     ocr: tuple | None = None      # el evento que leyó el OCR, ya clasificado
     abre: bool = False            # «ANEXO 1» al comienzo de una hoja: no cuelga de lo anterior
     texto: str = field(init=False)
@@ -145,6 +147,7 @@ class _Pagina:
         esquinas = self._derecho(*self.borde[:2]), self._derecho(*self.borde[2:])
         (self.izquierda, self.derecha), (self.pie, self.cima) = (sorted(lados) for lados in zip(*esquinas))
         self.rutas = self._etiquetas(pagina)
+        self.rejas, self.pautas = rejas_pdf.lineas_de(pagina, self._derecho)
 
     def _giro(self) -> int:
         """Cuántos cuartos de vuelta tiene el texto de la hoja, si casi todo está girado igual."""
@@ -244,10 +247,18 @@ class _Pagina:
         (_, x1, y0, _), (x0, _, y1, _) = self._caja(a), self._caja(b)
         return x0 < x1 - tamano and abs(y0 - y1) > 0.6 * tamano
 
+    def _reja(self, i: int) -> tuple | None:
+        """La celda dibujada en la que cae la letra ``i``."""
+        x0, x1, y0, y1 = self._caja(i)
+        for r in self.rejas:
+            if lugar := r.lugar((x0 + x1) / 2, (y0 + y1) / 2):
+                return r, *lugar[:2]
+        return None
+
     def tramos(self) -> list[Tramo]:
         pdf, hoja, salida = self.pdf, self.hoja, []
-        letras, desde, datos, ancho, huecos = [], None, None, False, []
-        x, y = ctypes.c_double(), ctypes.c_double()
+        letras, desde, datos, ancho, huecos, lugar = [], None, None, False, [], None
+        x, y, iguales = ctypes.c_double(), ctypes.c_double(), defaultdict(list)
 
         def cerrar(corte=False):
             nonlocal letras, desde, ancho, huecos
@@ -257,10 +268,21 @@ class _Pagina:
             if texto.strip() and desde is not None and any(map(self._se_ve, desde)):
                 pdf.FPDFText_GetCharOrigin(hoja, desde[0], x, y)
                 (x0, y0), x1 = self._derecho(x.value, y.value), self._caja(desde[1])[1]
+                if self.rejas and self._objeto(desde[0])[0] < datos[0]:  # «ᴿ 6.895»: la altura es la de la cifra, no la de su nota
+                    propia = next(i for i in range(desde[0], desde[1] + 1) if self._objeto(i)[0] == datos[0])
+                    pdf.FPDFText_GetCharOrigin(hoja, propia, x, y)
+                    y0 = self._derecho(x.value, y.value)[1]
                 limites = [(0, None, x0), *huecos, (len(letras), x1, None)]
                 trozos = tuple((a[2], b[1], " ".join(_letras_validas("".join(letras[a[0]:b[0]])).split()))
                                for a, b in zip(limites, limites[1:]))
-                salida.append(Tramo(" ".join(texto.split()), self.numero, x0, x1, y0, *datos, corte, ancho, trozos if huecos else ()))
+                texto = " ".join(texto.split())
+                # Una sombra o una negrita hecha a mano dibuja dos veces lo mismo.
+                encima = any(abs(t.x0 - x0) + abs(t.y - y0) < 0.1 * datos[0] for t in iguales[texto])
+                if not encima:
+                    banda = next(((p, k) for p in self.pautas if (k := p.banda((x0 + x1) / 2, y0)) is not None), None)
+                    salida.append(Tramo(texto, self.numero, x0, x1, y0, *datos, corte, ancho, trozos if huecos else (),
+                                        reja=lugar, banda=banda))
+                    iguales[texto].append(salida[-1])
             letras, desde, ancho, huecos = [], None, False, []
 
         for i in range(hoja.count_chars()):
@@ -275,11 +297,17 @@ class _Pagina:
             if letra.isspace():
                 letras.append(" ")
                 continue
-            suyo = self._objeto(i)
+            suyo, celda = self._objeto(i), self._reja(i) if self.rejas else None
+            # Una palabra que se pasa de su celda sigue siendo suya: la línea solo corta donde hay un espacio.
+            if desde is not None and celda != lugar and (letras[-1] == " " or self._caja(i)[0] - self._caja(desde[1])[1] > 0.15 * datos[0]):
+                cerrar()
+            # En una celda, el signo de la moneda puede venir después de su cifra y estar antes.
+            if desde is not None and lugar and letras[-1] == " " and self._caja(i)[1] < self._caja(desde[0])[0]:
+                cerrar()
             if desde is not None and (suyo[3:] != datos[3:] or letras[-1] == " " and self._otro_renglon(desde[1], i, datos[0])):
                 cerrar()
             if desde is None:
-                letras, desde, datos, pesos = [], [i, i], suyo, Counter()
+                letras, desde, datos, pesos, lugar = [], [i, i], suyo, Counter(), celda
             elif letras[-1] == " ":
                 fin, comienzo = self._caja(desde[1])[1], self._caja(i)[0]
                 hueco = comienzo - fin
@@ -343,9 +371,13 @@ def _sin_adornos(paginas: list[list[Tramo]], visibles: list[tuple[float, float]]
     def celdas(t):
         return [x for u in renglon(t) for x in ([c for *_, c in u.trozos] or [u.texto])]
 
+    def en_tabla(t):
+        """Si está en una tabla del cuerpo de la hoja. El recuadro de un encabezado o un pie cabe entero en el margen."""
+        return t.reja is not None and sum(margenes[t.pagina][0] < y < margenes[t.pagina][1] for y in t.reja[0].ys) > 1
+
     def cuenta_hojas(t):
         texto = clave(t)
-        return ("#" in texto and _SOLO_NUMERO.fullmatch(texto) and len(hojas[texto]) >= bastan
+        return not en_tabla(t) and ("#" in texto and _SOLO_NUMERO.fullmatch(texto) and len(hojas[texto]) >= bastan
                 or bool(re.fullmatch(r"[ivxl]{1,6}", t.texto)) and len(renglon(t)) < 4)  # no las letras sueltas de una palabra
 
     vistos, salida = set(), []
@@ -358,7 +390,7 @@ def _sin_adornos(paginas: list[list[Tramo]], visibles: list[tuple[float, float]]
             fuera = sorted((t for t in orillas[n] if (t.y > sum(visibles[n]) / 2) == arriba), key=lambda t: -t.y if arriba else t.y)
             for t in fuera:
                 if id(t) not in quita | repetidas:
-                    if sum(bool(tablas_pdf.PERIODO.fullmatch(x)) for x in celdas(t)) > 1:  # «31.3.2005  31.3.2006»
+                    if en_tabla(t) or sum(bool(tablas_pdf.PERIODO.fullmatch(x)) for x in celdas(t)) > 1:  # «31.3.2005  31.3.2006»
                         break
                     bastantes = muchas if t.dentro_de("TD", "TH") else _REPETIDA
                     if len(sitios[clave(t), round(t.y / 8)]) < bastantes and len(hojas[clave(t)]) < muchas:
@@ -445,8 +477,17 @@ def _celda(t: Tramo) -> tuple | None:
 def _parrafos(tramos: list[Tramo]) -> list[Parrafo]:
     """Junta los renglones de cada párrafo. Manda el elemento declarado; sin él, el espacio, la letra y la puntuación. Las
     tablas que se reconocen por su dibujo salen celda por celda, como las declaradas."""
-    tramos = tablas_pdf.por_filas(tramos)
-    partes = tablas_pdf.separar(tramos)
+    partes, libres, dibujadas = [], [], []
+    for con_reja, suyos in groupby(_con_rejas(tramos), lambda t: isinstance(t, tablas_pdf.Tabla)):
+        if con_reja:
+            dibujadas += (suyas := list(suyos))
+            partes += suyas
+        else:
+            sueltos = tablas_pdf.por_filas(list(suyos))
+            libres += sueltos
+            partes += tablas_pdf.separar(sueltos)
+    partes = tablas_pdf.con_nombres_de_arriba(partes, dibujadas)
+    tramos = libres
     saltos = [a.y - b.y for a, b in zip(tramos, tramos[1:]) if a.pagina == b.pagina and 0.5 * a.tamano < a.y - b.y < 2.2 * a.tamano]
     interlinea = median(saltos) if saltos else 14.0
     derecha = defaultdict(list)
@@ -468,7 +509,7 @@ def _parrafos(tramos: list[Tramo]) -> list[Parrafo]:
                 for celda in fila.celdas:
                     tipo = "TH" if f < t.encabezados else "TD"
                     p = Parrafo(fila.tramos, celda=(("Table", n), ("TR", (n, f)), (tipo, (n, f, celda.columna))),
-                                columna=(celda.columna, celda.columnas))
+                                columna=(celda.columna, celda.columnas, celda.filas))
                     p.texto = celda.texto
                     salida.append(p)
             continue
@@ -477,6 +518,45 @@ def _parrafos(tramos: list[Tramo]) -> list[Parrafo]:
         actual.append(t)
     cerrar()
     return salida
+
+
+def _con_rejas(tramos: list[Tramo]) -> list:
+    """``tramos`` con los de cada tabla dibujada con líneas reemplazados por ella, en el lugar del primero."""
+    def dibujo(t):
+        return None if _celda(t) else id(t.reja[0]) if t.reja else id(t.banda[0]) if t.banda else None
+
+    suyos, hojas = defaultdict(list), defaultdict(list)
+    for t in tramos:
+        suyos[dibujo(t)].append(t)
+        hojas[t.pagina].append(t)
+    tablas = {}  # id del dibujo → sus tramos y su tabla
+    for k, v in suyos.items():
+        if k is None:
+            continue
+        titulo = rejas_pdf.titulo_de(v)
+        filas = [t for t in v if t not in titulo]
+        if v[0].reja:
+            tabla = filas and rejas_pdf.tabla_de(v[0].reja[0], filas, _unir)
+        elif not (tabla := filas and rejas_pdf.tabla_de_pauta(filas, _unir)):
+            filas = [t for t in filas if not t.banda[0].es_ultima(t.banda[1])]
+            tabla = filas and rejas_pdf.tabla_de_pauta(filas, _unir)
+        if tabla:
+            tablas[k] = [*titulo, *filas], titulo, tabla
+
+    def ajenos(k, tabla):
+        """Lo que hay en la hoja fuera de ``tabla``. Otra tabla dibujada al lado solo cuenta si a esta le faltan los nombres."""
+        hoja, todos = hojas[tabla.filas[0].tramos[0].pagina], rejas_pdf.sin_nombres(tabla)
+        return [t for t in hoja if (d := dibujo(t)) != k and (todos or d not in tablas)]
+
+    while sueltas := [k for k, (_, _, tabla) in tablas.items() if rejas_pdf.le_faltan_celdas(tabla, ajenos(k, tabla))]:
+        for k in sueltas:
+            del tablas[k]
+    reemplazo = {}  # id del tramo → lo que va en su lugar
+    for v, titulo, tabla in tablas.values():
+        propios = {id(t): [] for t in v}
+        reemplazo |= propios
+        reemplazo[next(id(t) for t in tramos if id(t) in propios)] = [*titulo, tabla]
+    return [x for t in tramos for x in reemplazo.get(id(t), [t])]
 
 
 def _es_el_siguiente(a: str, b: str) -> bool:
@@ -804,10 +884,10 @@ def _filas(parrafos: list[Parrafo]) -> list[tuple[bool, list[dict]]] | None:
     for fila, celdas in filas.items():
         nueva = []
         for k, suyos in enumerate(celdas.values()):
-            columna, abarca = suyos[0].columna or (k, 1)
-            nueva.append({"column": columna, "column_span": abarca, "row_span": 1, "text": " ".join(p.texto for p in suyos)})
+            columna, abarca, alto = suyos[0].columna or (k, 1, 1)
+            nueva.append({"column": columna, "column_span": abarca, "row_span": alto, "text": " ".join(p.texto for p in suyos)})
         salida.append((fila in encabezados, nueva))
-    largas = max(sum(len(c["text"].split()) for c in celdas) for _, celdas in salida) > PALABRAS_FILA
+    largas = max(sum(len(c["text"].split()) for c in celdas) for _, celdas in salida) > tablas_pdf.PALABRAS_FILA
     if len(salida) < 2 or max(len(c) for _, c in salida) < 2 or largas:
         return None
     return salida

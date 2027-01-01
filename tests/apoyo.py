@@ -50,11 +50,13 @@ def _pdf_pagina_vacia() -> bytes:
     return _pdf_de_objetos(objs)
 
 
-def pdf_con_letras(paginas: list[list[tuple]], arbol: list | None = None, giro: int = 0, visible: tuple | None = None) -> bytes:
+def pdf_con_letras(paginas: list[list[tuple]], arbol: list | None = None, giro: int = 0, visible: tuple | None = None,
+                   dibujo: str = "") -> bytes:
     """PDF con varias páginas de renglones ``(texto, x, y, tamaño, negrita)``. ``texto`` puede ser una lista de trozos que se
     dibujan seguidos. Con ``arbol``, el PDF declara su estructura como lo hace Word: ``(rol, [hijos])``, donde un hijo es otro
     elemento o ``(página, renglón)``; los renglones que no están en él quedan marcados como decoración. Con ``giro`` (90, 180 o
-    270), el texto va de lado y la hoja dice cuánto girarla para leerlo; ``visible`` es la parte de la hoja que se ve."""
+    270), el texto va de lado y la hoja dice cuánto girarla para leerlo; ``visible`` es la parte de la hoja que se ve. ``dibujo`` son los
+    operadores de las líneas de cada hoja."""
     objs: list[bytes] = [b"", b"", b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
                          b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
 
@@ -86,17 +88,17 @@ def pdf_con_letras(paginas: list[list[tuple]], arbol: list | None = None, giro: 
     if arbol:
         hijos = [elemento(nodo, raiz) for nodo in arbol]
     for n, renglones in enumerate(paginas):
-        operaciones = []
+        operaciones = [dibujo]
         for k, (texto, x, y, tamano, negrita) in enumerate(renglones):
             trozos = [texto] if isinstance(texto, str) else texto
             # El mismo punto, en la hoja sin girar: lo que se lee de izquierda a derecha sube, va al revés o baja.
             lugar = {0: f"{x} {y} Td", 90: f"0 1 -1 0 {612 - y} {x} Tm", 180: f"-1 0 0 -1 {612 - x} {792 - y} Tm",
                      270: f"0 -1 1 0 {y} {792 - x} Tm"}[giro]
-            dibujo = (f"BT /{'F2' if negrita else 'F1'} {tamano} Tf {lugar} "
+            letras = (f"BT /{'F2' if negrita else 'F1'} {tamano} Tf {lugar} "
                       + " ".join(f"({escapar(t)}) Tj" for t in trozos) + " ET")
             if arbol:
-                dibujo = (f"/P << /MCID {k} >> BDC " if (n, k) in duenos else "/Artifact BMC ") + dibujo + " EMC"
-            operaciones.append(dibujo)
+                letras = (f"/P << /MCID {k} >> BDC " if (n, k) in duenos else "/Artifact BMC ") + letras + " EMC"
+            operaciones.append(letras)
         flujo = " ".join(operaciones).encode("cp1252")
         contenido = agregar(b"<< /Length %d >>\nstream\n" % len(flujo) + flujo + b"\nendstream")
         objs[hojas[n] - 1] = (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] {extra} /StructParents {n} /Resources "

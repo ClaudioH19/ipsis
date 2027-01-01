@@ -12,7 +12,7 @@ from ipsis.nucleo.esquemas import ElementRecord
 PARSER_VERSION = "docx-estructura-1"
 PARSER_VERSION_MARKDOWN = "markdown-estructura-1"
 PARSER_VERSION_TEXTO = "texto-estructura-1"
-PARSER_VERSION_PDF = "pdf-estructura-3"
+PARSER_VERSION_PDF = "pdf-estructura-4"
 PARSER_VERSION_LATEX = "latex-estructura-1"
 AVISO_VISUAL = "imágenes o formas: contenido visual no extraído"
 
@@ -280,9 +280,9 @@ def _tabla_con_celdas(parseado, filas, elementos, padre, seccion) -> TablaPrepar
             seccion_path=list(seccion), metadata={"orden": len(elementos), "parent_id": tid, "fila": n, "tipo": "fila",
                                                   "localizador": f"{lugar}/tr[{n + 1}]", "paginas": fila.metadata["paginas"]}))
         celdas += [CeldaPreparada(
-            cell_id=f"{fid}__c{c['column']:04d}", fila=n, columna=c["column"], columnas=c["column_span"], texto=c["text"],
-            referencia=ReferenciaFuente(element_id=fid, offset_inicio=c["offset_start"], offset_fin=c["offset_end"],
-                                        localizador=f"{lugar}/tr[{n + 1}]/tc[{k + 1}]")) for k, c in enumerate(fila.metadata["cells"])]
+            cell_id=f"{fid}__c{c['column']:04d}", fila=n, columna=c["column"], columnas=c["column_span"], filas=c["row_span"],
+            texto=c["text"], referencia=ReferenciaFuente(element_id=fid, offset_inicio=c["offset_start"], offset_fin=c["offset_end"],
+                                                    localizador=f"{lugar}/tr[{n + 1}]/tc[{k + 1}]")) for k, c in enumerate(fila.metadata["cells"])]
     return TablaPreparada(
         table_id=tid, filas=len(filas), columnas=max(c.columna + c.columnas for c in celdas), celdas=celdas,
         filas_encabezado=encabezados, encabezado_explicito=bool(encabezados) and filas[0].metadata["declared"],

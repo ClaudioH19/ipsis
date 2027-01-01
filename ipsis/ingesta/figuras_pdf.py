@@ -143,7 +143,7 @@ class _Lector:
                 if nivel < 6:
                     self._recorrer(objeto, pdf.FPDFFormObj_CountObjects, pdf.FPDFFormObj_GetObject,
                                    _componer(self._matriz(objeto), matriz), queda, nivel + 1)
-            elif area(caja) >= FONDO * area(self.hoja):
+            elif self._es_fondo(caja):
                 continue
             elif tipo == pdf.FPDF_PAGEOBJ_IMAGE:
                 if min(caja[2] - caja[0], caja[3] - caja[1]) > 1:
@@ -154,6 +154,9 @@ class _Lector:
                 trazo = self._trazo(objeto, matriz, caja)
                 if trazo is not None:
                     self.objetos.append(trazo)
+
+    def _es_fondo(self, caja) -> bool:
+        return area(caja) >= FONDO * area(self.hoja)
 
     def _matriz(self, objeto):
         m = self.pdf.FS_MATRIX()

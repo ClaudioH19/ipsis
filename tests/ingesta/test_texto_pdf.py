@@ -189,6 +189,16 @@ def test_una_celda_de_varios_renglones_queda_en_su_fila(tmp_path):
     assert "Coordinación de prácticas profesionales | 40 | Servicios Industriales del Sur, jefatura" in d.texto_completo
 
 
+def test_las_celdas_de_una_fila_no_se_pisan(tmp_path):
+    """Un renglón abarca dos columnas y el que lo continúa, solo una: con celdas encimadas, el widget no muestra la tabla."""
+    filas = [("Norte", "1.200", "1.100", "120"), ("Centro", "3.400", "3.200", "310"), ("Sur", "560", "540", "45"), ("Austral", "90", "85", "7")]
+    nombres = [("Matriculados por sede", 250, 724, 11, False), ("Egresados", 430, 724, 11, False), ("sin becas", 340, 711, 11, False)]
+    d = _preparar(tmp_path, [nombres + _columnas(filas, desde=690, xs=(72, 260, 340, 430))])
+    tabla, = d.tablas
+    casillas = [(c.fila, k) for c in tabla.celdas for k in range(c.columna, c.columna + c.columnas)]
+    assert any("sin becas" in c.texto for c in tabla.celdas) and len(casillas) == len(set(casillas))
+
+
 def test_filas_de_puro_texto_no_se_unen(tmp_path):
     filas = [("Nombre", "Cargo"), ("Bernardita Pérez", "Coordinadora"), ("Ana Soto", "Directora"), ("Luis Paz", "Secretario")]
     d = _preparar(tmp_path, [_columnas(filas)])
