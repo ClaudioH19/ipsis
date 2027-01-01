@@ -45,6 +45,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 1038,
         "match_start": 1000,
+        "matched_terms": [
+          {
+            "forms": [
+              "equipo"
+            ],
+            "term": "equipo"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 1038,
         "offset_start": 1000,
         "page": null,
@@ -66,6 +75,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 1252,
         "match_start": 1200,
+        "matched_terms": [
+          {
+            "forms": [
+              "equipo"
+            ],
+            "term": "equipo"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 1252,
         "offset_start": 1200,
         "page": null,
@@ -87,6 +105,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 1447,
         "match_start": 1400,
+        "matched_terms": [
+          {
+            "forms": [
+              "equipo"
+            ],
+            "term": "equipo"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 1447,
         "offset_start": 1400,
         "page": null,
@@ -148,6 +175,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 1646,
         "match_start": 1600,
+        "matched_terms": [
+          {
+            "forms": [
+              "equipo"
+            ],
+            "term": "equipo"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 1646,
         "offset_start": 1600,
         "page": null,
@@ -169,6 +205,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 1849,
         "match_start": 1800,
+        "matched_terms": [
+          {
+            "forms": [
+              "equipo"
+            ],
+            "term": "equipo"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 1849,
         "offset_start": 1800,
         "page": null,
@@ -280,6 +325,27 @@
         "doc_title": "Manual del purificador",
         "match_end": 63,
         "match_start": 0,
+        "matched_terms": [
+          {
+            "forms": [
+              "cambia"
+            ],
+            "term": "cambia"
+          },
+          {
+            "forms": [
+              "filtro"
+            ],
+            "term": "filtro"
+          },
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 63,
         "offset_start": 0,
         "page": null,
@@ -301,6 +367,18 @@
         "doc_title": "Manual del purificador",
         "match_end": 276,
         "match_start": 200,
+        "matched_terms": [
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          }
+        ],
+        "missing_terms": [
+          "cambia",
+          "filtro"
+        ],
         "offset_end": 276,
         "offset_start": 200,
         "page": null,
@@ -322,6 +400,18 @@
         "doc_title": "Manual del purificador",
         "match_end": 459,
         "match_start": 400,
+        "matched_terms": [
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          }
+        ],
+        "missing_terms": [
+          "cambia",
+          "filtro"
+        ],
         "offset_end": 459,
         "offset_start": 400,
         "page": null,
@@ -414,6 +504,27 @@
         "doc_title": "Manual del purificador",
         "match_end": 867,
         "match_start": 800,
+        "matched_terms": [
+          {
+            "forms": [
+              "precio"
+            ],
+            "term": "cuesta"
+          },
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          },
+          {
+            "forms": [
+              "P2"
+            ],
+            "term": "P2"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 867,
         "offset_start": 800,
         "page": null,
@@ -435,6 +546,18 @@
         "doc_title": "Manual del purificador",
         "match_end": 63,
         "match_start": 0,
+        "matched_terms": [
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          }
+        ],
+        "missing_terms": [
+          "cuesta",
+          "P2"
+        ],
         "offset_end": 63,
         "offset_start": 0,
         "page": null,
@@ -456,6 +579,18 @@
         "doc_title": "Manual del purificador",
         "match_end": 276,
         "match_start": 200,
+        "matched_terms": [
+          {
+            "forms": [
+              "purificador"
+            ],
+            "term": "purificador"
+          }
+        ],
+        "missing_terms": [
+          "cuesta",
+          "P2"
+        ],
         "offset_end": 276,
         "offset_start": 200,
         "page": null,
@@ -510,6 +645,27 @@
         "doc_title": "Manual del purificador",
         "match_end": 276,
         "match_start": 200,
+        "matched_terms": [
+          {
+            "forms": [
+              "días"
+            ],
+            "term": "días"
+          },
+          {
+            "forms": [
+              "paga"
+            ],
+            "term": "paga"
+          },
+          {
+            "forms": [
+              "reembolso"
+            ],
+            "term": "reembolso"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 276,
         "offset_start": 200,
         "page": null,
@@ -564,6 +720,15 @@
         "doc_title": "Manual del purificador",
         "match_end": 663,
         "match_start": 600,
+        "matched_terms": [
+          {
+            "forms": [
+              "visita"
+            ],
+            "term": "visita"
+          }
+        ],
+        "missing_terms": [],
         "offset_end": 663,
         "offset_start": 600,
         "page": null,

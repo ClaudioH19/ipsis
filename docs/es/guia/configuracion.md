@@ -599,7 +599,8 @@ y, si la persona abre una fuente, las palabras de esa fuente para reconocer de q
 
 Los paquetes de idioma tienen los marcadores (`seguimiento`) y distinguen `genericas` (verbos de apoyo, unidades y
 cuantificadores de la pregunta como `tiempo/tempo/time`, `often`, `quantos`) de `genericas_memoria` (solo se ignoran en la
-memoria). Las tres listas se pueden sobrescribir en `config/language.yaml`.
+memoria). `de_apoyo` son las palabras corrientes que no se citan al decir por qué apareció una fuente («dura», «necesito»;
+[ADR 0021](../../decisions/0021-say-why-a-source-appeared.md)). Las cuatro listas se pueden sobrescribir en `config/language.yaml`.
 
 ## Registro de consultas y auditoría (`ipsis audit`)
 

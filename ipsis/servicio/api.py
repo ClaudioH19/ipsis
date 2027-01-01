@@ -123,6 +123,13 @@ class ImagenFuente(BaseModel):
     page: Optional[int] = None
 
 
+class TerminoHallado(BaseModel):
+    """Una palabra de la pregunta que está en la fuente, y cómo está escrita en ella (``forms``, primero la más usada)."""
+
+    term: str
+    forms: list[str]
+
+
 class Fragmento(BaseModel):
     chunk_id: str
     doc_title: str
@@ -144,6 +151,9 @@ class Fragmento(BaseModel):
     # Dónde empieza el trozo que hizo coincidir la búsqueda, si no es el comienzo de la coincidencia: útil para un extracto.
     excerpt_start: Optional[int] = None
     truncated: Optional[bool] = None
+    # Qué palabras de la pregunta están en esta fuente (con sus sinónimos) y cuáles no. Que falte una no dice que no responda.
+    matched_terms: Optional[list[TerminoHallado]] = None
+    missing_terms: Optional[list[str]] = None
     source_blocks: list[BloqueFuente] = Field(default_factory=list)
     images: Optional[list[ImagenFuente]] = None
     key_line: Optional[LineaClave] = None
@@ -314,6 +324,9 @@ def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
                 ("indice_pregunta", "question_index")):
             if interno in f:
                 salida[externo] = f[interno]
+        if "halladas" in f:
+            salida["matched_terms"] = [{"term": h["palabra"], "forms": h["formas"]} for h in f["halladas"]]
+            salida["missing_terms"] = f["ausentes"]
         if imagenes and f.get("imagenes"):
             salida["images"] = _imagenes_publicas(f["imagenes"])
         if f.get("linea_clave"):

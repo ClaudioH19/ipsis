@@ -84,7 +84,10 @@ questions:
   answer: The excerpt lets you review the match quickly; context shows a wider literal window.
 - topic: Reading sources
   question: How do I open a source's context?
-  answer: Select the blue line under the passage, the one that names its document.
+  answer: Touch the open sheet. You will see the passage in its place and can keep reading.
+- topic: Reading sources
+  question: What do "Matches" and "Does not mention" mean?
+  answer: They compare the words of your question with those of that source. Not mentioning one does not mean it is of no use.
 - topic: Reading sources
   question: What does truncated context mean?
   answer: The displayed window reached its size limit; it does not represent the entire document.

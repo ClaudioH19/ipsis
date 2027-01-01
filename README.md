@@ -30,7 +30,7 @@ into confidence percentages.
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-en.png">
-  <img alt="The widget with one source open, its literal context and the other sources behind it" src="docs/assets/widget-sources-en.png" width="75%">
+  <img alt="The widget with one source open, its literal passage and the other sources behind it" src="docs/assets/widget-sources-en.png" width="75%">
 </picture>
 <p><sub>Real widget with sample sources from the standalone preview, ocean theme.</sub></p>
 </div>
@@ -205,7 +205,7 @@ content text and extra CSS.
 
 <table>
 <tr>
-<td width="50%"><img alt="Mobile widget with one source open and its context" src="docs/assets/widget-mobile-en.png"></td>
+<td width="50%"><img alt="Mobile widget with one source open and its passage" src="docs/assets/widget-mobile-en.png"></td>
 <td width="50%"><img alt="Assistant FAQ catalog with topic selection" src="docs/assets/widget-faq-en.png"></td>
 </tr>
 <tr><td align="center">Reading on mobile</td><td align="center">Questions by topic</td></tr>

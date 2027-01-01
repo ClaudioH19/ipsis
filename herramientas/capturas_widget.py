@@ -95,9 +95,7 @@ def capturar():
                         page.locator(".rw-faq summary").click()
                     else:
                         page.locator("#mostrar").click()
-                        page.locator(".rw-resultado").first.wait_for()
-                        page.locator(".rw-resultado summary").first.click()
-                        page.locator(".rw-resultado-contexto").first.wait_for()
+                        page.locator(".rw-resultado strong").first.wait_for()
                     if errores:
                         raise RuntimeError(errores)
                     destino = activos / f"widget-{nombre}-{idioma}.png"

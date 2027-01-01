@@ -84,7 +84,10 @@ questions:
   answer: O trecho permite conferir a coincidência rapidamente; o contexto mostra uma janela literal mais ampla.
 - topic: Ler fontes
   question: Como abro o contexto de uma fonte?
-  answer: Selecione a linha azul abaixo do trecho, a que diz de qual documento ele vem.
+  answer: Toque na folha aberta. Você verá o trecho no seu lugar e poderá continuar lendo.
+- topic: Ler fontes
+  question: O que significam «Coincide em» e «Não menciona»?
+  answer: Comparam as palavras da sua pergunta com as dessa fonte. Não mencionar uma não significa que ela não sirva.
 - topic: Ler fontes
   question: O que significa contexto cortado?
   answer: A janela exibida atingiu o limite de tamanho; não representa todo o conteúdo do documento.

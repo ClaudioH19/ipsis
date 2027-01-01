@@ -165,7 +165,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 
 | Module | What it does |
 |---|---|
-| `v2/` | The engine: `motor.py` runs the stages and times them; `forma.py`, `resultados.py`, `paginacion.py` and `reranking.py` shape, publish and page the ranked sources; `linea_clave.py` marks a line, off by default ([ADR 0013](decisions/0013-key-line-in-ranked-sources.md)) |
+| `v2/` | The engine: `motor.py` runs the stages and times them; `forma.py`, `resultados.py`, `paginacion.py` and `reranking.py` shape, publish and page the ranked sources; `coincidencias.py` says which words of the question are in each source ([ADR 0021](decisions/0021-say-why-a-source-appeared.md)); `linea_clave.py` marks a line, off by default ([ADR 0013](decisions/0013-key-line-in-ranked-sources.md)) |
 | `recuperador.py` | The Qdrant retriever (dense + BM25 with RRF) |
 | `plantillas.py` | Loads the fixed texts: tone, connectors and conversational answers |
 | `salida.py` | Builds the result and the HTTP contract of an answer |

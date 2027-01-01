@@ -143,7 +143,7 @@ messages:
   - Mi punto de partida son las fuentes cargadas aquí, como documentos y tablas. Cada resultado indica de dónde viene.
   - Presento fragmentos de las fuentes junto a su contexto para facilitar la lectura.
   - Las frases de bienvenida y ayuda son mensajes de interfaz, separados del contenido de las fuentes.
-  - Debajo de cada pasaje está su origen; tócalo para leer el contexto.
+  - Lo subrayado coincide con tu pregunta. Toca la hoja para leerla en su documento.
   - Puedes saludar, dar las gracias o despedirte; también estoy aquí para orientarte.
   limits:
   - Mi información proviene de las fuentes cargadas aquí.

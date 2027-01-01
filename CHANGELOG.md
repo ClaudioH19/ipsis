@@ -8,6 +8,13 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **Each source says why it appeared** ([ADR 0021](docs/decisions/0021-say-why-a-source-appeared.md)). The open sheet of the widget, `ipsis chat`
+  and `ipsis ask` show one line such as "Matches: hours, internship · Does not mention: online", and what matched is underlined in the
+  passage, synonyms and words of the same root included; "con" is no longer marked inside "convenio". In the API, `matched_terms` and
+  `missing_terms` in each of `fragments`. The sources, their order and their text do not change, and there is no need to reindex.
+- **Touching the open sheet opens its document at that passage**, and scrolling goes through it whole. The blue line with the origin is
+  gone: the document is named inside, and on the sheet only when the sources come from several. With `document_reading` off, touching
+  it shows the whole section that came with the source. The excerpt no longer cuts a word in half.
 - **The structure of a PDF: sections, articles, lists and tables** ([ADR 0020](docs/decisions/0020-read-the-structure-of-a-pdf.md)).
   What the file declares (bookmarks, tags, printed index) is used first; the rest is deduced from font, bold, numbering and
   series such as "Art. 1", "Art. 2". Tables are read row by row. Page numbers, running headers after the first one and the printed index no longer

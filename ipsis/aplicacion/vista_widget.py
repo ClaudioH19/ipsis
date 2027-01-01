@@ -7,6 +7,8 @@ from importlib.resources import files
 
 from ipsis.aplicacion.proyecto import interfaz_del_idioma
 from ipsis.configuracion.glosario import a_externo
+from ipsis.consulta.v2.coincidencias import coincidencias, palabras_de
+from ipsis.lenguaje.paquete import cargar_paquete
 from ipsis.lenguaje.voz import voz_del_widget
 from ipsis.recursos.mensajes import t
 
@@ -37,17 +39,20 @@ def vista_widget(tema: dict, css: str, presentacion: dict) -> str:
         "animations_enabled": tema.get("animaciones", {}).get("activadas", True),
         "avatar": {"enabled": False},
     }
-    fragmentos = []
+    paquete, fragmentos = cargar_paquete(idioma), []
+    palabras = palabras_de(t("runtime.preview_question"), paquete)
     for i in range(1, 4):
         titulo = t(f"runtime.preview_search_result_{i}")
         contenido = t(f"runtime.preview_search_excerpt_{i}")
         contexto = titulo + "\n\n" + contenido
+        halladas, ausentes = coincidencias(palabras, contexto, "", paquete)
         fragmentos.append({
             "chunk_id": f"ejemplo-{i}", "doc_id": "manual", "doc_title": "Manual",
             "source_name": t("runtime.preview_search_source"), "version": "1", "rank": i,
             "section": "Manual > " + titulo, "text": contexto,
             "offset_start": 0, "offset_end": len(contexto),
             "match_start": len(titulo) + 2, "match_end": len(contexto),
+            "matched_terms": [{"term": h["palabra"], "forms": h["formas"]} for h in halladas], "missing_terms": ausentes,
             "source_blocks": [
                 {"kind": "heading", "text": titulo, "offset_start": 0, "offset_end": len(titulo)},
                 {"kind": "paragraph", "text": contenido, "offset_start": len(titulo) + 2, "offset_end": len(contexto)},

@@ -25,6 +25,7 @@ _CAMPOS_API = {
     "doc_title": "doc_titulo", "section": "seccion", "text": "texto", "offset_start": "offset_inicio",
     "scope": "alcance", "match_start": "offset_coincidencia_inicio", "match_end": "offset_coincidencia_fin",
     "excerpt_start": "offset_extracto_inicio", "source_blocks": "bloques_fuente", "images": "imagenes",
+    "matched_terms": "halladas", "missing_terms": "ausentes",
 }
 _FORMAS_API = {"variants": "variantes", "documents": "documentos", "clear": "clara", "neutral": "neutral"}
 
@@ -189,23 +190,39 @@ def lineas_frase(texto: str, ancho: int | None = None, estilo: str = "frase") ->
             _en_lineas([(texto, estilo)], max(ANCHO_MINIMO, ancho - 2) if ancho else None, "")]
 
 
-def _resaltar(texto: str, pregunta: str, estilo: str = "pasaje") -> list[Trozo]:
-    """Las palabras de la pregunta, en negrita, tal como aparecen en el texto; también las que empiezan igual."""
-    palabras = sorted({p for p in re.findall(r"\w+", plegar(pregunta)) if len(p) > 3}, key=len, reverse=True)
-    if not palabras:
-        return [(texto, estilo)]
+def _formas(hallada: dict) -> list[str]:
+    return hallada.get("formas") or hallada.get("forms") or []
+
+
+def _claves(f: dict, pregunta: str) -> frozenset[str]:
+    """Las palabras que se resaltan: las que hicieron coincidir la fuente o, si el motor no las dio, las de la pregunta."""
+    if f.get("halladas") is None:
+        return frozenset(p for p in re.findall(r"\w+", plegar(pregunta)) if len(p) > 3)
+    return frozenset(plegar(forma) for h in f["halladas"] for forma in _formas(h))
+
+
+def _por_que(f: dict, textos: Textos) -> str:
+    """En qué coincide la fuente y qué no menciona, en un renglón (ADR 0021)."""
+    partes = (("result_matches", [_formas(h)[0] for h in f.get("halladas") or []]), ("result_missing", f.get("ausentes") or []))
+    return " · ".join(textos[clave].format(terms=", ".join(dict.fromkeys(palabras))) for clave, palabras in partes if palabras)
+
+
+def _resaltar(texto: str, claves: frozenset[str], estilo: str = "pasaje") -> list[Trozo]:
+    """Esas palabras, en negrita, tal como aparecen en el texto."""
     partes, posicion = [], 0
-    for m in re.finditer(rf"\b(?:{'|'.join(map(re.escape, palabras))})\w*", plegar(texto)):
+    for m in re.finditer(r"\w+", plegar(texto)) if claves else ():
+        if m.group() not in claves:
+            continue
         partes += [(texto[posicion:m.start()], estilo), (texto[m.start():m.end()], "clave")]
         posicion = m.end()
     return [p for p in [*partes, (texto[posicion:], estilo)] if p[0]]
 
 
-def _lineas_texto(texto: str, ancho: int | None, pregunta: str = "") -> list[list[Trozo]]:
+def _lineas_texto(texto: str, ancho: int | None, claves: frozenset[str] = frozenset()) -> list[list[Trozo]]:
     lineas: list[list[Trozo]] = []
     for a, b in _tramos(texto, ancho):
         if texto[a:b].strip():
-            lineas.append(_resaltar(texto[a:b], pregunta))
+            lineas.append(_resaltar(texto[a:b], claves))
         elif lineas and lineas[-1]:
             lineas.append([])  # un solo renglón en blanco entre párrafos
     while lineas and not lineas[-1]:
@@ -217,7 +234,8 @@ def _limpio(texto: str) -> str:
     return " ".join(texto.split())
 
 
-def _lineas_tabla(filas: list[dict], ancho: int | None, pregunta: str = "", vacios: bool = True) -> list[list[Trozo]]:
+def _lineas_tabla(filas: list[dict], ancho: int | None, claves: frozenset[str] = frozenset(),
+                  vacios: bool = True) -> list[list[Trozo]]:
     """Una tabla del documento: un registro solo se lee «campo  valor»; varias filas, en columnas si caben."""
     encabezado = next((f for f in filas if f.get("header")), None)
     datos = [f for f in filas if not f.get("header")]
@@ -232,7 +250,7 @@ def _lineas_tabla(filas: list[dict], ancho: int | None, pregunta: str = "", vaci
             def fila(valores: dict) -> str:
                 return "   ".join(valores.get(k, "").ljust(medidas[k]) for k in columnas).rstrip()
 
-            return ([[(fila(nombres), "campo")]] if nombres else []) + [_resaltar(fila(v), pregunta) for v in celdas]
+            return ([[(fila(nombres), "campo")]] if nombres else []) + [_resaltar(fila(v), claves) for v in celdas]
     salida: list[list[Trozo]] = []
     margen = min(max((len(n) for n in nombres.values()), default=0), 28)
     for i, valores in enumerate(celdas):
@@ -245,7 +263,7 @@ def _lineas_tabla(filas: list[dict], ancho: int | None, pregunta: str = "", vaci
             tramos = _tramos(valor, max(ANCHO_MINIMO, ancho - margen - 2) if ancho else None)
             for j, (a, b) in enumerate(tramos):
                 rotulo = (nombre if not j else "").ljust(margen)
-                salida.append([(rotulo + "  " if nombres else "", "campo"), *_resaltar(valor[a:b], pregunta)])
+                salida.append([(rotulo + "  " if nombres else "", "campo"), *_resaltar(valor[a:b], claves)])
     return salida
 
 
@@ -302,6 +320,7 @@ def _filas_mostradas(tabla: dict, trozo: int) -> list[dict]:
 def lineas_pasaje(fuente: Fuente, ancho: int | None, pregunta: str = "") -> list[list[Trozo]]:
     """El extracto literal de la fuente, con sus tablas en columnas."""
     f, texto, base = fuente.datos, fuente.datos["texto"], fuente.datos["offset_inicio"]
+    claves = _claves(f, pregunta)
     (desde, hasta), trozo, (inicio, fin) = _coincidencia(f), _desde_donde_coincidio(f), tramo_mostrado(fuente)
     tablas = [t for t in _tablas(f) if inicio <= t["offset_start"] and t["offset_end"] <= fin]
     lineas: list[list[Trozo]] = []
@@ -313,16 +332,17 @@ def lineas_pasaje(fuente: Fuente, ancho: int | None, pregunta: str = "") -> list
 
     for tabla in tablas:
         antes = texto[posicion - base:tabla["offset_start"] - base].strip()
-        agregar(_lineas_texto(("… " if antes and posicion == inicio > desde else "") + antes, ancho, pregunta))
+        agregar(_lineas_texto(("… " if antes and posicion == inicio > desde else "") + antes, ancho, claves))
         filas = _filas_mostradas(tabla, trozo)
         recortada = recortada or len(filas) < len(tabla["rows"])
-        agregar(_lineas_tabla(filas, ancho, pregunta, vacios=False))
+        agregar(_lineas_tabla(filas, ancho, claves, vacios=False))
         posicion = tabla["offset_end"]
     resto = texto[posicion - base:fin - base].strip()
     if tablas and not resto:
         return lineas + [[("…", "tenue")]] if recortada or fin < hasta else lineas
-    agregar(_lineas_texto(("… " if not tablas and inicio > desde else "") + resto + ("…" if recortada or fin < hasta else ""),
-                          ancho, pregunta))
+    if recortada or fin < hasta:
+        resto += " …" if resto.endswith(".") else "…"
+    agregar(_lineas_texto(("… " if not tablas and inicio > desde else "") + resto, ancho, claves))
     return lineas
 
 
@@ -340,6 +360,9 @@ def _lineas_fuente(fuente: Fuente, abierta: bool, textos: Textos, ancho: int | N
     lineas[0].insert(0, (f"  {fuente.numero:<{margen}}  ", "numero"))
     if not abierta:
         return lineas
+    por_que = _por_que(fuente.datos, textos)
+    if por_que:
+        lineas += [[(sangria, ""), *linea] for linea in _en_lineas([(por_que, "tenue")], util, "")]
     lineas += [[(sangria, ""), *linea] if linea else [] for linea in lineas_pasaje(fuente, util, pregunta)]
     lineas += [[(sangria, ""), *linea] for linea in _en_lineas([(fuente.procedencia, "origen")], util, "")]
     cuantas = len(fuente.datos.get("imagenes") or []) if imagenes else 0

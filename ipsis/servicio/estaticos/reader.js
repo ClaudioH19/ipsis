@@ -1,5 +1,5 @@
-// Lectura del documento dentro del widget (ADR 0015). widget.js lo pide con import() la primera vez que alguien abre la
-// procedencia de una fuente: la hoja se despliega alrededor del pasaje, sigue por las secciones vecinas y el campo de
+// Lectura del documento dentro del widget (ADR 0015). widget.js lo pide con import() la primera vez que alguien toca
+// una hoja abierta: se despliega alrededor del pasaje, sigue por las secciones vecinas al desplazarse y el campo de
 // abajo busca en ese documento. Todo es texto literal del servicio y entra al DOM con textContent, nunca como HTML.
 const RESPALDO = {
   reader_back: "Back to the answers", reader_search: "Search this document", reader_previous: "Previous: {title}",
@@ -9,6 +9,7 @@ const RESPALDO = {
 
 const CSS = `
 .rw-lector{position:relative;width:100%;min-width:0;color:var(--rw-texto);line-height:var(--rw-interlineado);}
+.rw-mensajes:has(.rw-lector){overflow-anchor:none;}
 .rw-lector-cab{position:sticky;top:-4px;z-index:50;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;
   margin:0 calc(var(--rw-relleno) * -1);padding:4px var(--rw-relleno) 8px;background:var(--rw-fondo);}
 .rw-lector-volver{grid-column:1/-1;justify-self:start;min-height:36px;padding:4px 0;border:0;background:none;font:inherit;
@@ -97,7 +98,7 @@ export async function abrir(ctx) {
     const u16 = (offset) => letras.slice(0, Math.max(0, offset - datos.offset_start)).join("").length;
     const toca = ctx.desde < datos.offset_end && datos.offset_start < ctx.hasta;
     ctx.documentoVisual(e, datos.text, datos.source_blocks, datos.offset_start, toca ? [u16(ctx.desde), u16(ctx.hasta)] : null,
-      undefined, undefined, datos.images);
+      ctx.formas, undefined, datos.images);
     return { datos, e };
   }
 
@@ -119,7 +120,7 @@ export async function abrir(ctx) {
     if (actual && nombre.textContent !== actual.datos.section) nombre.textContent = actual.datos.section;
   }
 
-  async function sumar(haciaArriba) {
+  async function sumar(haciaArriba, sola) {
     if (ocupado) return;
     ocupado = true;
     try {
@@ -137,8 +138,22 @@ export async function abrir(ctx) {
       }
       if (ctx.animar()) nueva.e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
       rotular();
-      ctx.anunciar(nueva.datos.section);
-    } catch (e) { decir(texto("reader_error")); } finally { ocupado = false; }
+      if (!sola) ctx.anunciar(nueva.datos.section);
+      seguida = true;
+    } catch (e) { seguida = false; if (!sola) decir(texto("reader_error")); } finally { ocupado = false; }
+  }
+
+  // El documento entero se lee desplazándose: al acercarse a un borde se suma la sección que sigue. Los botones quedan
+  // para el teclado, y para reintentar si una no llegó.
+  let seguida = true, alto = 0;
+  function seguir() {
+    ubicar();
+    if (mensajes.scrollTop === alto) return;
+    const sube = mensajes.scrollTop < alto;
+    alto = mensajes.scrollTop;
+    if (!seguida) return;
+    if (sube && alto < 240 && !arriba.disabled) sumar(true, true);
+    else if (!sube && mensajes.scrollHeight - alto - mensajes.clientHeight < 400 && !abajo.disabled) sumar(false, true);
   }
   arriba.addEventListener("click", () => sumar(true));
   abajo.addEventListener("click", () => sumar(false));
@@ -226,7 +241,7 @@ export async function abrir(ctx) {
   function cerrar(sinFoco) {
     if (cerrado) return;
     cerrado = true;
-    mensajes.removeEventListener("scroll", ubicar);
+    mensajes.removeEventListener("scroll", seguir);
     lugarAvatar.insertBefore(ctx.avatar, trasAvatar);
     lector.remove();
     ocultos.forEach((n) => { n.hidden = false; });
@@ -236,7 +251,7 @@ export async function abrir(ctx) {
     ctx.escribir(antes.valor);
     ctx.alCerrar();
     if (ctx.animar()) ctx.item.parentNode.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "ease-out" });
-    if (!sinFoco) ctx.item.querySelector("summary").focus({ preventScroll: true });
+    if (!sinFoco) ctx.item.querySelector("button").focus({ preventScroll: true });
   }
   volver.addEventListener("click", () => cerrar());
 
@@ -254,7 +269,8 @@ export async function abrir(ctx) {
   const pasaje = cuerpo.querySelector("mark");
   if (pasaje) mensajes.scrollTop = pasaje.getBoundingClientRect().top - Math.max(origen.top, cab.getBoundingClientRect().bottom + 12);
   ubicar();
-  mensajes.addEventListener("scroll", ubicar, { passive: true });
+  alto = mensajes.scrollTop;
+  mensajes.addEventListener("scroll", seguir, { passive: true });
   if (ctx.animar()) {
     const h = hoja.getBoundingClientRect();
     hoja.animate([{ clipPath: `inset(${Math.max(0, caja.top - h.top)}px 0 ${Math.max(0, h.bottom - caja.bottom)}px 0 round 12px)` },

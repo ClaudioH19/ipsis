@@ -7,6 +7,7 @@ from ipsis.consulta.v2.resultados import inicio_extracto
 from ipsis.indice.contextos import RecuperadorConContextos
 from ipsis.ingesta.preparacion import preparar_documento
 from ipsis.ingesta.unidades import unidades_documento
+from ipsis.lenguaje.paquete import cargar_paquete
 from ipsis.nucleo.esquemas import RetrievalCandidate, RetrievalSignals
 from ipsis.servicio.api import RespuestaConsulta, respuesta_publica
 from tests.consulta.test_motor_v2 import Recuperador, motor
@@ -45,6 +46,24 @@ def test_publica_donde_empieza_el_trozo_y_el_texto_no_cambia(tmp_path):
     assert f["text"][f["excerpt_start"] - f["offset_start"]:].startswith(DATO)
     assert f["match_start"] < f["excerpt_start"] < f["match_end"]
     assert f["text"].startswith("Regla 0") and f["match_start"] == f["offset_start"]     # la fuente sigue entera
+
+
+def test_explica_por_que_aparecio_cada_fuente_tambien_al_pedir_mas(tmp_path):
+    """Las palabras se buscan en la fuente publicada, no solo en el extracto, y no cambian fuentes, orden ni texto (ADR 0021)."""
+    m, resultado = _consultar(tmp_path, {n: _seccion(n) for n in "abcd"}, [DATO])
+    m.idioma = cargar_paquete("es")
+    resultado = m.consultar("¿cuánto dura la defensa online?", "s")
+    primera = respuesta_publica(resultado.contrato_http)
+    segunda = respuesta_publica(m.continuar("¿cuánto dura la defensa online?", "s", primera["continuation"]).contrato_http)
+    for publica in (primera, segunda):
+        RespuestaConsulta.model_validate(publica)
+        for f in publica["fragments"]:
+            assert f["matched_terms"] == [{"term": "defensa", "forms": ["defensa"]}] and f["missing_terms"] == ["online"]
+
+
+def test_sin_idioma_no_explica(tmp_path):
+    _, resultado = _consultar(tmp_path, {"a": _seccion("Evaluación")}, [DATO])
+    assert "matched_terms" not in respuesta_publica(resultado.contrato_http)["fragments"][0]
 
 
 def test_con_varios_trozos_vale_el_primero_que_se_recupero(tmp_path):

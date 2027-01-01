@@ -585,7 +585,8 @@ and, if the person opens a source, the words of that source to recognize what th
 `ipsis ask --diagnostics` remembers nothing, because it asks a single question; to try it in the terminal use `ipsis chat`.
 
 Language packs have the markers (`seguimiento`) and distinguish `genericas` (support verbs, units and question quantifiers such
-as `time/tiempo/tempo`, `often`, `quantos`) from `genericas_memoria` (ignored only by the memory). The three lists can be
+as `time/tiempo/tempo`, `often`, `quantos`) from `genericas_memoria` (ignored only by the memory). `de_apoyo` are the everyday words that are not cited when saying why a source
+appeared ("lasts", "need"; [ADR 0021](../decisions/0021-say-why-a-source-appeared.md)). The four lists can be
 overridden in `config/language.yaml`.
 
 ## Query log and audit (`ipsis audit`)

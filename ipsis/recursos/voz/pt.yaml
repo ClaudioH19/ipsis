@@ -143,7 +143,7 @@ messages:
   - Trabalho com as fontes carregadas aqui, como documentos e tabelas. Cada resultado mostra de onde vem.
   - Apresento trechos das fontes junto com o contexto para facilitar a leitura.
   - As mensagens de boas-vindas e ajuda são textos da interface, separados do conteúdo das fontes.
-  - Abaixo de cada trecho está a sua origem; selecione-a para ler o contexto.
+  - O que está sublinhado coincide com a sua pergunta. Toque na folha para ler no documento.
   - Você pode cumprimentar, agradecer ou se despedir; também posso ajudar a começar.
   limits:
   - Minhas informações vêm das fontes carregadas aqui.

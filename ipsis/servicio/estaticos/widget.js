@@ -155,6 +155,8 @@
     search_results_count: "{n} results for “{query}”",
     search_results_count_one: "1 result for “{query}”",
     search_read_document: "Read full context",
+    result_matches: "Matches: {terms}",
+    result_missing: "Does not mention: {terms}",
     search_close_document: "Close context",
     image_alt: "Image from the document",
     image_open: "Enlarge",
@@ -501,7 +503,7 @@
     ".rw-resultado-encabezado{margin:0;}",
     ".rw-resultado-titulo{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:4px 20px 4px 0;border:0;background:none;text-align:start;",
     "  font:var(--rw-peso-titulo) var(--rw-tamano-titulo)/1.3 var(--rw-fuente-titulo);color:var(--rw-titulo);cursor:pointer;overflow-wrap:anywhere;}",
-    "[data-abierta] .rw-resultado-titulo{min-height:0;cursor:auto;}",
+    "[data-abierta] .rw-resultado-titulo{min-height:0;}",
     ".rw-resultado:not([data-abierta]) .rw-resultado-titulo::after{content:'';position:absolute;inset:0;}",
     ".rw-resultado-nombre{min-width:0;}",
     ".rw-resultado-numero,.rw-resultado-cercana,.rw-resultado-detalle{font-weight:400;font-size:var(--rw-tamano-seccion);color:var(--rw-seccion);}",
@@ -509,7 +511,8 @@
     ".rw-resultado-detalle{display:none;}[data-detalle] .rw-resultado-detalle{display:block;}",
     ".rw-resultado-vista,.rw-resultado-contexto{overflow-wrap:anywhere;}",
     ".rw-panel .rw-resultado-vista{--rw-alto:180px;margin-top:8px;font-size:calc(var(--rw-tamano-mensaje) + 3px);line-height:1.56;}",
-    ".rw-resultado-vista strong{font-weight:inherit;background:linear-gradient(transparent 58%,var(--rw-marca) 58% 94%,transparent 94%);}",
+    ".rw-documento strong{font-weight:inherit;background:linear-gradient(transparent 58%,var(--rw-marca) 58% 94%,transparent 94%);}",
+    ".rw-documento mark strong{--rw-marca:color-mix(in srgb,var(--rw-acento) 42%,var(--rw-hoja));}",
     ".rw-resultado-contexto{font-size:calc(var(--rw-tamano-mensaje) + 1px);margin:10px 0;}",
     ".rw-figura{margin:12px 0;}.rw-figura button,.rw-visor button{border:0;background:none;font:inherit;color:inherit;cursor:zoom-in;}",
     ".rw-figura button{display:block;max-width:100%;padding:0;border-radius:6px;overflow:hidden;background:var(--rw-hoja-atras);}",
@@ -522,12 +525,14 @@
     ".rw-visor img{max-width:100%;max-height:calc(100% - 110px);margin:auto;object-fit:contain;background:#fff;cursor:zoom-in;}",
     ".rw-visor[data-real] img{max-width:none;max-height:none;flex:none;cursor:zoom-out;}.rw-visor[data-real]{align-items:flex-start;}",
     ".rw-visor p{margin:10px auto 0;max-width:70ch;}",
-    ".rw-resultado summary{list-style:none;cursor:pointer;padding:8px 0;margin-top:6px;color:var(--rw-acento);font-size:calc(var(--rw-tamano-cita) + 1.5px);",
-    "  font-weight:550;overflow-wrap:anywhere;}",
-    ".rw-resultado summary::-webkit-details-marker{display:none;}",
-    ".rw-resultado summary::after{content:'\\203a';display:inline-block;margin-inline-start:6px;transition:transform var(--rw-dur-control) ease;}",
-    ".rw-resultado [open]>summary::after{transform:rotate(90deg);}",
-    ".rw-resultado summary:hover,.rw-seguir:hover{text-decoration:underline;}",
+    ".rw-porque{display:flex;margin:2px 0 0;white-space:nowrap;font-size:var(--rw-tamano-cita);color:var(--rw-texto-suave);}",
+    ".rw-porque span{overflow:hidden;text-overflow:ellipsis;}.rw-porque span+span{flex:none;max-width:60%;}.rw-porque span+span::before{content:'\\a0\\b7\\a0';}",
+    ".rw-resultado-abrir{position:absolute;top:7px;inset-inline-end:7px;width:13px;height:13px;color:var(--rw-texto-suave);}",
+    ".rw-resultado:not([data-abierta]) :is(.rw-resultado-abrir,.rw-resultado-leer){display:none;}",
+    ".rw-resultado[data-abierta]:not([data-entera]){cursor:pointer;}",
+    ".rw-resultado:hover .rw-resultado-abrir{color:var(--rw-acento);}",
+    ".rw-resultado summary{cursor:pointer;font-size:var(--rw-tamano-cita);color:var(--rw-texto-suave);}",
+    ".rw-seguir:hover{text-decoration:underline;}",
     ".rw-resultado-datos{margin:4px 0 10px;white-space:pre-line;overflow-wrap:anywhere;font-size:var(--rw-tamano-cita);color:var(--rw-texto-suave);}",
     ".rw-busqueda :focus-visible{outline:2px solid var(--rw-acento);outline-offset:3px;border-radius:4px;}",
     ".rw-seguir,.rw-anteriores{display:block;width:100%;min-height:44px;padding:4px 20px;border:0;background:none;font:inherit;color:var(--rw-texto-suave);cursor:pointer;}",
@@ -552,6 +557,7 @@
     ".rw-panel[data-diseno='editorial'] .rw-resultado[data-abierta]{border-inline-start:3px solid var(--rw-acento);padding-inline-start:16px;}",
     ".rw-panel[data-preset='contrast']{--rw-hoja-mezcla:var(--rw-hoja);}",
     ".rw-panel[data-preset='contrast'] .rw-resultado{background:var(--rw-hoja);border:2px solid var(--rw-texto);}",
+    ".rw-panel[data-preset='contrast'] .rw-resultado-abrir{color:var(--rw-hoja);}",
     ".rw-panel[data-preset='contrast'] :is(.rw-resultado summary,.rw-seguir){text-decoration:underline;color:var(--rw-texto);}",
     ".rw-panel[data-preset='contrast'] .rw-busqueda :focus-visible,",
     ".rw-panel[data-preset='contrast'] .rw-form input:focus{outline:2px solid var(--rw-texto);outline-offset:3px;}",
@@ -755,6 +761,7 @@
   var NS_SVG = "http://www.w3.org/2000/svg";
   var TRAZOS = {
     cerrar: "M18 6 6 18M6 6l12 12",
+    abrir: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
     buscar: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     ayuda: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"
   };
@@ -961,7 +968,7 @@
   }
 
   // Texto literal con el tramo dentro de un <mark> creado por DOM.
-  function textoConTramo(elemento, textoCita, rango) {
+  function textoConTramo(elemento, textoCita, rango, formas) {
     if (!rango) {
       elemento.textContent = textoCita;
       return;
@@ -969,7 +976,7 @@
     elemento.appendChild(document.createTextNode(textoCita.slice(0, rango[0])));
     var marca = document.createElement("mark");
     marca.className = "rw-tramo";
-    marca.textContent = textoCita.slice(rango[0], rango[1]);
+    textoDestacado(marca, textoCita.slice(rango[0], rango[1]), formas);
     elemento.appendChild(marca);
     elemento.appendChild(document.createTextNode(textoCita.slice(rango[1])));
   }
@@ -982,7 +989,7 @@
              offset_inicio: f.offset_start, offset_fin: f.offset_end, version: f.version,
              rango: f.rank, coincidencia_inicio: f.match_start, coincidencia_fin: f.match_end, extracto: f.excerpt_start,
              truncado: f.truncated, archivo: f.source_name, alcance: f.scope, rasgos: f.distinctive_terms, bloques_fuente: f.source_blocks,
-             imagenes: f.images || [],
+             imagenes: f.images || [], halladas: f.matched_terms, ausentes: f.missing_terms || [],
              linea_clave: f.key_line ? [f.key_line.offset_start, f.key_line.offset_end] : null };
   }
   function respuestaInterna(r) {
@@ -1256,36 +1263,17 @@
     pintar(inicio);
   }
 
-  function textoDestacado(elemento, contenido, pregunta) {
-    // Destacar palabras literales de la consulta; no modifica el texto fuente.
-    var palabras = (pregunta || "").split(/[^A-Za-z0-9_\u00c0-\u024f]+/).filter(function (p) {
-      return p.length > 2;
-    }).slice(0, 20);
-    var minusculas = contenido.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    var tramos = [];
-    if (minusculas.length === contenido.length) palabras.forEach(function (palabra) {
-      var termino = palabra.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), posicion = 0, encontrado;
-      while ((encontrado = minusculas.indexOf(termino, posicion)) !== -1) {
-        tramos.push([encontrado, encontrado + termino.length]);
-        posicion = encontrado + termino.length;
-      }
+  // Subraya en el texto literal las palabras que coinciden, enteras y sin mirar tildes ni mayúsculas.
+  function textoDestacado(elemento, contenido, formas) {
+    function plana(p) { return p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    var buscadas = new Set((formas || []).map(plana)), posicion = 0;
+    contenido.replace(/[\p{L}\p{N}\p{M}_]+/gu, function (palabra, lugar) {
+      if (!buscadas.has(plana(palabra))) return;
+      elemento.append(contenido.slice(posicion, lugar));
+      elemento.appendChild(document.createElement("strong")).textContent = palabra;
+      posicion = lugar + palabra.length;
     });
-    tramos.sort(function (a, b) { return a[0] - b[0]; });
-    var unidos = [];
-    tramos.forEach(function (t) {
-      var ultimo = unidos[unidos.length - 1];
-      if (ultimo && t[0] <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], t[1]);
-      else unidos.push(t.slice());
-    });
-    var posicion = 0;
-    unidos.forEach(function (t) {
-      elemento.appendChild(document.createTextNode(contenido.slice(posicion, t[0])));
-      var destacado = document.createElement("strong");
-      destacado.textContent = contenido.slice(t[0], t[1]);
-      elemento.appendChild(destacado);
-      posicion = t[1];
-    });
-    elemento.appendChild(document.createTextNode(contenido.slice(posicion)));
+    elemento.append(contenido.slice(posicion));
   }
 
   // La estructura procede del parser. Nunca se adivinan columnas separando «|».
@@ -1384,15 +1372,15 @@
     visor.showModal();
   }
 
-  function documentoVisual(contenedor, fuente, bloques, base, rango, pregunta, linea, imagenes) {
+  function documentoVisual(contenedor, fuente, bloques, base, rango, formas, linea, imagenes) {
     contenedor.classList.add("rw-documento");
     var caracteres = Array.from(fuente);
     function indice(offset) { return caracteres.slice(0, Math.max(0, offset - base)).join("").length; }
     function escribir(e, contenido, inicio) {
       if (rango) {
         var desde = Math.max(0, rango[0] - inicio), hasta = Math.min(contenido.length, rango[1] - inicio);
-        textoConTramo(e, contenido, hasta > desde ? [desde, hasta] : null);
-      } else textoDestacado(e, contenido, pregunta);
+        textoConTramo(e, contenido, hasta > desde ? [desde, hasta] : null, formas);
+      } else textoDestacado(e, contenido, formas);
     }
     // Cada imagen va en su lugar del texto y reemplaza a su marca (Markdown) o a los rótulos que ya se leen en ella (PDF).
     var cubierto = 0, pendientes = (imagenes || []).map(function (i) { return [indice(i.offset_start), indice(i.offset_end), i]; });
@@ -1485,15 +1473,15 @@
     return validos.some(function (b) { return b.kind === "table"; });
   }
 
-  // Con ``document_reading``, la procedencia despliega la hoja para leer alrededor y buscar en su documento (ADR 0015).
-  // Vive en reader.js, que solo se pide aquí; si falla, se abre el contexto que ya llegó con la fuente.
+  // Con ``document_reading``, tocar la hoja abierta la despliega para leer su documento y buscar en él (ADR 0015).
+  // Vive en reader.js, que solo se pide aquí; si falla, se muestra entera la sección que ya llegó con la fuente.
   var lector = null, textosLector = {}, abriendoLector = false;
-  function abrirLector(frag, item, desde, hasta, respaldo) {
+  function abrirLector(frag, item, desde, hasta, formas, respaldo) {
     if (abriendoLector || peticionPendiente) return;
     abriendoLector = true;
     import(urlDelServicio("/reader.js")).then(function (modulo) {
       return modulo.abrir({
-        frag: frag, item: item, desde: desde, hasta: hasta, panel: panel, mensajes: mensajes, input: input,
+        frag: frag, item: item, desde: desde, hasta: hasta, formas: formas, panel: panel, mensajes: mensajes, input: input,
         avatar: lugarAvatarVoz, textos: textosLector, documentoVisual: documentoVisual,
         animar: function () { return animacionesVoz && !sinMovimiento(); },
         anunciar: function (mensaje) { anunciador.textContent = mensaje; },
@@ -1505,7 +1493,7 @@
         }
       });
     }).then(function (abierto) { lector = abierto; avatarAlElegir(); })
-      .catch(function () { respaldo.open = true; })
+      .catch(respaldo)
       .then(function () { abriendoLector = false; });
   }
 
@@ -1596,7 +1584,8 @@
 
   var contadorDocumentos = 0;
   function agregarResultados(vista, fragmentos) {
-    var lista = vista.lista, pregunta = vista.pregunta, pagina = lista.children.length ? vista.paginas + 1 : 0, nombres = {}, nuevas = [];
+    var lista = vista.lista, pagina = lista.children.length ? vista.paginas + 1 : 0, nombres = {}, nuevas = [];
+    var varios = vista.forma === "documents" || fragmentos.some(function (f) { return f.doc_id !== fragmentos[0].doc_id; });
     fragmentos.forEach(function (frag, indice) {
       // Una misma fuente no se repite en su pila; con varias preguntas, cada una tiene la suya.
       var clave = JSON.stringify([frag.doc_id, frag.chunk_id, frag.version, frag.offset_inicio, frag.offset_fin]);
@@ -1643,8 +1632,10 @@
       parte(nombre, frag.alcance ? "alcance" : "seccion", nombreHoja);
       // Va delante por ser la primera del ranking: se dice «la más cercana», no que sea la respuesta (ADR 0010).
       if (!lista.children.length && fragmentos.length > 1) parte(nombre, "cercana", texto("result_closest"));
-      var detalle = vista.forma === "documents" ? nombreDoc : frag.alcance ? seccionPropia : contenedora || nombreDoc;
+      var detalle = varios ? nombreDoc : frag.alcance ? seccionPropia : contenedora || nombreDoc;
       if (detalle !== nombreHoja) parte(nombre, "detalle", detalle);
+      var leer = parte(titulo, "leer rw-sr-solo", "");
+      titulo.appendChild(icono("abrir", "rw-resultado-abrir"));
       encabezado.appendChild(titulo);
       item.appendChild(encabezado);
       var cuerpo = document.createElement("div");
@@ -1652,6 +1643,18 @@
       cuerpo.id = "rw-fuente-" + (++contadorDocumentos);
       titulo.setAttribute("aria-controls", cuerpo.id);
       item.appendChild(cuerpo);
+      // Por qué apareció, en un renglón: lo que coincide va subrayado en el pasaje. Que falte una palabra no dice que no
+      // responda (ADR 0021). Sin esos datos, se subrayan las palabras de la pregunta.
+      var formas = frag.halladas ? [].concat.apply([], frag.halladas.map(function (h) { return h.forms; }))
+        : vista.pregunta.split(/[^\p{L}\p{N}]+/u).filter(function (p) { return p.length > 2; });
+      var porque = document.createElement("p");
+      porque.className = "rw-porque";
+      [["result_matches", (frag.halladas || []).map(function (h) { return h.forms[0]; })], ["result_missing", frag.ausentes]]
+        .forEach(function (p) {
+          if (p[1].length) porque.appendChild(document.createElement("span")).textContent = texto(p[0], { terms: Array.from(new Set(p[1])).join(", ") });
+        });
+      porque.title = Array.from(porque.children, function (e) { return e.textContent; }).join(" \u00b7 ");
+      if (porque.title) cuerpo.appendChild(porque);
       var completo = frag.texto || "";
       // La API cuenta caracteres Unicode; slice de JavaScript cuenta unidades UTF-16.
       var caracteres = Array.from(completo);
@@ -1676,6 +1679,8 @@
       if (finVista - desdeVista > 500) {
         if (frag.extracto > desdeVista && frag.extracto < finVista) desdeVista = frag.extracto;
         finVista = Math.min(finVista, desdeVista + 500);
+        // No deja una palabra a medias.
+        for (var k = finVista; k > finVista - 40; k--) if (/\s/.test(caracteres[k - base] || " ")) { finVista = k; break; }
       }
       var trozo = desdeVista;
       tablas.forEach(function (b) {
@@ -1704,38 +1709,52 @@
       var visibles = frag.imagenes.filter(function (i) { return i.offset_end >= desdeVista && i.offset_start <= finVista; });
       mostradas = visibles.length;
       var antes = desdeVista > base + inicioFuente && !(tablas[0] && tablas[0].offset_start === desdeVista);
-      documentoVisual(pasaje, (antes ? "\u2026 " : "") + caracteres.slice(desdeVista - base, finVista - base).join("") +
-        (recortada || finVista < base + finFuente ? "\u2026" : ""), tablas, desdeVista - (antes ? 2 : 0), null, pregunta, lineaClave, visibles);
+      var visto = caracteres.slice(desdeVista - base, finVista - base).join("");
+      if (recortada || finVista < base + finFuente) visto += /\.$/.test(visto) ? " \u2026" : "\u2026";
+      documentoVisual(pasaje, (antes ? "\u2026 " : "") + visto, tablas, desdeVista - (antes ? 2 : 0), null, formas, lineaClave, visibles);
       if (!mostradas && frag.imagenes.length) {
         mostradas = 1;
         pasaje.appendChild(figura(frag.imagenes.slice().sort(function (a, b) { return lejos(a) - lejos(b); })[0], pasaje.textContent));
       }
       cuerpo.appendChild(pasaje);
-      // Procedencia: una línea que es también el enlace al contexto; la ruta completa se lee dentro.
+      // La hoja es su propia referencia: tocarla abre el documento en este pasaje o, sin lectura del documento, muestra
+      // entera la sección que ya llegó, con su procedencia.
       if (!PRESENTACION.mostrarRuta) secciones = [];
-      var lugar = !PRESENTACION.mostrarRuta ? "" : seccionPropia !== nombreHoja ? seccionPropia : contenedora;
-      var detalles = document.createElement("details"), resumen = document.createElement("summary");
-      parte(resumen, "origen", (lugar && lugar !== nombreDoc ? lugar + ", " : "") + nombreDoc);
-      var leer = parte(resumen, "leer", "");
-      leer.className = "rw-sr-solo";
-      detalles.appendChild(resumen);
-      detalles.open = PRESENTACION.expandirContexto;
-      function rotular() { leer.textContent = ". " + texto(detalles.open ? "search_close_document" : "search_read_document"); }
-      rotular();
-      detalles.addEventListener("toggle", rotular);
-      titulo.addEventListener("click", function () { abrirFuente(item); });
-      resumen.addEventListener("click", function (ev) {
+      var entera = document.createElement("div");
+      entera.className = "rw-resultado-entera";
+      function desplegar(si) {
+        item.toggleAttribute("data-entera", si);
+        entera.hidden = !si;
+        pasaje.hidden = si;
+        leer.textContent = ". " + texto(si ? "search_close_document" : "search_read_document");
+      }
+      function alternar(si) {
+        var arriba = (si ? pasaje : titulo).getBoundingClientRect().top;
+        desplegar(si);
+        // El pasaje queda donde se estaba leyendo.
+        mensajes.scrollTop += ((si && entera.querySelector("mark") || titulo).getBoundingClientRect().top - arriba);
+      }
+      function abrirHoja() {
         fuenteAbierta = frag.chunk_id;
-        if (!PRESENTACION.lectura || !frag.doc_id || detalles.open) return;
-        ev.preventDefault();
-        abrirLector(frag, item, desdeVista, finVista, detalles);
+        if (PRESENTACION.lectura && frag.doc_id && (PRESENTACION.expandirContexto || !item.hasAttribute("data-entera"))) {
+          abrirLector(frag, item, desdeVista, finVista, formas, alternar.bind(null, true));
+        } else if (!PRESENTACION.expandirContexto) alternar(!item.hasAttribute("data-entera"));
+      }
+      titulo.addEventListener("click", function () {
+        if (item.hasAttribute("data-abierta") && !PRESENTACION.expandirContexto) abrirHoja(); else abrirFuente(item);
+      });
+      // Un toque en cualquier parte de la hoja; arrastrar para seleccionar texto no es un toque.
+      var toque = {};
+      item.addEventListener("pointerdown", function (ev) { toque = ev; });
+      cuerpo.addEventListener("click", function (ev) {
+        if (!entera.contains(ev.target) && !ev.target.closest("button,a") && !(Math.hypot(ev.clientX - toque.clientX, ev.clientY - toque.clientY) > 8)) abrirHoja();
       });
       if (frag.imagenes.length > mostradas) {
         var masImagenes = document.createElement("button"), faltan = frag.imagenes.length - mostradas;
         masImagenes.type = "button";
         masImagenes.className = "rw-mas-imagenes";
         masImagenes.textContent = texto(faltan > 1 ? "image_more" : "image_more_one", { n: faltan });
-        masImagenes.addEventListener("click", function () { resumen.click(); });
+        masImagenes.addEventListener("click", abrirHoja);
         cuerpo.appendChild(masImagenes);
       }
       var posicion = document.createElement("p");
@@ -1744,33 +1763,34 @@
         ? seccionPropia : []).join(" \u203a "), frag.archivo !== nombreDoc && frag.archivo,
         (frag.rasgos || []).length && texto("result_distinguished") + ": " + frag.rasgos.join(" \u00b7 "),
         texto("citation_position", { start: frag.offset_inicio, end: frag.offset_fin })].filter(Boolean).join("\n");
-      detalles.appendChild(posicion);
+      entera.appendChild(posicion);
       var contexto = document.createElement("div");
       contexto.className = "rw-resultado-contexto";
       var conTabla = documentoVisual(contexto, completo, frag.bloques_fuente, frag.offset_inicio,
-        fin > inicio && fin - inicio < completo.length ? [inicio, fin] : null, undefined, lineaClave, frag.imagenes);
-      detalles.appendChild(contexto);
+        fin > inicio && fin - inicio < completo.length ? [inicio, fin] : null, formas, lineaClave, frag.imagenes);
+      entera.appendChild(contexto);
       if (conTabla) {
         var original = document.createElement("details"), etiquetaOriginal = document.createElement("summary");
         original.className = "rw-fuente-literal";
         etiquetaOriginal.textContent = texto("source_original");
         var literal = document.createElement("pre");
         literal.textContent = completo;
-        original.appendChild(etiquetaOriginal); original.appendChild(literal); detalles.appendChild(original);
+        original.appendChild(etiquetaOriginal); original.appendChild(literal); entera.appendChild(original);
       }
       if (frag.truncado) {
         var recorte = document.createElement("p");
         recorte.textContent = texto("context_truncated");
-        detalles.appendChild(recorte);
+        entera.appendChild(recorte);
       }
-      cuerpo.appendChild(detalles);
+      cuerpo.appendChild(entera);
+      desplegar(PRESENTACION.expandirContexto);
       item.toggleAttribute("data-abierta", PRESENTACION.expandirContexto);
       cuerpo.hidden = !PRESENTACION.expandirContexto;
       lista.appendChild(item);
       nuevas.push(item);
     });
     nuevas.forEach(function (item) {
-      item.toggleAttribute("data-detalle", vista.forma === "documents" || nombres[item.dataset.nombre] > 1);
+      item.toggleAttribute("data-detalle", varios || nombres[item.dataset.nombre] > 1);
     });
   }
 

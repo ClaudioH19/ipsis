@@ -30,7 +30,7 @@ de certeza a partir del ranking.
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-es.png">
-  <img alt="El widget con una fuente abierta, su contexto literal y las demás fuentes detrás" src="docs/assets/widget-sources-es.png" width="75%">
+  <img alt="El widget con una fuente abierta, su pasaje literal y las demás fuentes detrás" src="docs/assets/widget-sources-es.png" width="75%">
 </picture>
 <p><sub>Widget real con fuentes de ejemplo de la vista previa autónoma, tema ocean.</sub></p>
 </div>
@@ -206,7 +206,7 @@ conserva los textos personalizados y el CSS extra.
 
 <table>
 <tr>
-<td width="50%"><img alt="Widget móvil con una fuente abierta y su contexto" src="docs/assets/widget-mobile-es.png"></td>
+<td width="50%"><img alt="Widget móvil con una fuente abierta y su pasaje" src="docs/assets/widget-mobile-es.png"></td>
 <td width="50%"><img alt="Preguntas frecuentes del asistente: catálogo por tema" src="docs/assets/widget-faq-es.png"></td>
 </tr>
 <tr><td align="center">Lectura en móvil</td><td align="center">Preguntas frecuentes por tema</td></tr>

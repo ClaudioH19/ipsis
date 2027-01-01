@@ -85,7 +85,7 @@ starts with `/` is a command:
 | `/<command> …` | Any ipsis command: `/doctor`, `/load ./docs`, `/index`, `/profile show`, `/evaluate --help` |
 | `/exit`, `/quit`, Ctrl+D | Leaves |
 
-The answer reads as in the widget: one open source, with its literal passage first and its origin in one line, and the others by
+The answer reads as in the widget: one open source, with a line that says why it appeared, its literal passage and its origin, and the others by
 their name. The first one is the closest to the question, not necessarily the answer.
 
 ```text
@@ -94,6 +94,7 @@ their name. The first one is the closest to the question, not necessarily the an
   It depends on your case. Which one is yours?
 
   1  Professional Internship I · Closest match
+     Matches: internship
      … Professional Internship I lasts at least 160 hours.
      Article 15, Internship Rules
 

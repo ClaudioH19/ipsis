@@ -120,6 +120,8 @@ class PaqueteIdioma(_Estricto):
     # Verbos de apoyo («hacer», «tener») y unidades («días», «veces»): dicen cómo
     # se pregunta, no de qué se habla.
     genericas: list[str] = Field(default_factory=list)
+    # Palabras corrientes que no se citan al decir en qué coincide una fuente («dura», «llevar»; ipsis.consulta.v2.coincidencias).
+    de_apoyo: list[str] = Field(default_factory=list)
     # Solo la memoria de temas las ignora (ipsis.consulta.seguimiento).
     genericas_memoria: list[str] = Field(default_factory=list)
     conversacional: Conversacional = Field(default_factory=Conversacional)

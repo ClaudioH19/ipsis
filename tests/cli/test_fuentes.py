@@ -157,8 +157,21 @@ def test_el_contexto_marca_el_pasaje_y_nombra_las_vecinas():
 
 def test_marca_palabras_enteras_de_la_pregunta():
     f = {**CASOS[0], "texto": "La DURACIÓN es de 160 horas; ahora no.", "offset_extracto_inicio": None}
-    lineas = lineas_pasaje(Pila(contrato(f), "x").abierta, 80, "¿cuántas horas dura?")
+    lineas = lineas_pasaje(Pila(contrato(f), "x").abierta, 80, "¿cuántas horas, qué duracion?")
     assert [trozo for trozo, estilo in lineas[0] if estilo == "clave"] == ["DURACIÓN", "horas"]
+
+
+@pytest.mark.parametrize("publica", [False, True])
+def test_dice_en_un_renglon_por_que_aparecio_y_resalta_eso(publica):
+    """Sirve el contrato del motor (``ipsis chat``) y la respuesta pública (``ipsis ask``)."""
+    hallada = {"term": "mandar", "forms": ["envío", "envíos"]} if publica else {"palabra": "mandar", "formas": ["envío", "envíos"]}
+    campos = ("matched_terms", "missing_terms") if publica else ("halladas", "ausentes")
+    f = {**CASOS[0], "texto": "El envío del plan con mandarinas.", "offset_extracto_inicio": None, campos[0]: [hallada], campos[1]: ["online"]}
+    pila = Pila(contrato(f, CASOS[1]), "mandar online")
+    salida = texto(lineas_respuesta(pila, textos(), 80))
+    assert "Práctica I · La más cercana\n     Coincide en: envío · No menciona: online\n     El envío" in salida
+    assert salida.count("Coincide en") == 1                                       # solo en la fuente abierta
+    assert [trozo for trozo, estilo in lineas_pasaje(pila.abierta, 80, "mandar online")[0] if estilo == "clave"] == ["envío"]
 
 
 def test_las_pistas_no_se_parten():

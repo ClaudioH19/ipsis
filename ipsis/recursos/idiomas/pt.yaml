@@ -356,6 +356,8 @@ sinonimos:
 # e quantificadores da pergunta («a cada quanto tempo»: a forma da pergunta, não o tema).
 genericas_memoria: [tempo]
 genericas: [quanto, quanta, quantos, quantas, tempo, fazer, faz, fazem, feito, realizar, realiza, realizam, ter, tem, têm, tenho, poder, pode, podem, posso, dever, deve, devem, devo, haver, há, ser, estar, dar, da, dão, ir, acontecer, acontece, vez, vezes, dia, dias, semana, semanas, mes, meses, ano, anos, hora, horas, minuto, minutos, alguém, algo, qualquer, vou, vai, vão, vamos, vem, vêm, venho, tiver, tiverem, tenha, der, derem, estou, está, estão, cumprir, cumpro, cumpre, cumprem, quero, queria, querer, gostaria, saber]
+# Não são citadas ao dizer por que uma fonte apareceu: um regulamento que não diz «dura» pode falar da duração.
+de_apoyo: [quanto, quanta, quantos, quantas, tempo, fazer, faço, faz, fazem, faça, feito, realizar, realiza, realizam, ter, tenho, tem, têm, temos, tenha, tive, poder, posso, pode, podem, podemos, possa, poderia, dever, devo, deve, devem, deveria, haver, há, ser, sou, seja, seria, estar, estou, está, estão, dar, dou, dá, dão, deixar, deixo, deixa, deixam, ir, vou, vai, vão, vamos, vir, vem, vêm, venho, passar, passo, passa, passam, querer, quero, quer, queria, gostaria, saber, sei, sabe, precisar, preciso, precisa, precisam, usar, uso, usa, usam, durar, dura, duram, levar, levo, leva, levam, servir, sirvo, serve, servem, ficar, fico, fica, ficam, tomar, tomo, toma, demorar, demora, demoram, existir, existe, existem, significar, significa, chamar, chamo, chama, chamam, dizer, digo, diz, dizem, ver, vejo, vê, pôr, ponho, põe, colocar, coloco, coloca, encontrar, encontro, encontra, encontram, acontecer, acontece, explicar, explica, mostrar, mostra, favor, alguém, algo, alguma, algum, qualquer, coisa, coisas, forma, maneira, vez, vezes, um, uma, dois, duas, três, quatro, cinco, seis, sete, oito, nove, dez, mesma, mesmo, mesmos, mesmas, mais, menos, muito, muita, muitos, muitas, olá, obrigado, obrigada]
 # Várias perguntas numa mensagem (ipsis.lenguaje.subpreguntas). Em minúsculas e sem acentos. Só se corta uma
 # pergunta que começa dentro de outra: ligação ou vírgula + interrogativa. Os pontos de interrogação não precisam de palavras.
 varias_preguntas:
@@ -426,6 +428,8 @@ interfaz:
   key_line_label: 'O mais próximo da sua pergunta'
   search_results_count_one: '1 resultado para «{query}»'
   result_closest: 'A mais próxima'
+  result_matches: 'Coincide em: {terms}'
+  result_missing: 'Não menciona: {terms}'
   search_not_this: 'Nenhuma é a minha'
   search_previous: 'Voltar às {n} anteriores'
   search_again: 'Faça outra pergunta'

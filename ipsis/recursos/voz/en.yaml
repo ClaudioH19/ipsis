@@ -143,7 +143,7 @@ messages:
   - I work with the sources loaded here, such as documents and tables. Each result shows where it comes from.
   - I present source passages alongside their context to make them easier to read.
   - Welcome and help messages are interface text, separate from the content of the sources.
-  - Below each passage is its origin; select it to read the context.
+  - What is underlined matches your question. Touch the sheet to read it in its document.
   - You can say hello, thank me or say goodbye; I can also help you get started.
   limits:
   - My information comes from the sources loaded here.

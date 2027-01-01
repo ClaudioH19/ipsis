@@ -26,6 +26,7 @@ class _Consulta:
     pregunta: str
     inicio: float = field(default_factory=time.perf_counter)
     variantes: list[str] = field(default_factory=list)
+    palabras: list[Any] = field(default_factory=list)  # las que dicen de qué se habla, para explicar cada fuente (ADR 0021)
     heredado: str = ""  # lo que una pregunta de seguimiento recibió del tema en curso (ADR 0019)
     candidatos: list[Any] = field(default_factory=list)
     pasajes: list[tuple[Any, str]] = field(default_factory=list)
@@ -350,6 +351,9 @@ class MotorV2:
             expansiones = {v: self._sinonimos(v) for v in ctx.variantes}
             if formas := {p: fs for e in expansiones.values() for p, fs in e.formas.items()}:
                 ctx.diagnostico["sinonimos"] = formas
+            from ipsis.consulta.v2.coincidencias import palabras_de
+
+            ctx.palabras = palabras_de(ctx.pregunta if ctx.heredado else corregida, self.idioma, formas, corregida)
         with self._etapa("recuperacion", ctx):
             total = self.opciones["recuperar_n"]
             ctx.variantes = ctx.variantes[:total]
@@ -726,6 +730,11 @@ class MotorV2:
             extracto = inicio_extracto(por_chunk[fragmento["chunk_id"]])
             if extracto is not None:
                 fragmento["offset_extracto_inicio"] = extracto
+            if ctx.palabras:
+                from ipsis.consulta.v2.coincidencias import coincidencias
+
+                fragmento["halladas"], fragmento["ausentes"] = coincidencias(ctx.palabras, fragmento["texto"], " ".join(
+                    filter(None, (fragmento["doc_titulo"], fragmento["seccion"], fragmento["alcance"]))), self.idioma)
             if por_chunk[fragmento["chunk_id"]].metadata.get("imagenes"):
                 fragmento["imagenes"] = por_chunk[fragmento["chunk_id"]].metadata["imagenes"]
         diagnostico = QueryDiagnostic(backend=self.backend, pipeline=self.pipeline,

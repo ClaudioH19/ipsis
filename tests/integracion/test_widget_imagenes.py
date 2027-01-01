@@ -150,7 +150,7 @@ def test_al_leer_el_documento_la_busqueda_no_se_pierde_por_las_imagenes(navegado
     lugares = [i for i in range(len(TEXTO)) if TEXTO.startswith("Panel", i)]
     page.route("**/document/find", lambda r: r.fulfill(json={"terms": ["panel"], "total": len(lugares), "matches": [
                {"offset_start": i, "offset_end": i + 5} for i in lugares]}))
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     expect(page.locator(".rw-lector .rw-figura img")).to_have_count(1)
     entrada = page.locator("#rw-input")
     entrada.fill("panel")
@@ -183,12 +183,12 @@ def test_los_rotulos_de_un_dibujo_se_leen_en_el_y_no_sueltos(navegador, servidor
         bloques.append({"kind": "paragraph", "text": parrafo, "offset_start": inicio, "offset_end": cursor})
     page, _ = _abrir(navegador, servidor_widget, _fuente(FLUJO, [_dibujo()], **({"source_blocks": bloques} if con_bloques else {})))
     # El extracto y el contexto completo.
-    page.locator(".rw-resultado summary").click()
-    for zona in (page.locator(".rw-resultado-vista"), page.locator(".rw-resultado details .rw-documento")):
+    for zona in (page.locator(".rw-resultado-vista"), page.locator(".rw-resultado-contexto")):
         expect(zona.locator("img[src]")).to_have_attribute("alt", "Solicitud ¿Cumple? Sí No Firma")
         contenido = zona.inner_text()
         assert "Cumple" not in contenido and "Firma" not in contenido
         assert [contenido.count(x) for x in ("El comité revisa", "Figura 1. Proceso.", "El plazo es de")] == [1, 1, 1]
+        page.locator(".rw-resultado-titulo").click()
     page.close()
 
 

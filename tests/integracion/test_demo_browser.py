@@ -129,7 +129,7 @@ def test_voz_separada_escribe_sin_retrasar_fuentes_y_conserva_resultados(navegad
     expect(page.locator(".rw-voz")).to_have_attribute("data-category", "results")
     expect(page.locator(".rw-voz")).to_have_attribute("data-typing", "true")
     expect(page.locator(".rw-resultado-vista").first).to_have_text("Stock 10")
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
     page.locator("#rw-input").fill("hola")
     page.locator(".rw-enviar").click()

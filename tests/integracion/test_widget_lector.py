@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
 from ipsis.aplicacion.proyecto import interfaz_del_idioma  # noqa: E402
+from ipsis.indice.lectura_documento import LectorDeDocumentos  # noqa: E402
 from tests.indice.test_lectura_documento import TEXTO, _lector  # noqa: E402
 from tests.integracion.test_widget_browser import navegador, servidor_widget  # noqa: E402, F401
 
@@ -18,14 +20,28 @@ def _publico(v):
     return v and {"section": v["seccion"], "offset_start": v["offset_inicio"]}
 
 
-def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, alto=700, idioma="en"):  # noqa: F811
-    lector, pedidos = _lector()[2], []
+def _largo(parrafos):
+    """Cinco secciones, cada una más alta que la pantalla; el pasaje está al comienzo de la tercera."""
+    frases, texto, unidades = ["La defensa oral dura 45 minutos."] + ["El informe se entrega firmado y por escrito."] * parrafos, "", []
+    for n in range(1, 6):
+        cuerpo = "\n\n".join(frases if n == 3 else frases[1:])
+        texto += f"Artículo {n}\n"
+        unidades.append(SimpleNamespace(offset_inicio=len(texto), offset_fin=len(texto) + len(cuerpo), seccion_path=["R", f"Artículo {n}"]))
+        texto += cuerpo + "\n\n"
+    doc = SimpleNamespace(texto_completo=texto, version="1", titulo="Reglamento", elementos=[], tablas=[])
+    return LectorDeDocumentos({"r": doc}, {"r": unidades}), texto
+
+
+def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, alto=700, idioma="en", parrafos=0,  # noqa: F811
+           falla_desde=99):
+    (lector, texto), pedidos = _largo(parrafos) if parrafos else (_lector()[2], TEXTO), []
     page = navegador.new_page(viewport={"width": ancho, "height": alto}, reduced_motion="reduce")
     frase = "La defensa oral dura 45 minutos."
-    a = TEXTO.index(frase)
+    a = texto.index(frase)
     fuente = {"chunk_id": "u", "doc_id": "r", "doc_title": "Reglamento", "section": "Reglamento > Artículo 2. Defensa",
               "version": "1", "rank": 1, "offset_start": a, "offset_end": a + len(frase), "text": frase,
-              "match_start": a, "match_end": a + len(frase)}
+              "match_start": a, "match_end": a + len(frase),
+              "matched_terms": [{"term": "defensa", "forms": ["defensa"]}], "missing_terms": []}
     otra = {**fuente, "chunk_id": "v", "rank": 2, "section": "Reglamento > Artículo 3. Notas"}
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources",
                "document_reading": activa, "interface": interfaz_del_idioma(idioma)}))
@@ -36,7 +52,7 @@ def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, alto=700, id
     def leer(r):
         cuerpo = r.request.post_data_json
         pedidos.append(cuerpo)
-        if falla:
+        if falla or sum(p != "modulo" for p in pedidos) >= falla_desde:
             r.fulfill(status=404, json={})
             return
         t = lector.leer(cuerpo["doc_id"], cuerpo["version"], cuerpo["offset"])
@@ -57,7 +73,7 @@ def _abrir(navegador, base, *, activa=True, falla=False, ancho=390, alto=700, id
     page.locator(".rw-enviar").click()
     expect(page.locator(".rw-resultado")).to_have_count(2)
     assert pedidos == []                                                         # nada se pide hasta abrir
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-vista").first.click()
     return page, pedidos
 
 
@@ -68,11 +84,13 @@ def test_la_hoja_se_despliega_con_el_pasaje_marcado_y_suma_las_vecinas(navegador
     lector = page.get_by_role("region", name="Reglamento")
     expect(lector).to_be_visible()
     expect(page.locator(".rw-lector mark")).to_have_text("La defensa oral dura 45 minutos.")
+    expect(page.locator(".rw-lector strong", has_text="defensa").and_(page.locator("mark strong"))).to_have_text("defensa")
     expect(page.locator(".rw-lector-donde strong")).to_have_text("Artículo 2. Defensa")
     expect(page.locator(".rw-resultado").first).to_be_hidden()
     expect(page.get_by_role("button", name="Back to the answers")).to_be_focused()
-    page.get_by_role("button", name="Previous: Artículo 1. Inscripción").click()
-    page.get_by_role("button", name="Next: Artículo 3. Notas").click()
+    page.get_by_role("button", name="Previous: Artículo 1. Inscripción").dispatch_event("click")
+    expect(page.locator(".rw-lector-seccion")).to_have_count(2)
+    page.get_by_role("button", name="Next: Artículo 3. Notas").dispatch_event("click")
     secciones = page.locator(".rw-lector-seccion")
     expect(secciones).to_have_count(3)
     # Todo el documento, literal y en orden (los blancos entre párrafos los pone el diseño).
@@ -80,6 +98,46 @@ def test_la_hoja_se_despliega_con_el_pasaje_marcado_y_suma_las_vecinas(navegador
     expect(page.get_by_role("button", name="Start of the document")).to_be_disabled()
     expect(page.get_by_role("button", name="End of the document")).to_be_disabled()
     assert page.locator(".rw-mensajes").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    page.close()
+
+
+@pytest.mark.browser
+def test_el_documento_entero_se_recorre_desplazandose(navegador, servidor_widget):  # noqa: F811
+    """Al acercarse a un borde se suma la sección que sigue, sin mover lo que se está leyendo."""
+    page, pedidos = _abrir(navegador, servidor_widget, alto=420, parrafos=12)
+    secciones, mensajes = page.locator(".rw-lector-seccion"), page.locator(".rw-mensajes")
+    expect(secciones).to_have_count(1)                                            # nada se pide hasta desplazarse
+    caja = mensajes.bounding_box()
+    page.mouse.move(caja["x"] + 100, caja["y"] + 150)
+    marca = page.locator(".rw-lector mark").first
+    antes = marca.bounding_box()["y"]
+    page.mouse.wheel(0, -30)
+    expect(secciones).to_have_count(2)
+    page.wait_for_timeout(200)
+    assert abs(marca.bounding_box()["y"] - antes - 30) < 3                        # se movió lo desplazado, no lo agregado
+    for sentido in (1, -1):
+        for _ in range(40):
+            page.mouse.wheel(0, 400 * sentido)
+            page.wait_for_timeout(25)
+    expect(secciones).to_have_count(5)
+    expect(page.get_by_role("button", name="Start of the document")).to_be_disabled()
+    expect(page.get_by_role("button", name="End of the document")).to_be_disabled()
+    assert len([p for p in pedidos if p != "modulo"]) == 5                       # cada sección se pide una vez
+    page.close()
+
+
+@pytest.mark.browser
+def test_si_una_seccion_no_llega_al_desplazarse_el_boton_la_reintenta(navegador, servidor_widget):  # noqa: F811
+    page, _ = _abrir(navegador, servidor_widget, alto=420, parrafos=12, falla_desde=2)
+    caja = page.locator(".rw-mensajes").bounding_box()
+    page.mouse.move(caja["x"] + 100, caja["y"] + 150)
+    for _ in range(4):
+        page.mouse.wheel(0, 300)
+        page.wait_for_timeout(60)
+    expect(page.locator(".rw-lector-seccion")).to_have_count(1)
+    expect(page.locator(".rw-lector-aviso")).to_be_empty()                       # desplazarse no muestra un error
+    page.locator(".rw-lector-vecina").last.click()
+    expect(page.locator(".rw-lector-aviso")).to_have_text("Could not open the document. Try again.")
     page.close()
 
 
@@ -113,8 +171,8 @@ def test_volver_o_escape_dejan_las_respuestas_como_estaban(navegador, servidor_w
     page.keyboard.press("Escape")                                                # cierra la lectura, no el widget
     expect(page.locator(".rw-lector")).to_have_count(0)
     expect(page.get_by_role("dialog")).to_be_visible()
-    procedencia = page.locator(".rw-resultado summary").first
-    expect(procedencia).to_be_focused()
+    hoja = page.locator(".rw-resultado-titulo").first
+    expect(hoja).to_be_focused()
     expect(page.locator("#rw-input")).to_have_attribute("placeholder", "Haz otra pregunta")
     page.keyboard.press("Enter")
     page.get_by_role("button", name="Volver a las respuestas").click()

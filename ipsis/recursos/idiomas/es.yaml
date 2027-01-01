@@ -381,6 +381,8 @@ sinonimos:
 # unidades. «¿Desde cuándo se hace la compra?» habla de la compra, no de hacer.
 genericas_memoria: [tiempo]
 genericas: [tiempo, hacer, hace, hacen, hecho, realizar, realiza, realizan, tener, tiene, tienen, tengo, poder, puede, pueden, puedo, deber, debe, deben, debo, haber, hay, ser, estar, dar, da, dan, ir, pasar, pasa, vez, veces, dia, dias, semana, semanas, mes, meses, año, años, hora, horas, minuto, minutos, alguien, algo, cualquiera, voy, va, van, vamos, viene, vienen, vengo, tenga, tuviera, estoy, estan, cumplir, cumplo, cumple, cumplen, quiero, quisiera, querer, quería, gustaría, saber]
+# No se citan al decir por qué apareció una fuente: que un reglamento no diga «dura» no significa que no hable de la duración.
+de_apoyo: [tiempo, hacer, hago, hace, hacen, haces, hacemos, haga, hecho, realizar, realiza, realizan, realizo, tener, tengo, tiene, tienen, tienes, tenemos, tenga, tuve, poder, puedo, puede, pueden, puedes, podemos, pueda, podría, deber, debo, debe, deben, debes, debería, haber, hay, habrá, ser, soy, sea, sería, estar, estoy, está, están, dar, doy, da, dan, dejar, dejo, deja, dejan, ir, voy, va, van, vamos, venir, viene, vienen, vengo, pasar, paso, pasa, pasan, querer, quiero, quiere, quisiera, quería, gustaría, saber, sé, sabe, necesitar, necesito, necesita, necesitan, usar, uso, usa, usan, durar, dura, duran, llevar, llevo, lleva, llevan, servir, sirvo, sirve, sirven, quedar, quedo, queda, quedan, tomar, tomo, toma, tardar, tarda, tardan, demorar, demora, demoran, existir, existe, existen, significar, significa, llamar, llamo, llama, llaman, decir, digo, dice, dicen, ver, veo, ve, poner, pongo, pone, ponen, encontrar, encuentro, encuentra, encuentran, explicar, explica, mostrar, muestra, acuerdo, favor, alguien, algo, alguna, alguno, algún, cualquiera, cosa, cosas, forma, manera, vez, veces, uno, una, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, misma, mismo, mismos, mismas, mas, más, menos, mucho, mucha, muchos, muchas, hola, gracias]
 # Varias preguntas en un mensaje (ipsis.lenguaje.subpreguntas). En minúsculas y sin tildes. Solo se corta una
 # pregunta que arranca dentro de otra: enlace o coma + interrogativa. Los signos de interrogación no necesitan palabras.
 varias_preguntas:
@@ -457,6 +459,8 @@ interfaz:
   key_line_label: 'Lo más cercano a tu pregunta'
   search_results_count_one: '1 resultado para «{query}»'
   result_closest: 'La más cercana'
+  result_matches: 'Coincide en: {terms}'
+  result_missing: 'No menciona: {terms}'
   search_not_this: 'Ninguna es la mía'
   search_previous: 'Volver a las {n} anteriores'
   search_again: 'Haz otra pregunta'

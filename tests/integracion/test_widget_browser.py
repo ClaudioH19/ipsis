@@ -159,8 +159,8 @@ def test_fuentes_ordenadas_muestra_tarjetas_y_contexto_sin_html_crudo(navegador,
     expect(tarjeta.locator(".rw-resultado-vista")).to_be_visible()
     expect(tarjeta.locator(".rw-resultado-vista")).to_contain_text("stock 10")
     expect(tarjeta.locator(".rw-resultado-vista")).to_have_text(fuente[fuente.index("Producto"):fuente.index("\nDespués")])
-    expect(tarjeta.locator(".rw-resultado-origen")).to_have_text("Inventario")
-    tarjeta.locator("summary").click()
+    assert tarjeta.locator("summary, details").count() == 0                       # la hoja es su propia referencia
+    tarjeta.locator(".rw-resultado-titulo").click()
     expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("Inventario \u00b7 v1")
     expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("inventario.txt")
     assert page.locator(".rw-citas").count() == 0
@@ -210,7 +210,7 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
     expect(vista.locator("tr").nth(1).locator("td")).to_have_count(3)
     expect(vista.locator("tr").nth(1).locator("td").last).to_have_text("")
     expect(vista.locator("strong")).to_have_text("seguridad")
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto.get_by_role("heading", name="Evaluación", level=5)).to_be_visible()
     assert contexto.locator("p").first.evaluate("e => getComputedStyle(e).textAlign") == "justify"
@@ -256,7 +256,7 @@ def test_un_solo_registro_se_lee_como_ficha_sin_perder_campos(navegador, servido
     expect(vista.locator("tr")).to_have_text(["id2", "nombreSierra circular", "categoriaHerramientas", "garantia12 meses", "precio71990"])
     expect(vista.get_by_role("rowheader", name="precio")).to_have_attribute("scope", "row")
     assert vista.locator("table").evaluate("e => e.parentElement.scrollWidth <= e.parentElement.clientWidth")
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto.locator("tr")).to_have_count(6)  # el campo vacío también se lee ahí
     expect(page.locator(".rw-fuente-literal pre")).to_have_text(fuente)
@@ -277,7 +277,7 @@ def test_estructura_inconsistente_o_barra_en_prosa_no_inventa_tablas(navegador, 
     page.get_by_role("button", name=re.compile("Open search")).click()
     page.locator("#rw-input").fill("alternativas")
     page.get_by_role("button", name="Search", exact=True).click()
-    page.locator(".rw-resultado summary").click()
+    page.locator(".rw-resultado-titulo").click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto).to_have_text(fuente)
     expect(contexto.locator("p")).to_have_count(2)
@@ -303,8 +303,7 @@ def test_tres_desplegables_continuacion_sin_doble_click_y_reformulacion(navegado
     page.get_by_role("button", name="Search", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-resultado-contexto").first).to_be_hidden()
-    summary = page.locator(".rw-resultado summary").first
-    summary.focus()
+    page.locator(".rw-resultado-titulo").first.focus()
     page.keyboard.press("Enter")
     expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
     page.get_by_role("button", name="None of these is mine").evaluate("b => { b.click(); b.click(); }")
@@ -390,11 +389,12 @@ def test_busqueda_tiene_barra_abajo_extractos_visibles_y_teclado(navegador, serv
     titulo = resultados.locator(".rw-resultado-titulo").first
     titulo.focus()
     expect(titulo).to_have_attribute("aria-expanded", "true")                    # la primera llega abierta
-    page.keyboard.press("Enter")                                                 # siempre hay una hoja a la vista
-    expect(titulo).to_have_attribute("aria-expanded", "true")
-    page.keyboard.press("Tab")
-    page.keyboard.press("Enter")                                                 # la procedencia abre el contexto
+    page.keyboard.press("Enter")                                                 # la hoja abierta muestra su sección entera
     expect(resultados.locator(".rw-resultado-contexto").first).to_be_visible()
+    expect(titulo).to_have_attribute("aria-expanded", "true")                    # y siempre hay una a la vista
+    page.keyboard.press("Enter")
+    expect(resultados.locator(".rw-resultado-contexto").first).to_be_hidden()
+    expect(resultados.locator(".rw-resultado-vista").first).to_be_visible()
     assert titulo.evaluate("e => e.getBoundingClientRect().right") <= 375
     page.close()
 
@@ -425,7 +425,7 @@ def test_una_fuente_sin_posicion_se_muestra(navegador, servidor_widget):
 
     expect(page.locator(".rw-subtitulo")).to_have_text("Search and review sources")
     expect(page.locator(".rw-resultado-vista")).to_have_text("Texto literal de respaldo.")
-    expect(page.locator(".rw-resultado-origen")).to_have_text("Manual")
+    expect(page.locator(".rw-resultado-seccion")).to_have_text("Inicio")
     page.close()
 
 
@@ -579,10 +579,10 @@ def test_vista_previa_autonoma_renderiza_widget_real_y_texto_seguro(navegador, t
     expect(page.locator('.rw-resultado-contexto').first).to_be_visible()
     expect(page.locator('.rw-resultado-contexto').nth(2)).to_be_visible()        # expand_context: ninguna se cierra
     page.locator('.rw-resultado-titulo').nth(1).click()
-    expect(page.locator('.rw-resultado-vista').nth(1)).to_be_hidden()
-    expect(page.locator('.rw-resultado-vista').nth(0)).to_be_visible()
+    expect(page.locator('.rw-resultado-contexto').nth(1)).to_be_hidden()
+    expect(page.locator('.rw-resultado-contexto').nth(0)).to_be_visible()
     assert page.locator('.rw-resultado-numero').count() == 0
-    expect(page.locator('.rw-resultado-origen').first).to_have_text('Manual')    # sin la ruta de secciones
+    assert '\u203a' not in page.locator('.rw-resultado-datos').first.inner_text()   # sin la ruta de secciones
     expect(page.locator('#rw-titulo')).to_have_text('</script><img src=x onerror=alert(1)>')
     assert page.locator('img').count() == 0 and errores == []
     page.close()
@@ -640,8 +640,8 @@ def test_carga_transicion_ayuda_compacta_y_scrollbar(navegador, servidor_widget,
 def test_resultado_muestra_titulo_del_documento_y_archivo_como_dato_secundario(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     publico = _pagina_fuentes(continuar=False)
-    for f in publico["fragments"]:
-        f.update(doc_title="Reglamento de Prácticas (Plan 26)", source_name="Reglamento_Practicas_Plan26_v4.docx")
+    for i, f in enumerate(publico["fragments"]):
+        f.update(doc_title="Reglamento de Prácticas (Plan 26)", source_name="Reglamento_Practicas_Plan26_v4.docx", section=f"Artículo {i}")
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
@@ -649,11 +649,10 @@ def test_resultado_muestra_titulo_del_documento_y_archivo_como_dato_secundario(n
     page.locator("#rw-input").fill("plazo")
     page.get_by_role("button", name="Search", exact=True).click()
     tarjeta = page.locator(".rw-resultado").first
-    origen = tarjeta.locator(".rw-resultado-origen")
-    expect(origen).to_have_text("Reglamento de Prácticas (Plan 26)")
-    assert origen.evaluate("e => e.getClientRects().length === 1 && e.offsetHeight < 30")        # una sola línea
-    expect(tarjeta.locator(".rw-resultado-datos")).to_be_hidden()
-    tarjeta.locator("summary").click()
+    expect(tarjeta.locator(".rw-resultado-vista")).to_be_visible()
+    assert "Reglamento" not in tarjeta.inner_text()                               # un solo documento: no hace falta nombrarlo
+    tarjeta.locator(".rw-resultado-titulo").click()
+    expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("Reglamento de Prácticas (Plan 26) · v1")
     expect(tarjeta.locator(".rw-resultado-datos")).to_contain_text("Reglamento_Practicas_Plan26_v4.docx")
     page.close()
 
@@ -736,14 +735,14 @@ def test_resultado_muestra_los_terminos_que_lo_distinguen(navegador, servidor_wi
     page.locator("#rw-input").fill("defensa oral")
     page.get_by_role("button", name="Search", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     expect(page.locator(".rw-resultado-datos").first).to_contain_text("Distinguished by: II · 45% · Defensa")
     assert page.locator(".rw-resultado-datos", has_text="Distinguished by").count() == 1
     page.close()
 
 
 @pytest.mark.browser
-def test_sin_alcance_el_nombre_es_la_seccion_propia_y_la_procedencia_dice_donde_esta(navegador, servidor_widget):
+def test_sin_alcance_el_nombre_es_la_seccion_propia_y_la_hoja_entera_dice_donde_esta(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     publico = _pagina_fuentes(continuar=False)
     publico["fragments"][0].update(section="CAPÍTULO IV > Artículo 14. Proceso")
@@ -760,8 +759,7 @@ def test_sin_alcance_el_nombre_es_la_seccion_propia_y_la_procedencia_dice_donde_
     # El nombre es el alcance que declara el documento o, si no hay, la sección propia; nunca se inventa.
     expect(page.locator(".rw-resultado-seccion")).to_have_text(["Artículo 14. Proceso", "Productos"])
     expect(page.locator(".rw-resultado-alcance")).to_have_text(["Práctica Profesional I"])
-    # La procedencia no repite el nombre, y la ruta completa se lee dentro.
-    expect(page.locator(".rw-resultado-origen")).to_have_text(["CAPÍTULO IV, Inventory", "Inventory", "C, Inventory"])
+    # La ruta completa se lee dentro.
     expect(tarjetas.nth(2).locator(".rw-resultado-datos")).to_contain_text("Inventory · v1 › A › B › C")
     page.close()
 
@@ -1239,9 +1237,9 @@ def test_una_hoja_abierta_y_las_demas_asoman_detras(navegador, servidor_widget, 
         caja = titulos.nth(i).bounding_box()
         # Poco alto y fácil de tocar; al costado (escritorio) el nombre puede ocupar una línea más.
         assert 44 <= caja["height"] <= (60 if ancho < 900 else 72)
-    # El pasaje va antes que la procedencia, y el botón controla el cuerpo que abre.
+    # El pasaje va primero, y el botón controla el cuerpo que abre.
     assert page.locator(".rw-resultado-cuerpo").first.evaluate("e => [...e.children].map(x => x.classList[0] || x.localName)") == [
-        "rw-resultado-vista", "details"]
+        "rw-resultado-vista", "rw-resultado-entera"]
     assert titulos.nth(1).get_attribute("aria-controls") == page.locator(".rw-resultado-cuerpo").nth(1).get_attribute("id")
     # Se dice que la primera es la más cercana, no que sea la respuesta; ninguna otra lo lleva.
     expect(page.locator(".rw-resultado-cercana")).to_have_text(["Closest"])
@@ -1282,7 +1280,7 @@ def test_el_extracto_empieza_en_el_trozo_que_coincidio(navegador, servidor_widge
     vista = page.locator(".rw-resultado-vista").first
     expect(vista).to_be_visible()
     assert vista.inner_text().startswith(esperado)
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     expect(page.locator(".rw-resultado-contexto").first).to_have_text(fuente)       # el contexto sigue completo
     page.close()
 
@@ -1356,7 +1354,7 @@ def test_de_una_tabla_larga_se_ven_las_columnas_y_las_filas_que_coincidieron(nav
     assert 10 <= vista.locator("tbody tr").count() <= 25
     assert vista.locator(".rw-tabla-scroll").evaluate("e => e.scrollWidth <= e.clientWidth")     # las cifras caben en el móvil
     assert vista.inner_text().rstrip().endswith("…")
-    page.locator(".rw-resultado summary").first.click()
+    page.locator(".rw-resultado-titulo").first.click()
     expect(page.locator(".rw-resultado-contexto").first.locator("tbody tr")).to_have_count(91)   # el contexto sigue completo
     page.close()
 
@@ -1372,4 +1370,71 @@ def test_una_tabla_ancha_se_desplaza_dentro_de_su_marco(navegador, servidor_widg
     marco = page.locator(".rw-resultado-vista .rw-tabla-scroll").first
     assert marco.evaluate("e => e.scrollWidth > e.clientWidth && e.getBoundingClientRect().right <= innerWidth")
     assert min(marco.locator("td").evaluate_all("c => c.map(e => e.offsetWidth)")) >= 120      # legible, no una letra por renglón
+    page.close()
+
+
+# --- por qué apareció y el toque que abre la hoja (ADR 0021) ---------------------------------
+def _explicada(**campos):
+    publico = _pagina_fuentes(continuar=False)
+    texto = "El envío del plan de trabajo se hace con cuatro semanas de anticipación, según el convenio."
+    publico["fragments"][0].update(text=texto, offset_start=0, offset_end=len(texto), match_start=0, match_end=len(texto) - 20,
+        matched_terms=[{"term": "mandar", "forms": ["envío"]}, {"term": "anticipacion", "forms": ["anticipación"]}],
+        missing_terms=["online"], **campos)
+    return publico
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("ancho", [320, 390, 1280])
+def test_la_hoja_abierta_dice_por_que_aparecio_en_un_renglon(navegador, servidor_widget, ancho):
+    page = navegador.new_page(viewport={"width": ancho, "height": 844}, reduced_motion="reduce")
+    page.route("**/ask", lambda r: r.fulfill(json=_explicada()))
+    _abrir_busqueda_varias(page, servidor_widget, "con cuanta anticipacion mando el plan online")
+    porque = page.locator(".rw-porque")
+    expect(porque).to_have_count(1)                                               # sin datos del motor no hay renglón
+    expect(porque).to_have_text("Matches: envío, anticipaciónDoes not mention: online")
+    assert porque.evaluate("e => e.offsetHeight < 24 && e.scrollWidth <= e.clientWidth + 1")
+    falta = porque.locator("span").last
+    assert falta.evaluate("e => e.scrollWidth <= e.clientWidth + 1")              # lo que no menciona nunca se recorta
+    # Se subraya lo que coincidió, sinónimos incluidos; no «con» ni el comienzo de «convenio».
+    expect(page.locator(".rw-resultado-vista").first.locator("strong")).to_have_text(["envío", "anticipación"])
+    page.close()
+
+
+@pytest.mark.browser
+def test_un_toque_en_cualquier_parte_de_la_hoja_la_abre_y_seleccionar_texto_no(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page.route("**/ask", lambda r: r.fulfill(json=_explicada()))
+    _abrir_busqueda_varias(page, servidor_widget, "plan")
+    hoja, vista = page.locator(".rw-resultado").first, page.locator(".rw-resultado-vista").first
+    titulo = hoja.get_by_role("button")
+    expect(titulo).to_have_accessible_name(re.compile("Read full context$"))
+    caja = vista.bounding_box()
+    for (x, y), (x2, y2) in (((10, 12), (160, 12)), ((60, 12), (30, 42))):
+        page.mouse.move(caja["x"] + x, caja["y"] + y)
+        page.mouse.down()
+        page.mouse.move(caja["x"] + x2, caja["y"] + y2)
+        page.mouse.up()
+        expect(vista).to_be_visible()                                             # arrastró para copiar: no es un toque
+    vista.click()
+    expect(hoja.locator(".rw-resultado-contexto")).to_be_visible()
+    expect(vista).to_be_hidden()                                                  # la sección entera, sin repetir el pasaje
+    expect(hoja.locator(".rw-resultado-contexto mark strong")).to_have_text(["envío", "anticipación"])
+    hoja.locator(".rw-resultado-contexto").click()                                # leyéndola, un toque no la cierra
+    expect(titulo).to_have_accessible_name(re.compile("Close context$"))
+    titulo.press("Enter")
+    expect(vista).to_be_visible()
+    page.close()
+
+
+@pytest.mark.browser
+def test_si_las_fuentes_son_de_varios_documentos_se_nombran_aunque_la_api_no_lo_diga(navegador, servidor_widget):
+    page = navegador.new_page(viewport={"width": 390, "height": 844})
+    publico = _pagina_fuentes(continuar=False)
+    for i, f in enumerate(publico["fragments"]):
+        f.update(doc_id=f"d{i}", doc_title=f"Manual {i}", section=f"Parte {i}")
+    page.route("**/ask", lambda r: r.fulfill(json=publico))
+    _abrir_busqueda_varias(page, servidor_widget, "stock")
+    for i in range(3):
+        expect(page.locator(".rw-resultado-detalle").nth(i)).to_be_visible()
+        expect(page.locator(".rw-resultado-detalle").nth(i)).to_have_text(f"Manual {i}")
     page.close()

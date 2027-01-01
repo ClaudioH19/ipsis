@@ -89,7 +89,7 @@ empieza con `/` es un comando:
 | `/<comando> …` | Cualquier comando de ipsis: `/doctor`, `/load ./docs`, `/index`, `/profile show`, `/evaluate --help` |
 | `/exit`, `/quit`, Ctrl+D | Sale |
 
-La respuesta se lee como en el widget: una fuente abierta, con su pasaje literal primero y su procedencia en una línea, y las
+La respuesta se lee como en el widget: una fuente abierta, con un renglón que dice por qué apareció, su pasaje literal y su procedencia, y las
 demás por su nombre. La primera es la más cercana a la pregunta, no necesariamente la respuesta.
 
 ```text
@@ -98,6 +98,7 @@ demás por su nombre. La primera es la más cercana a la pregunta, no necesariam
   Cambia según tu caso. ¿Cuál es el tuyo?
 
   1  Práctica Profesional I · La más cercana
+     Coincide en: horas, práctica
      … La Práctica Profesional I tiene una duración mínima de 160 horas cronológicas.
      Artículo 15, Reglamento de Prácticas
 

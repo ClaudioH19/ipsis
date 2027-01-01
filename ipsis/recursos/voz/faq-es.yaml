@@ -84,7 +84,10 @@ questions:
   answer: El extracto permite revisar la coincidencia rápidamente; el contexto muestra una ventana literal más amplia.
 - topic: Leer fuentes
   question: ¿Cómo abro el contexto de una fuente?
-  answer: Selecciona la línea azul bajo el pasaje, la que dice de qué documento viene.
+  answer: Toca la hoja abierta. Verás el pasaje en su lugar y podrás seguir leyendo.
+- topic: Leer fuentes
+  question: ¿Qué significan «Coincide en» y «No menciona»?
+  answer: Comparan las palabras de tu pregunta con las de esa fuente. Que no mencione una no significa que no te sirva.
 - topic: Leer fuentes
   question: ¿Qué significa contexto recortado?
   answer: La ventana mostrada llegó al límite de tamaño; no representa todo el contenido del documento.

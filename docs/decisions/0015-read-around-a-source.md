@@ -1,6 +1,6 @@
 # ADR 0015: read around a source and search inside its document
 
-Status: implemented (2026-12-24). On in new projects (`ipsis init`), off in existing ones until they turn it on.
+Status: implemented (2026-12-24); opened by touching the sheet since 2027-01-01 ([ADR 0021](0021-say-why-a-source-appeared.md)). On in new projects (`ipsis init`), off in existing ones until they turn it on.
 
 ## Context
 
@@ -9,8 +9,8 @@ document says something else about it, people had to leave the widget and find t
 
 ## Decision
 
-- Opening the origin of a source **unfolds its sheet**: the whole section with the passage marked, the previous and next
-  sections on demand, and the search box turned into "Search this document". "Back to the answers" (or Escape) restores the
+- Touching an open source **unfolds its sheet**: the whole section with the passage marked, the previous and next sections as
+  the reader scrolls (or with a button), up to the whole document, and the search box turned into "Search this document". "Back to the answers" (or Escape) restores the
   results as they were.
 - **Everything is literal** (ADR 0001). A document is cut into contiguous stretches, its sections, that together cover it
   whole (`ipsis/indice/lectura_documento.py`). The text comes from the index, so existing indexes work without rebuilding.
@@ -22,9 +22,9 @@ document says something else about it, people had to leave the widget and find t
   that may have moved.
 - **A switch, `document_reading` in `assistant.yaml`.** With it on, anyone who can use the widget can read the full text of
   every indexed document, section by section. That is the owner's decision: an existing project keeps publishing only
-  passages. With it off the endpoints answer 404 and the origin opens the context that already came with the source; the same
+  passages. With it off the endpoints answer 404 and the sheet shows the whole section that already came with the source; the same
   happens if the request fails.
-- **A separate file, `reader.js`** (about 5 KB gzip), requested the first time someone opens an origin. It does not count
+- **A separate file, `reader.js`** (about 5 KB gzip), requested the first time someone opens a document. It does not count
   towards the 44 KB budget of `widget.js`, like the avatar engine: a visitor who only reads the answers never downloads it.
 
 ## Alternatives considered
