@@ -93,12 +93,12 @@ messages:
     - "A mais próxima vai na frente."
     - "Encontrei isto. Veja se é o que você procura."
   results_variants:
-    - "Muda conforme o seu caso. Qual é o seu?"
-    - "Depende do seu caso. Qual é?"
+    - "Pode mudar conforme o seu caso. Qual é o seu?"
+    - "Pode depender do seu caso. Qual é?"
     - "Há mais de um caso. Qual é o seu?"
-    - "A resposta muda conforme o caso. Qual é o seu?"
+    - "A resposta pode mudar conforme o caso. Qual é o seu?"
     - "Há vários casos parecidos. Qual é o seu?"
-    - "Escolha o seu caso para ver o trecho."
+    - "Veja qual é o seu caso: há mais de um."
   results_documents:
     - "Aparece em {n_docs} documentos. Qual é o seu?"
     - "Encontrei em {n_docs} documentos."

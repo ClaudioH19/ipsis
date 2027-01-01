@@ -232,7 +232,13 @@ referencias_documento:
   capitulo:
   - chapter
   - chapters
-partes_documento: [article, section, chapter, title, annex, appendix, part, paragraph, clause, item, page, slide, table, figure, chart, exhibit, schedule, example, step]
+partes_documento: [total, subtotal, article, section, chapter, title, annex, appendix, part, paragraph, clause, item, page,
+  slide, table, figure, chart, exhibit, schedule, example, step, note, act, decree, order, resolution, rule, standard, file,
+  photo, image]
+enlaces_de_nombre: [the, a, an, of, to, in, "on", at, by, for, from, with, without, as, about, between, into, his, her, its,
+  their, your, our, this, that, these, those, each, and, or, if, when, where]
+enlaces_que_precisan: [of, for]
+sustantivo_al_final: true
 conectores_rango:
   y:
   - and

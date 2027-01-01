@@ -91,7 +91,7 @@ their name. The first one is the closest to the question, not necessarily the an
 ```text
 › how long is the internship?
 
-  It depends on your case. Which one is yours?
+  It may depend on your case. Which one is yours?
 
   1  Professional Internship I · Closest match
      Matches: internship

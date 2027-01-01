@@ -11,8 +11,8 @@ persona los lea. El estado es `related` si encontró fuentes y `no_answer` si no
 ## Forma de la página
 
 Con `v2.presentation.enabled` la primera página trae `result_shape` (`variants`, `documents` o `neutral`): describe cómo se
-parecen las dos primeras fuentes y deja que el widget elija mensaje y disposición. No cambia qué se publica ni su orden
-([ADR 0010](../decisions/0010-presentation-by-result-shape.md)).
+parecen las dos primeras fuentes, o si la primera distingue casos en su propio texto, y deja que el widget elija mensaje y
+disposición. No cambia qué se publica ni su orden ([ADR 0010](../decisions/0010-presentation-by-result-shape.md)).
 
 ## Varias preguntas en un mensaje
 
@@ -97,6 +97,8 @@ coincidió. `excerpt_start` (opcional, en offsets del documento) dice dónde emp
 inicio de su frase si está a menos de 250 caracteres. El widget parte ahí, con «…» delante, solo si la coincidencia no cabe
 entera. No usa modelos ni cambia fuentes, orden o texto, y no afirma que ese trozo responda. Falta cuando el trozo está al
 comienzo, en índices `legacy` y en clientes anteriores: entonces se muestra el comienzo, como antes. Las tablas no cambian.
+Si la primera fuente distingue casos y la pregunta no dice cuál, retrocede hasta el primero cuando está a menos de 250
+caracteres (ADR 0010).
 
 Medido el 2026-12-23 en los bancos del repositorio (es, en, pt; 1.359 preguntas con respuesta), suponiendo publicada la
 sección correcta: ¿se ve entera la respuesta literal en 400 caracteres? Resultado en las 384 cuya sección no cabe:

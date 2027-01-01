@@ -93,12 +93,12 @@ messages:
     - "The closest one is in front."
     - "I found this. Check whether it is what you need."
   results_variants:
-    - "It depends on your case. Which one is yours?"
-    - "This changes by case. Which is yours?"
+    - "It may depend on your case. Which one is yours?"
+    - "This may change by case. Which is yours?"
     - "There is more than one case. Which is yours?"
-    - "The answer changes by case. Which is yours?"
+    - "The answer may change by case. Which is yours?"
     - "There are several similar cases. Which is yours?"
-    - "Choose your case to see its passage."
+    - "Check which case is yours: there is more than one."
   results_documents:
     - "It appears in {n_docs} documents. Which one is yours?"
     - "I found it in {n_docs} documents."

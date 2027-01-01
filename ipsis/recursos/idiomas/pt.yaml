@@ -237,7 +237,13 @@ referencias_documento:
   - capítulo
   - capitulo
   - capítulos
-partes_documento: [artigo, seção, capítulo, título, anexo, apêndice, parte, parágrafo, ponto, item, página, tabela, quadro, figura, gráfico, exemplo, passo, etapa]
+partes_documento: [total, subtotal, artigo, seção, capítulo, título, anexo, apêndice, parte, parágrafo, ponto, item, página,
+  tabela, quadro, figura, gráfico, exemplo, passo, etapa, inciso, alínea, cláusula, nota, disposição, lei, decreto, ordem, resolução,
+  norma, acordo, processo, circular, ofício, foto, imagem]
+enlaces_de_nombre: [o, a, os, as, um, uma, uns, umas, de, do, da, dos, das, ao, aos, à, às, em, "no", na, nos, nas, com, sem,
+  por, pelo, pela, para, como, sobre, entre, desde, até, seu, sua, seus, suas, este, esta, estes, estas, cada, que, e, ou, se,
+  quando, onde]
+enlaces_que_precisan: [de, do, da, dos, das, por]
 conectores_rango:
   y:
   - e

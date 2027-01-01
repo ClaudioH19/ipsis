@@ -51,7 +51,7 @@ def textos():
 # --- vista ----------------------------------------------------------------------------------
 def test_una_fuente_abierta_empieza_donde_coincidio_y_las_demas_quedan_en_una_linea():
     salida = texto(lineas_respuesta(Pila(contrato(*CASOS), "¿cuántas horas dura?"), textos(), 80))
-    assert salida.startswith("  Cambia según tu caso. ¿Cuál es el tuyo?\n\n  1  Práctica I · La más cercana\n")
+    assert salida.startswith("  Puede cambiar según tu caso. ¿Cuál es el tuyo?\n\n  1  Práctica I · La más cercana\n")
     assert "     … La Práctica I dura 160 horas cronológicas.\n     Artículo 1, Reglamento\n" in salida
     assert "\n  2  Práctica II\n  3  Práctica inicial" in salida
     assert "320" not in salida and salida.count("La más cercana") == 1 and "%" not in salida

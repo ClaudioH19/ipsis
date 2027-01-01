@@ -14,7 +14,8 @@ answer).
 - The engine **describes the page**, it does not change it. `MotorV2` computes the shape of the first
   page from what is already published (`ipsis/consulta/v2/forma.py`) and the API returns it as
   `result_shape`: `variants` (the first two sources are cases of the same thing, see
-  [what counts as a case](#update-2027-01-01-what-counts-as-a-case)), `documents` (they come from different documents) or `neutral`.
+  [what counts as a case](#update-2027-01-01-what-counts-as-a-case), or the first one
+  [tells several apart](#update-2027-01-01-cases-inside-one-source)), `documents` (they come from different documents) or `neutral`.
   Which sources are shown, their order, windows and scores do not change.
 - The widget picks messages and layout from the shape: "It depends on your case" and a "Choose your case"
   row of shortcuts for `variants`; "Found in several documents" and a mark at each document change for
@@ -69,6 +70,42 @@ The 129 pairs were read one by one: almost all are unrelated sections, and in th
 companies, hogs and cattle) the question already says which. The 2 left are wrong. In the banks most questions say their case; the 13
 ask for one that the document does not have. Of the last 28, written for this measurement, the other 9 stay `neutral` because the first two
 names do not look alike enough or the question repeats a word of one of them.
+
+## Update (2027-01-01): cases inside one source
+
+In real documents the cases are seldom sections. In two internship regulations of universities they are consecutive paragraphs of an
+article ("La práctica industrial deberá…", "La práctica profesional deberá…") or rows of a table ("Práctica Profesional I | …",
+"Práctica Profesional II | …"), all in the same source, so the page never said that there were cases.
+
+- `ipsis/consulta/v2/casos.py` compares how the sentences, paragraphs and rows of the first source start. Two are cases of the same
+  thing if they share a noun and then change in one or two words. Verbs ("presenta el", "recibe el"), parts that only count, dates and
+  a list of bare names are not cases. Without a model; the words of each language are in its pack (`enlaces_de_nombre`,
+  `enlaces_que_precisan`, `sustantivo_al_final`).
+- The page is `variants` if the question names that noun and leaves the case open. It is not if the question says a case ("la práctica
+  II"), another one ("la práctica clínica", "el recurso de alzada") or all of them ("¿cuántas prácticas hay?"), nor if the cases are far
+  from what the card shows.
+- With the same condition, the other case may be the third source: "Práctica profesional I" first and "Práctica profesional II" third.
+- If the first case is up to 250 characters before the excerpt, the excerpt starts there, so that both are seen together. Otherwise it
+  stays where the search matched. Sources, order and text do not change.
+- The phrase "Choose your case to see its passage" is gone: the cases may be on the same sheet. The others say that the answer "may" change
+  with the case: the cases are recognized by their names, not by what is said of them, and in one of the regulations the three
+  internships are worth the same credits.
+
+Measured in `light`, with the engine and its index:
+
+| The assistant says that there are several cases | Before | Now |
+|---|---|---|
+| 22 questions that do not say the case, over 19 public documents in Spanish | 0 | 15 |
+| 38 questions over them that say the case or ask for something else | 0 | 0 |
+| 1,941 questions over 60 public PDF, the two regulations and the banks of the repository | 40 | 43 |
+
+Of the 1,941, 4 are new and right, and a wrong one is gone; the sources and their order are the same in all of them. Most of them say
+their case or come from documents without cases, so they measure that the phrase does not come out by mistake, not how often it is missed.
+
+The 60 questions were written before seeing any answer, but by who wrote the rule, for documents where it had found cases. After the
+first pass (8 of 22) the rule was widened to announce the cases when one is in view, instead of two, so 15 is not an independent figure.
+The other 7 stay `neutral`, whose message is always true: the question adds a word that looks like another case, or the cases are far from
+what the card shows or not in the first source.
 
 ## Evidence
 

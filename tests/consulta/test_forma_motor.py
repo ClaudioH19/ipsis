@@ -178,3 +178,56 @@ def test_la_api_traduce_las_cuatro_formas():
     for interna, publica in {"clara": "clear", "variantes": "variants", "documentos": "documents",
                              "neutral": "neutral"}.items():
         assert respuesta_publica({**base, "forma_resultados": interna})["result_shape"] == publica
+
+
+# --- casos dentro de la primera fuente -------------------------------------------
+
+def _con_texto(texto):
+    candidato = _candidato("c1", "reglamento", ["Presencialidad"])
+    chunk = candidato.chunk.model_copy(update={"texto_fuente": texto, "offset_fin": candidato.chunk.offset_inicio + len(texto)})
+    return candidato.model_copy(update={"chunk": chunk})
+
+
+@pytest.fixture(scope="module")
+def es():
+    from ipsis.lenguaje.paquete import cargar_paquete
+
+    return cargar_paquete("es")
+
+
+DENTRO = ("La práctica industrial deberá realizarse de forma presencial.\n"
+          "La práctica profesional deberá realizarse de forma presencial, con un 20% de dedicación remota.")
+
+
+@pytest.mark.parametrize("pregunta, esperada", [
+    ("¿Puedo hacer la práctica desde mi casa?", "variantes"),
+    ("¿La práctica industrial es presencial?", "neutral"),
+    ("¿Cuántas prácticas hay?", "neutral")])
+def test_la_primera_fuente_puede_distinguir_casos_en_su_propio_texto(es, pregunta, esperada):
+    for candidatos in ([_con_texto(DENTRO)], [_con_texto(DENTRO), OTRA_SECCION[1]]):
+        contrato = _motor(candidatos, presentacion={"activo": True}, idioma=es).consultar(pregunta, "s").contrato_http
+        assert contrato["forma_resultados"] == esperada
+        assert contrato["fragmentos"][0]["texto"] == DENTRO
+
+
+def test_el_extracto_deja_ver_los_dos_casos_y_no_se_mueve_si_ya_se_dijo_cual(es, monkeypatch):
+    segundo = DENTRO.index("La práctica profesional")
+    monkeypatch.setattr("ipsis.consulta.v2.motor.inicio_extracto",  # el trozo que hizo coincidir la búsqueda
+                        lambda chunk: chunk.offset_inicio + segundo if chunk.chunk_id == "c1" else None)
+    motor = _motor([_con_texto(DENTRO), OTRA_SECCION[1]], presentacion={"activo": True}, idioma=es)
+    sin_decir = motor.consultar("¿Puedo hacer la práctica desde mi casa?", "s").contrato_http["fragmentos"]
+    dicho = motor.consultar("¿La práctica profesional es presencial?", "s").contrato_http["fragmentos"]
+    assert "offset_extracto_inicio" not in sin_decir[0]                       # empieza en el primer caso
+    assert dicho[0]["offset_extracto_inicio"] == dicho[0]["offset_inicio"] + segundo
+    assert [f["chunk_id"] for f in sin_decir] == [f["chunk_id"] for f in dicho] == ["c1", "c2"]
+
+
+@pytest.mark.parametrize("pregunta, esperada", [
+    ("¿Qué labores puedo hacer en la práctica?", "variantes"),
+    ("¿Qué labores puedo hacer en la práctica inicial?", "neutral"),
+    ("¿Qué labores puedo hacer en la práctica clínica?", "neutral"),       # otro caso, que el documento no tiene
+    ("¿Quién firma el informe?", "neutral")])                              # no habla de prácticas
+def test_el_otro_caso_puede_ser_la_tercera_fuente_si_la_pregunta_habla_de_eso(es, pregunta, esperada):
+    tercera = _candidato("c3", "reglamento", ["Prácticas", "Práctica Profesional II"], rango=3)
+    motor = _motor([CASOS[0], OTRA_SECCION[1], tercera], presentacion={"activo": True}, idioma=es)
+    assert motor.consultar(pregunta, "s").contrato_http["forma_resultados"] == esperada

@@ -95,7 +95,7 @@ demás por su nombre. La primera es la más cercana a la pregunta, no necesariam
 ```text
 › ¿cuántas horas dura la práctica?
 
-  Cambia según tu caso. ¿Cuál es el tuyo?
+  Puede cambiar según tu caso. ¿Cuál es el tuyo?
 
   1  Práctica Profesional I · La más cercana
      Coincide en: horas, práctica

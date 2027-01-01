@@ -566,30 +566,54 @@ class MotorV2:
             final.contrato_http["preguntas_sin_buscar"] = list(division.omitidas)
         return self._con_cursor(final, None)  # la continuación es de cada grupo, no del mensaje
 
+    def _falta_decir_el_caso(self, pregunta, fragmento, menciona):
+        """Si la fuente distingue casos de lo que se pregunta y no se dijo cuál (``ipsis/consulta/v2/casos.py``). Si están cerca,
+        el extracto retrocede al primero para que se vean juntos."""
+        from ipsis.consulta.v2.casos import caso_por_decir
+
+        base, desde = fragmento["offset_inicio"], fragmento["offset_coincidencia_inicio"]
+        actual = fragmento.get("offset_extracto_inicio") or desde
+        inicio = caso_por_decir(fragmento["texto"], pregunta, actual - base, self.idioma, menciona)
+        if inicio is None:
+            return False
+        if desde < base + inicio < actual:
+            fragmento["offset_extracto_inicio"] = base + inicio
+        elif base + inicio <= desde:
+            fragmento.pop("offset_extracto_inicio", None)
+        return True
+
     def _anadir_forma(self, resultado, ctx):
         """Describe la forma de la primera página (``forma_resultados``) para que el widget elija mensaje y disposición.
 
         Solo si ``v2.presentation.enabled``; apagada no deja ninguna clave. No cambia qué se publica ni su orden
-        (ADR 0001, ``ipsis/consulta/v2/forma.py``). Solo en la primera página: ``continuar`` no la llama."""
+        (ADR 0001, ``ipsis/consulta/v2/forma.py``); solo, a veces, dónde empieza el extracto de la primera fuente. Solo en
+        la primera página: ``continuar`` no la llama."""
         presentacion = self.opciones["presentacion"]
         if not presentacion["activo"] or not resultado.evidencias:
             return
+        from ipsis.consulta.v2.casos import habla_sin_precisar
         from ipsis.consulta.v2.coincidencias import menciona
         from ipsis.consulta.v2.forma import forma_de_pagina, margen, margen_claro_efectivo, relacion
         from ipsis.lenguaje.lexico_base import plano
 
+        def dice(nombre):
+            return menciona(ctx.palabras, ctx.pregunta, nombre, self.idioma)
+
+        def habla_de(nombre):
+            return habla_sin_precisar(ctx.pregunta, nombre, self.idioma)
+
+        fragmentos = resultado.contrato_http["fragmentos"]
         rutas = {e.chunk_id: list(e.seccion_path) for e in resultado.evidencias}
         fuentes = [{"score": f["score"], "tipo_puntaje": f["tipo_puntaje"], "doc_id": f["doc_id"],
-                    "alcance": f["alcance"], "seccion_path": rutas.get(f["chunk_id"], [])}
-                   for f in resultado.contrato_http["fragmentos"]]
+                    "alcance": f["alcance"], "seccion_path": rutas.get(f["chunk_id"], [])} for f in fragmentos]
         perfil = self.perfil_instalacion.perfil if self.perfil_instalacion else None
         partes = frozenset(plano(p) for p in getattr(self.idioma, "partes_documento", ()))
         forma = forma_de_pagina(fuentes, activo=True, margen_claro=margen_claro_efectivo(presentacion, perfil),
-                                partes_documento=partes,
-                                menciona=lambda nombre: menciona(ctx.palabras, ctx.pregunta, nombre, self.idioma))
+                                partes_documento=partes, menciona=dice, habla_de=habla_de,
+                                casos_en_la_primera=self._falta_decir_el_caso(ctx.pregunta, fragmentos[0], dice))
         resultado.contrato_http["forma_resultados"] = forma
         resultado.diagnostico["forma_resultados"] = {"forma": forma, "margen": margen(fuentes),
-                                                      "relacion": relacion(fuentes, partes)}
+                                                      "relacion": relacion(fuentes, partes, habla_de)}
 
     def _anadir_linea_clave(self, resultado, pregunta, limite):
         """Marca en las primeras fuentes la línea más cercana a la pregunta (``linea_clave``, ADR 0013).

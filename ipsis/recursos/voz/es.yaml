@@ -93,12 +93,12 @@ messages:
     - "La más cercana va delante."
     - "Encontré esto. Revisa si es lo que buscas."
   results_variants:
-    - "Cambia según tu caso. ¿Cuál es el tuyo?"
-    - "Depende de tu caso. ¿Cuál es?"
+    - "Puede cambiar según tu caso. ¿Cuál es el tuyo?"
+    - "Puede depender de tu caso. ¿Cuál es?"
     - "Hay más de un caso. ¿Cuál es el tuyo?"
-    - "La respuesta cambia según el caso. ¿Cuál es el tuyo?"
+    - "La respuesta puede cambiar según el caso. ¿Cuál es el tuyo?"
     - "Hay varios casos parecidos. ¿Cuál es el tuyo?"
-    - "Elige tu caso para ver su pasaje."
+    - "Fíjate en cuál es tu caso: hay más de uno."
   results_documents:
     - "Aparece en {n_docs} documentos. ¿Cuál es el tuyo?"
     - "Lo encontré en {n_docs} documentos."

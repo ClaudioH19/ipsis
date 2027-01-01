@@ -8,6 +8,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **Cases are recognized inside one source** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md#update-2027-01-01-cases-inside-one-source)).
+  Real documents tell their cases apart in consecutive paragraphs or rows ("The industrial internship must…", "The professional
+  internship must…"), not in separate sections. If the question does not say which one, the assistant says that it may depend on the case, and the
+  excerpt goes back to the first one when it is close, so that they are seen together. The sources, their order and their text do not
+  change, and there is no need to reindex.
 - **Each source says why it appeared** ([ADR 0021](docs/decisions/0021-say-why-a-source-appeared.md)). The open sheet of the widget, `ipsis chat`
   and `ipsis ask` show one line such as "Matches: hours, internship · Does not mention: online", and what matched is underlined in the
   passage, synonyms and words of the same root included; "con" is no longer marked inside "convenio". In the API, `matched_terms` and

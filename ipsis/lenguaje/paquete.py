@@ -103,8 +103,14 @@ class PaqueteIdioma(_Estricto):
     unidades_tiempo: dict[str, list[str]] = Field(default_factory=dict)
     calificadores_plazo: dict[str, list[str]] = Field(default_factory=dict)
     referencias_documento: dict[str, list[str]] = Field(default_factory=dict)
-    # Lo que solo cuenta partes («Sección 2», «Anexo 3»): dos de ellas no son dos casos (ipsis.consulta.v2.forma).
+    # Lo que solo cuenta partes o cita («Sección 2», «Decreto 250»): dos de ellas no son dos casos (ipsis.consulta.v2.forma).
     partes_documento: list[str] = Field(default_factory=list)
+    # Dónde acaba un nombre (ipsis.consulta.v2.casos): si tras lo que cambia viene una de estas palabras, no era un nombre
+    # («el estudiante presenta el…»). Las que precisan dicen de cuál se habla («compras de alquiler»). Y si el sustantivo va al
+    # final («contract staff»).
+    enlaces_de_nombre: list[str] = Field(default_factory=list)
+    enlaces_que_precisan: list[str] = Field(default_factory=list)
+    sustantivo_al_final: bool = False
     conectores_rango: dict[str, list[str]] = Field(default_factory=dict)  # claves: y (lista), a (rango)
     conectores_fecha: list[str] = Field(default_factory=list)
     conectores_fecha_relativa: list[str] = Field(default_factory=list)
