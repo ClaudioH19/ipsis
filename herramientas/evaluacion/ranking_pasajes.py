@@ -78,18 +78,18 @@ class GrabadorCandidatos:
     def envolver(self, puntuar_progresivo):
         def grabando(candidatos, pregunta, reranker, opciones, **kw):
             if self.caso is not None:
-                pendientes = [c for c in candidatos if c.signals.reranker_score is None][:self.maximo]
+                from ipsis.consulta.v2.reranking import trozos_pendientes
+
+                fuentes = {c.chunk.chunk_id: c for c in candidatos}
                 pasajes = []
-                for c in pendientes:
-                    vista = c.chunk.metadata.get("vista_reranking") or {}
+                for fuente, vista in trozos_pendientes(candidatos)[:self.maximo]:
+                    c = fuentes[fuente]
                     ini = vista.get("offset_inicio", c.chunk.offset_inicio)
                     fin = vista.get("offset_fin", c.chunk.offset_fin)
-                    from ipsis.consulta.v2.resultados import texto_reranking
-
                     # ``correcto``: el pasaje que ve la persona (el padre ampliado) toca una evidencia, como en
-                    # el rango final del motor; ``correcto_hijo``: el hijo que representa al pasaje la toca.
+                    # el rango final del motor; ``correcto_hijo``: el trozo que lee el reranker la toca.
                     pasajes.append({"doc_id": c.chunk.doc_id, "inicio": ini, "fin": fin,
-                                    "texto": texto_reranking(c),
+                                    "texto": vista["texto"],
                                     "correcto": solapa(c.chunk.doc_id, c.chunk.offset_inicio, c.chunk.offset_fin,
                                                        self.caso.evidencias),
                                     "correcto_hijo": solapa(c.chunk.doc_id, ini, fin, self.caso.evidencias)})

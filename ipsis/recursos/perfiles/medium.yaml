@@ -8,6 +8,6 @@ models:
   dense: intfloat/multilingual-e5-small
   reranker: onnx-community/bge-reranker-v2-m3-ONNX
   reader: dewdev/mdeberta-v3-base-squad2-onnx
-# Cuántos candidatos puntúa ese reranker. Un proyecto que fija profile_overrides.models.reranker usa el suyo con
+# Cuántos trozos lee ese reranker por página. Un proyecto que fija profile_overrides.models.reranker usa el suyo con
 # v2.rerank_candidates de su engine.yaml, o trabaja sin reranker si pone null.
 rerank_candidates: 10

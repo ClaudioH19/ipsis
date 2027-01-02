@@ -21,8 +21,8 @@ sobre el tema del documento.
 4. Indexar hijos pequeños con título, sección y referencias de contexto.
    Guardar padres completos en un almacén separado y verificable.
 5. Al preguntar, recuperar hijos y ampliar al padre declarado. Varios hijos del
-   mismo padre no suman votos. El reranker ve el hijo recuperado con sus
-   encabezados. Las citas conservan exclusivamente texto literal.
+   mismo padre no suman votos. El reranker ve los hijos recuperados con sus
+   encabezados, y cada padre vale lo que el mejor de los que leyó. Las citas conservan exclusivamente texto literal.
 
 ## Uso seguro y revisable
 

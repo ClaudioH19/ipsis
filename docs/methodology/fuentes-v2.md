@@ -5,7 +5,8 @@ persona los lea. El estado es `related` si encontró fuentes y `no_answer` si no
 
 1. **Buscar.** [Búsqueda híbrida](retrieval.md) de hasta 60 candidatos, con la pregunta tal como se escribió y, si tiene
    erratas, también corregida. Una palabra que no está en los documentos suma sus [sinónimos](lexical.md#synonyms).
-2. **Ordenar.** Un [reranker](reranker.md) puntúa los candidatos que quepan en el presupuesto de tiempo.
+2. **Ordenar.** Un [reranker](reranker.md) lee los primeros trozos que encontró la búsqueda, los que quepan en el presupuesto de
+   tiempo. Cada fuente se ordena por su mejor trozo leído, y su extracto empieza en él.
 3. **Publicar.** Tres fuentes por página, con el texto que las rodea en su sección y su procedencia exacta.
 
 ## Forma de la página

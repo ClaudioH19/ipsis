@@ -29,6 +29,7 @@ So that nobody repeats them without a new reason. The full reports are in the gi
 | Idea | Result | Date |
 |---|---|---|
 | Writing questions for each passage when indexing (doc2query) | With a real local generator, hit@1 in `medium` went from 0.828 to 0.781. With ideal questions it rose to 0.891, but it needs a generative model | 2026-10-20 |
+| The reranker reading two or three pieces of each of the ten first sources | About the same order as reading the ten first pieces (402 questions), with 76 % to 136 % more to read | 2027-01-02 |
 | Several rerankers voting | No combination put more right sources first than the best single model, and they took 19 to 67 s | 2026-10-12 |
 | A larger dense model (e5-base, granite, harrier, embeddinggemma) | The same or worse final order: the right source was already among the candidates | 2026-10-15 |
 | The `heavy` profile | The same right answers as `medium`, 2.6 times slower ([ADR 0003](../decisions/0003-onnx-and-profiles.md)) | 2026-10-08 |

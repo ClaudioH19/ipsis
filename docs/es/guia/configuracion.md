@@ -218,7 +218,7 @@ profile_overrides:
 
 `profile_overrides` reemplaza campos de los valores incluidos: `models` (`dense`,
 `reranker`, `reader`), `retrieval_mode` y `rerank_candidates`, cuántos
-candidatos ordena el reranker (10). Los presupuestos de
+trozos lee el reranker para ordenar las fuentes (10; pueden ser varios de la misma). Los presupuestos de
 lectura y ranking de v2 (candidatos, lote del reranker, contexto) están en el
 bloque `v2` del mismo archivo. Más candidatos o ventanas mayores aumentan el
 trabajo, sin garantizar más exactitud.

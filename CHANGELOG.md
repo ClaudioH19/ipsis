@@ -165,6 +165,11 @@ a minor change may break compatibility and is marked as such.
 
 ### Changed
 
+- **Each source is ordered by its best piece** ([measurements](docs/methodology/reranker.md#one-piece-per-source-or-the-first-ten-pieces)).
+  The reranker read one piece of each of the ten first sources; it now reads the ten first pieces, even if several belong to the same
+  source, and the excerpt starts at the one that put it there. It reads the same amount. With 824 questions in Spanish the right source
+  comes first in 792 (787 before), and the answer is in sight in the first one in 510 of 588 (475). **The order of some sources changes**,
+  mostly the second and the third. There is no need to reindex.
 - **`pypdfium2` reads the text of a PDF,** not only its images. `pypdf` is no longer installed with ipsis.
 - **Indexing repeats less work:** the root of each word is computed once.
 - **`ipsis evaluate` measures the place of the right source.** It says in how many questions of the golden set the right source

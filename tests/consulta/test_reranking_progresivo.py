@@ -75,6 +75,52 @@ def test_vista_usa_mejor_hijo_sin_recortar_la_fuente_para_el_usuario():
     assert "vista_reranking" not in padre.chunk.metadata
 
 
+def fuente_con_trozos(id_, *trozos):
+    """Una fuente y los trozos suyos que encontró la búsqueda."""
+    padre = candidato("\n".join(trozos), id_)
+    padre.chunk.metadata["hijos_recuperados"] = [f"{id_}{i}" for i in range(len(trozos))]
+    return padre, [candidato(t, f"{id_}{i}") for i, t in enumerate(trozos)]
+
+
+class RerankerDeTabla:
+    def __init__(self, puntajes):
+        self.puntajes, self.leidos = puntajes, []
+
+    def puntuar(self, pregunta, textos):
+        self.leidos.extend(textos)
+        return [self.puntajes[t] for t in textos]
+
+
+def test_la_fuente_vale_lo_que_su_mejor_trozo_y_ese_la_representa():
+    informe, (estructura, extension) = fuente_con_trozos("informe", "Estructura del informe.", "Extensión: 20 páginas.")
+    notas, (nota,) = fuente_con_trozos("notas", "Páginas sugeridas.")
+    cs = preparar_vistas([estructura, nota, extension], [informe, notas])
+    r = RerankerDeTabla({"Estructura del informe.": -4.0, "Páginas sugeridas.": -1.0, "Extensión: 20 páginas.": 2.0})
+    ordenados, diag = puntuar_progresivo(cs, "¿Cuántas páginas?", r,
+        {"rerank_candidatos": 10, "lote_reranker": 2}, limite=100, reloj=lambda: 0)
+    assert r.leidos == ["Estructura del informe.", "Páginas sugeridas.", "Extensión: 20 páginas."]  # orden de la búsqueda
+    assert [(c.chunk.chunk_id, c.signals.reranker_score) for c in ordenados] == [("informe", 2.0), ("notas", -1.0)]
+    assert ordenados[0].chunk.metadata["vista_reranking"]["texto"] == "Extensión: 20 páginas."
+    assert ordenados[0].chunk.texto_fuente == informe.chunk.texto_fuente
+    assert diag["trozos_leidos"] == 3 and diag["puntuados_esta_pagina"] == 2
+    assert cs[0].chunk.metadata["vista_reranking"]["texto"] == "Estructura del informe."  # Entrada inmutable.
+
+
+def test_el_limite_cuenta_trozos_y_lo_que_no_se_lee_queda_pendiente():
+    a, hijos_a = fuente_con_trozos("a", "a uno", "a dos", "a tres")
+    b, hijos_b = fuente_con_trozos("b", "b uno")
+    cs = preparar_vistas([*hijos_a[:2], *hijos_b, hijos_a[2]], [a, b])
+    r = RerankerDeTabla({"a uno": 1.0, "a dos": 0.0, "b uno": 5.0})
+    opciones = {"rerank_candidatos": 2, "lote_reranker": 2}
+    primera, diag = puntuar_progresivo(cs, "q", r, opciones, limite=100, reloj=lambda: 0)
+    assert r.leidos == ["a uno", "a dos"] and [c.chunk.chunk_id for c in primera] == ["a", "b"]
+    assert diag["pendientes"] == 1 and diag["limite_candidatos_alcanzado"] and not diag["presupuesto_agotado"]
+    # Al pedir más, se leen los trozos de las fuentes sin puntuar; las ya puntuadas no se vuelven a leer.
+    segunda, diag = puntuar_progresivo(primera, "q", r, opciones, limite=100, reloj=lambda: 0)
+    assert r.leidos == ["a uno", "a dos", "b uno"] and diag["pendientes"] == 0
+    assert [c.chunk.chunk_id for c in segunda] == ["b", "a"]
+
+
 def test_vista_rechaza_hijo_de_otra_version():
     padre = candidato("Fuente", "padre")
     hijo = candidato("Fuente", "hijo")
