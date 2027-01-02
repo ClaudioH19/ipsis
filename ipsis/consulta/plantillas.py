@@ -24,7 +24,7 @@ def cargar_plantillas(paquete, dominio: dict | None = None, tono=None) -> dict:
 
     personalidad = cargar_personalidad(Path.cwd())
     if tono is None:
-        tono = cargar_tono(paquete.codigo, personalidad.tono.activo, proyecto=Path.cwd(),
+        tono = cargar_tono(personalidad.tono.activo, proyecto=Path.cwd(),
                            sobrescrituras=paquete.plantillas_legado)
     conectores = deepcopy(paquete.mensajes.conectores)  # secuencia y contraste_version
     for categoria in ("opening", "addition", "condition", "exception"):

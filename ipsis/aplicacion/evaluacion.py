@@ -105,7 +105,6 @@ def evaluar_backend_activo(ruta_manifiesto: str) -> ArtefactoEvaluacion:
                 lugares=_lugares(resultado),
                 latencia_ms=round(latencia, 1),
                 etapas_ms=dict(resultado.diagnostico.get("etapas") or {}),
-                idioma=cfg_dominio.get("idioma"),
             ))
         retriever = motor.retriever
         indice = {

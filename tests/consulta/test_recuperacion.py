@@ -181,7 +181,7 @@ def test_bm25_solo_recupera_el_chunk_correcto(payloads, pregunta, fragmento):
 
     client, _modelo, estadisticas, nombre = indexar_qdrant(
         payloads, "falso", "bm25", qdrant_path="", usar_texto_embebido=False,
-        codificador=CodificadorFalso(), client=QdrantClient(":memory:"), paquete=cargar_paquete("es"),
+        codificador=CodificadorFalso(), client=QdrantClient(":memory:"), paquete=cargar_paquete(),
     )
     consulta = vector_disperso(bm25_consulta(terminos(pregunta, paquete_del_indice(estadisticas))))
     resultado = client.query_points(nombre, query=consulta, using="bm25", limit=1, with_payload=True)

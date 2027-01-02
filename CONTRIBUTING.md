@@ -12,9 +12,10 @@ Issues and pull requests are welcome in English or Spanish.
 - **No training.** No fine-tuning and no learned weights.
 - **Abstaining beats being wrong.** A change that raises coverage at the
   cost of false `ok` answers is not accepted.
-- **No language text in Python.** Words, patterns and messages go in the
-  packs of `ipsis/recursos/idiomas/` and `ipsis/recursos/tonos/`, and the
-  CLI messages in the catalog `ipsis/recursos/mensajes/{en,es}.yaml`.
+- **No texts in Python.** ipsis works in Spanish only
+  ([ADR 0022](docs/decisions/0022-spanish-only.md)), and its words, patterns
+  and messages go in `ipsis/recursos/idiomas/es.yaml`, `ipsis/recursos/tonos/es/`
+  and the catalog of the CLI and the panel, `ipsis/recursos/mensajes/es.yaml`.
 - **Layers in one direction only.** `tests/test_arquitectura.py` checks it
   (see the [architecture](docs/architecture.md)).
 
@@ -55,11 +56,11 @@ See [herramientas/avatar/LEEME.md](herramientas/avatar/LEEME.md).
 
 ## Style
 
-- Internal identifiers and code comments are in Spanish; comments explain
-  the why. Everything user-facing (commands, files, keys, API, messages) is
-  in English, with a Spanish translation in the message catalog.
-- A new CLI message needs its key in both `en.yaml` and `es.yaml`;
-  `tests/cli/test_mensajes.py` checks they stay in sync.
+- Internal identifiers, code comments and every text a user reads are in
+  Spanish; comments explain the why. The names a user types (commands, files,
+  keys, API) are in English.
+- A new message goes in the catalog; `tests/cli/test_mensajes.py` checks that
+  the code only uses keys that exist.
 - Actionable error messages: they say which command to run.
 - A new technique needs its [methodology note](docs/methodology/README.md),
   and an architecture decision its ADR in `docs/decisions/`.

@@ -5,7 +5,7 @@ Status: implemented, **off by default** (2026-10-25).
 ## Context
 
 The right source is usually among the first three but often not the first (hit@1 0.83, hit@3 0.91 on the real-document
-bank; [lab log OBS-0014](../../laboratorio_reranker/bitacora.md)). More reranking time does not fix it: giving the
+bank; [lab log OBS-0014](https://github.com/ClaudioH19/ipsis/blob/cb1f34f/laboratorio_reranker/bitacora.md), in the git history). More reranking time does not fix it: giving the
 reranker unlimited time left hit@1 at 53/64 and only moved cases around. If the card showed the line that is closest to
 the question, a correct source in second or third place would read as a hit instead of a mistake (ADR 0010).
 

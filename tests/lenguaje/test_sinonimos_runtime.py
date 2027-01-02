@@ -16,7 +16,7 @@ def _proyecto(tmp_path, grupos):
 
     (tmp_path / "config").mkdir(exist_ok=True)
     (tmp_path / "config/domain.yaml").write_text(yaml.safe_dump({"synonyms": grupos}), encoding="utf-8")
-    return cargar_paquete("es", proyecto=tmp_path)
+    return cargar_paquete(proyecto=tmp_path)
 
 
 def _corpus(paquete, texto):
@@ -41,7 +41,7 @@ def diccionarios(tmp_path, monkeypatch):
         filas += [f"r\t{i}\tnoun\t{a}\t{b}\t{(resto or ['{}'])[0]}" for i, (a, b, *resto) in enumerate(aristas)]
         (base / "diccionarios/es.synonym-edges.tsv.gz").write_bytes(gzip.compress(("\n".join(filas) + "\n").encode()))
         monkeypatch.setattr(recursos, "files", lambda *_: tmp_path)
-        return cargar_paquete("es")
+        return cargar_paquete()
     return escribir
 
 
@@ -131,20 +131,19 @@ def test_bm25_recibe_los_sinonimos_y_el_vector_es_el_de_la_pregunta(monkeypatch)
     assert consultas == ["edificio"] and busquedas == [("edificio", [0.5], {"inmuebl": 0.5})]
 
 
-@pytest.mark.parametrize("codigo,palabra,presente", [
-    ("es", "sueldo", "salario"), ("en", "salary", "wage"), ("pt", "carro", "automovel"),
+@pytest.mark.parametrize("palabra, presente", [
+    ("sueldo", "salario")
 ])
-def test_diccionarios_reales(codigo, palabra, presente):
-    p = cargar_paquete(codigo)
+def test_diccionarios_reales(palabra, presente):
+    p = cargar_paquete()
     est = _corpus(p, presente)
     dic = recursos.construir_diccionario(p, est)
     assert recursos.expandir(palabra, p, est, dic).formas == {palabra: [presente]}
 
 
-def test_un_idioma_de_respaldo_no_hereda_el_diccionario_ingles(monkeypatch):
+def test_sin_paquete_de_idioma_no_se_leen_los_diccionarios(monkeypatch):
     monkeypatch.setattr(recursos, "files", lambda *_: pytest.fail("no debe leer los diccionarios"))
-    ruso = cargar_paquete("ru")
-    assert recursos.construir_diccionario(ruso, SimpleNamespace(df={"word": 1})) == recursos.DiccionarioCorpus()
+    assert recursos.construir_diccionario(None, SimpleNamespace(df={"word": 1})) == recursos.DiccionarioCorpus()
 
 
 def test_sigla_del_proyecto_requiere_frase_completa(tmp_path):
@@ -187,8 +186,8 @@ def test_cache_de_stopwords_respeta_configuracion_y_stemmer():
 
 
 def test_huella_cambia_con_dominio_y_reglas(tmp_path):
-    p = cargar_paquete("es")
-    assert recursos.huella_lexica(p) == recursos.huella_lexica(cargar_paquete("es"))
+    p = cargar_paquete()
+    assert recursos.huella_lexica(p) == recursos.huella_lexica(cargar_paquete())
     assert recursos.huella_lexica(p) != recursos.huella_lexica(_proyecto(tmp_path, [["OC", "orden de compra"]]))
     assert recursos.huella_lexica(p) != recursos.huella_lexica(p.model_copy(update={"sinonimos": []}))
     invertidas = dict(reversed(list(p.intenciones.items())))

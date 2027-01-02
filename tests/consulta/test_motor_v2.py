@@ -204,7 +204,7 @@ def _con_sinonimos(monkeypatch, opciones=None):
     from ipsis.lenguaje.sinonimos import DiccionarioCorpus
 
     dic = DiccionarioCorpus({"sueldo": [("salario", "salari")]}, {"sueld": ["sueldo"]}, frozenset({"sueldo"}))
-    m = motor(idioma=cargar_paquete("es"), sinonimos=dic, opciones=opciones)
+    m = motor(idioma=cargar_paquete(), sinonimos=dic, opciones=opciones)
     monkeypatch.setattr(m.retriever, "estadisticas_lexico", lambda: SimpleNamespace(df={"salari": 1, "pag": 1}))
     return m
 

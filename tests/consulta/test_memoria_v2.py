@@ -13,7 +13,7 @@ from ipsis.lenguaje.texto import terminos
 from ipsis.servicio import api
 from tests.consulta.test_motor_v2 import Recuperador, candidato, motor
 
-PAQUETE = cargar_paquete("es")
+PAQUETE = cargar_paquete()
 VIATICO = "El viático diario es de 45.000 pesos dentro del país y de 150 dólares en el extranjero."
 BIBLIOTECA = "La biblioteca abre de lunes a viernes. El préstamo de libros dura 14 días."
 DOCUMENTOS = {"viaticos": VIATICO, "biblioteca": BIBLIOTECA}

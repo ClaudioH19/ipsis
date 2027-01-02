@@ -1,6 +1,6 @@
 """Contenido del banco de pasajes en español: textos, hechos, preguntas y trampas.
 
-Lo consume ``generar_fuentes.py``. Para otro idioma, ``contenido_<idioma>.py`` define lo mismo.
+Lo consume ``generar_fuentes.py``.
 """
 from __future__ import annotations
 

@@ -6,17 +6,16 @@ separado y la interfaz las muestra agrupadas (ADR 0014).
 
 Dos señales, de la más segura a la menos segura:
 
-1. **Signos de interrogación.** Cada pieza que termina en ``?`` es una pregunta. Es puntuación, no vocabulario: vale para
-   todo idioma y no necesita paquete. Lo que no es pregunta (un saludo, «gracias») se pega a la pregunta que sigue o,
+1. **Signos de interrogación.** Cada pieza que termina en ``?`` es una pregunta. Es puntuación, no vocabulario.
+   Lo que no es pregunta (un saludo, «gracias») se pega a la pregunta que sigue o,
    si va al final, a la última.
 2. **Una pregunta que arranca dentro de otra**, sin signo propio: «¿cuánto cuesta el P1 y cuánto cuesta el P2?». Solo
-   se corta antes de una palabra interrogativa del idioma, precedida de un enlace («y», «además») o de una coma, y solo
+   se corta antes de una palabra interrogativa, precedida de un enlace («y», «además») o de una coma, y solo
    si **las dos mitades** tienen contenido suficiente para buscarse solas. «¿Cómo y cuándo se paga?» o «¿qué es X y cómo
    se usa?» no se cortan: una mitad quedaría sin tema.
 
-Ninguna palabra vive aquí. Las interrogativas, los enlaces y las expresiones de cortesía salen del paquete de idioma
-(``varias_preguntas`` y ``conversacional`` en ``ipsis/recursos/idiomas/<idioma>.yaml``). Un idioma sin paquete solo usa
-la primera señal.
+Ninguna palabra vive aquí. Las interrogativas, los enlaces y las expresiones de cortesía salen del paquete de español
+(``varias_preguntas`` y ``conversacional`` en ``ipsis/recursos/idiomas/es.yaml``).
 
 No inventa texto ni reescribe: cada parte es un tramo de lo que escribió la persona. Dividir de nuevo una parte devuelve
 la misma parte, y un mensaje con una sola pregunta se devuelve intacto.
@@ -73,7 +72,7 @@ def _terminos_propios(texto: str, paquete) -> int:
     from ipsis.lenguaje.lexico import terminos_pregunta
     from ipsis.lenguaje.lexico_base import terminos_genericos
 
-    # Un objeto de idioma parcial (pruebas, respaldo) cuenta todas las palabras.
+    # Un objeto de idioma parcial (pruebas) cuenta todas las palabras.
     completo = paquete if hasattr(paquete, "stopwords") else None
     return len(set(terminos_pregunta(texto, completo)) - set(terminos_genericos(paquete)))
 

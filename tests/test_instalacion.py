@@ -12,7 +12,7 @@ RAIZ = Path(__file__).resolve().parents[1]
     "docs/es/guia/instalacion.md", "docs/guide/installation.md",
     "docs/es/guia/despliegue.md", "docs/guide/deployment.md",
     "docs/es/guia/configuracion.md", "docs/guide/configuration.md",
-    "ipsis/recursos/mensajes/es.yaml", "ipsis/recursos/mensajes/en.yaml",
+    "ipsis/recursos/mensajes/es.yaml",
     ".github/workflows/regresion-general.yml", "ipsis/recursos/despliegue/preparar/Dockerfile",
 ])
 def test_las_instrucciones_de_instalacion_son_con_uv(ruta):

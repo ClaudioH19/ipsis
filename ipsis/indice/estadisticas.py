@@ -61,7 +61,7 @@ class EstadisticasLexicas(BaseModel):
             df=dict(sorted(df.items())),
             superficie=dict(sorted(superficie.items())),
         )
-        if textos_contexto and paquete is not None and not getattr(paquete, "respaldo", True):
+        if textos_contexto and paquete is not None:
             from ipsis.lenguaje.ortografia import autoprueba_contexto, pares_de_contexto
 
             pares = pares_de_contexto(textos_contexto, paquete)

@@ -12,7 +12,7 @@ tokenizador real de cada modelo, mide:
 El pasaje del reranker es el que publica el motor v2: ``texto_fuente`` del fragmento en el modo
 legacy y, con la preparación estructural, la unidad padre (``texto_embedding`` con su sección).
 
-    python herramientas/evaluacion/tokens_fragmentos.py --idioma es \
+    python herramientas/evaluacion/tokens_fragmentos.py \
         --salida /tmp/claude-0/medidas/tokens_es
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ import statistics
 import tempfile
 from pathlib import Path
 
-BANCOS = Path(__file__).resolve().parents[2] / "tests" / "datos" / "banco_pasajes"
+BANCO = Path(__file__).resolve().parents[2] / "tests/datos/banco_pasajes/es/manifiesto.json"
 ESTRATEGIAS = ["CH-F256", "CH-PAR", "CH-SEC", "CH-F256S", "estructural_v1"]
 LIMITES_EXTRA = (384, 512)
 
@@ -131,8 +131,7 @@ def a_markdown(informe) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--banco", help="manifiesto.json del banco (por defecto el sintético del idioma)")
-    ap.add_argument("--idioma", default="es")
+    ap.add_argument("--banco", help="manifiesto.json del banco (por defecto, el de pasajes)")
     ap.add_argument("--particion", default="todas", choices=["dev", "test", "todas"])
     ap.add_argument("--estrategias", nargs="+", default=ESTRATEGIAS)
     ap.add_argument("--salida", default="tokens_fragmentos")
@@ -146,7 +145,7 @@ def main(argv=None) -> int:
     from ipsis.evaluacion.banco import cargar_banco
     from ipsis.ingesta.ingesta import parsear_corpus
 
-    manifiesto = Path(args.banco or BANCOS / args.idioma / "manifiesto.json").resolve()
+    manifiesto = Path(args.banco or BANCO).resolve()
     banco = cargar_banco(manifiesto)
     corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
     casos = [c for c in banco.casos if c.respondible and args.particion in (c.split, "todas")]
@@ -154,7 +153,7 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="tokens_fragmentos_") as temporal:
         try:
             os.chdir(temporal)
-            if ipsis(["init", "--language", args.idioma]) != 0:
+            if ipsis(["init"]) != 0:
                 raise RuntimeError("ipsis init falló")
             for archivo in banco.manifiesto.corpus.archivos:
                 if ipsis(["load", str(corpus / archivo.ruta)]) != 0:
@@ -169,7 +168,7 @@ def main(argv=None) -> int:
             taxonomia = cargar_taxonomia_proyecto()
             informe = {"modelo_denso": modelo_denso, "ventana_denso": spec_denso.max_tokens,
                        "modelo_reranker": modelo_reranker, "limite_motor": limite_motor, "limites": limites,
-                       "casos": len(casos), "idioma": args.idioma, "estrategias": {}}
+                       "casos": len(casos), "estrategias": {}}
             docs_legacy = parsear_corpus(rutas.DOCUMENTOS, "legacy")
             docs_estructura = None
             for estrategia in args.estrategias:

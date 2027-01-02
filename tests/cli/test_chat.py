@@ -11,11 +11,6 @@ from ipsis.cli.comandos.chat import ComandoChat
 from ipsis.cli.menu import GRUPOS
 
 
-@pytest.fixture(autouse=True)
-def _ingles(monkeypatch):
-    monkeypatch.setenv("IPSIS_LANG", "en")
-
-
 def test_cada_comando_registrado_esta_en_un_grupo_del_menu():
     agrupados = {n for _, nombres in GRUPOS for n in nombres}
     assert {e.nombre for e in registro_de_comandos()} <= agrupados
@@ -24,7 +19,7 @@ def test_cada_comando_registrado_esta_en_un_grupo_del_menu():
 def test_ipsis_sin_argumentos_muestra_el_menu(capsys):
     assert main([]) == 0
     salida = capsys.readouterr().out
-    assert "Measure" in salida and "evaluate" in salida and "ipsis chat" in salida
+    assert "Medir" in salida and "evaluate" in salida and "ipsis chat" in salida
 
 
 def test_help_de_un_comando_muestra_sus_opciones(capsys):
@@ -108,7 +103,7 @@ def test_chat_pregunta_con_un_motor_cargado_una_vez_y_corre_sus_comandos(monkeyp
     chat = ComandoChat(entrada=_entrada(lineas), construir_motor=construir)
     assert chat.ejecutar(argparse.Namespace(diagnostico=False)) == 0
     salida = capsys.readouterr().out
-    assert "/diagnostics" in salida and "Unknown command: /nada" in salida
+    assert "/diagnostics" in salida and "Comando desconocido: /nada" in salida
     assert "Cada 90 días." in salida and "Manual" in salida
     assert len(motores) == 1 and [p for p, _ in preguntas] == ["cada cuanto vence la clave?", "y la otra?"]
 
@@ -118,8 +113,8 @@ def test_chat_despacha_un_comando_de_la_cli_y_sigue(monkeypatch, tmp_path, capsy
     chat = ComandoChat(entrada=_entrada(["/doctor", "/evaluate --help", "/chat"]))
     assert chat.ejecutar(argparse.Namespace(diagnostico=False)) == 0  # termina con EOF
     salida = capsys.readouterr().out
-    assert "No ipsis project found in this folder." in salida and "--bank" in salida
-    assert "Unknown command: /chat" in salida
+    assert "No se encontró un proyecto ipsis en esta carpeta." in salida and "--bank" in salida
+    assert "Comando desconocido: /chat" in salida
 
 
 # --- terminal: autocompletado desde el parser y banner con Folio ------------------------------
@@ -156,12 +151,12 @@ def test_el_banner_muestra_a_folio_y_el_proyecto(tmp_path, monkeypatch):
     sin_proyecto = "\n".join(lineas_banner())
     assert FOLIO[1] in sin_proyecto and "/init" in sin_proyecto
     assert main(["init"]) == 0
-    assert "language en · 0 document(s)" in "\n".join(lineas_banner())
+    assert "Proyecto abierto · 0 documento(s)" in "\n".join(lineas_banner())
 
 
 def test_ipsis_solo_fuera_de_una_terminal_imprime_el_menu(capsys):
     assert main([]) == 0  # en pytest la salida no es una terminal
-    assert "Measure" in capsys.readouterr().out
+    assert "Medir" in capsys.readouterr().out
 
 
 # --- conversación (ADR 0019) -----------------------------------------------------------------
@@ -190,15 +185,15 @@ def _chat_con_memoria(monkeypatch, lineas):
 def test_chat_muestra_lo_heredado_y_alone_busca_la_pregunta_sola(monkeypatch, capsys):
     recibido = _chat_con_memoria(monkeypatch, ["¿Cuánto es el viático diario?", "¿y en el extranjero?", "/alone", "/alone"])
     salida = capsys.readouterr().out
-    assert salida.count("viático diario\n") == 1 and "/alone searches it on its own" in salida
+    assert salida.count("viático diario\n") == 1 and "/alone la busca sola" in salida
     assert [p for p, _ in recibido] == ["¿Cuánto es el viático diario?", "¿y en el extranjero?", "¿y en el extranjero?"]
     assert [c["heredar"] for _, c in recibido] == [True, True, False]
     assert [c["conversacion"] for _, c in recibido] == [None, "charla-1", "charla-1"]
-    assert "The last question was already searched on its own." in salida
+    assert "La última pregunta ya se buscó sola." in salida
 
 
 def test_chat_solo_cuenta_la_fuente_que_se_abre_y_new_olvida(monkeypatch, capsys):
     recibido = _chat_con_memoria(monkeypatch, ["viático", "2", "¿y en el extranjero?", "¿y cuándo?", "/new", "¿y quién?"])
     assert [c["fuente_abierta"] for _, c in recibido] == [None, "f2", None, None]
     assert [c["conversacion"] for _, c in recibido] == [None, "charla-1", "charla-1", None]
-    assert "New conversation" in capsys.readouterr().out
+    assert "Conversación nueva" in capsys.readouterr().out

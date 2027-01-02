@@ -1,6 +1,6 @@
-# Diagnostic profile for `ipsis benchmark`; it is not installable.
+# Perfil de diagnóstico de `ipsis benchmark`; no se instala.
 profile: bm25
-description: 'ipsis benchmark diagnostic: retrieves with BM25 only (no dense vector). Not installable.'
+description: 'Diagnóstico de ipsis benchmark: busca solo con BM25, sin vectores densos. No se instala.'
 p95_budget_ms: 100
 models:
   dense: intfloat/multilingual-e5-small

@@ -18,7 +18,7 @@ BASE = 40
 
 def _con_casos(texto, visible=500, **campos):
     """La fuente tal como la envía la API, con los casos que calcula el motor."""
-    casos = casos_a_la_vista(texto, casos_de(texto, cargar_paquete("es"))[0].casos, (0, min(visible, len(texto))))
+    casos = casos_a_la_vista(texto, casos_de(texto, cargar_paquete())[0].casos, (0, min(visible, len(texto))))
     return _fuente(texto, (), offset_start=BASE, offset_end=BASE + len(texto), match_start=BASE, match_end=BASE + len(texto),
                    cases=[{k: v + BASE for k, v in c.items()} for c in casos], **campos)
 

@@ -1,9 +1,9 @@
 # Banco informal de validación
 
-32 preguntas por idioma (es/en/pt) escritas como las escribe un usuario
-apurado: minúsculas, sin tildes ni signos, erratas («pasword», «hows»),
-abreviaturas («q», «pa», «wfh», «pc»), modismos regionales («refri», «al
-tiro», «der pau», «home office») y palabras que el documento no usa.
+32 preguntas escritas como las escribe un usuario
+apurado: minúsculas, sin tildes ni signos, erratas («pasword»),
+abreviaturas («q», «pa», «pc»), modismos regionales («refri», «al
+tiro») y palabras que el documento no usa.
 
 - 20 paráfrasis respondibles, una o más por documento;
 - 8 trampas del mismo tema, cada una junto a su paráfrasis («pasajes de bus»
@@ -19,7 +19,7 @@ elegir umbrales: el diseño se hace con el banco de consultas y este banco
 confirma, una vez, si el cambio generaliza. No se ajusta nada para que pase.
 Como todo banco sintético, es de regresión y no certifica un cliente.
 
-Fuentes: `<idioma>/casos.yaml`. Derivados versionados (`banco.jsonl`,
+Fuentes: `es/casos.yaml`. Derivados versionados (`banco.jsonl`,
 `manifiesto.json`): `python tests/datos/banco_informal/construir.py`.
 Medición: `python herramientas/evaluacion/general.py
 --qualities none --extra-bank tests/datos/banco_informal/es/manifiesto.json …`.

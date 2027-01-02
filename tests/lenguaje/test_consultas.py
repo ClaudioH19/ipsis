@@ -9,7 +9,7 @@ from ipsis.lenguaje.paquete import cargar_paquete
 
 @pytest.fixture(scope="module")
 def es():
-    return cargar_paquete("es")
+    return cargar_paquete()
 
 
 @pytest.mark.parametrize(("pregunta", "intencion"), [
@@ -38,23 +38,22 @@ def test_las_palabras_de_la_relacion_no_son_tema(es):
     assert terminos_de_contenido("¿cuándo empieza?", es)
 
 
-def test_un_idioma_sin_intenciones_no_cambia_nada():
-    sin = cargar_paquete("en").model_copy(update={"intenciones": {}})
-    assert comprender("when does the purchase start?", sin).intencion is None
+def test_un_paquete_sin_intenciones_no_cambia_nada(es):
+    sin = es.model_copy(update={"intenciones": {}})
+    assert comprender("¿cuándo empieza la compra?", sin).intencion is None
 
 
 def test_plano_quita_tildes_y_signos():
     assert plano("¿Cuándo EMPIEZA   la compra?") == "cuando empieza la compra"
 
 
-def test_una_palabra_de_la_relacion_que_esta_en_el_corpus_se_queda():
-    """«até» está en la respuesta («…o reembolso até 30 dias…»): suma cobertura."""
+def test_una_palabra_de_la_relacion_que_esta_en_el_corpus_se_queda(es):
+    """«demora» está en la respuesta («el reembolso demora 10 días»): suma cobertura."""
     from types import SimpleNamespace
 
-    pt = cargar_paquete("pt")
-    con_ate = SimpleNamespace(df={"ate": 3, "reembols": 2, "ped": 2})
-    assert "ate" in terminos_de_contenido("Até quando posso pedir o reembolso?", pt, con_ate)
-    assert "ate" not in terminos_de_contenido("Até quando posso pedir o reembolso?", pt, SimpleNamespace(df={}))
+    con_demora = SimpleNamespace(df={"demor": 3, "reembols": 2})
+    assert "demor" in terminos_de_contenido("¿Cuánto demora el reembolso?", es, con_demora)
+    assert "demor" not in terminos_de_contenido("¿Cuánto demora el reembolso?", es, SimpleNamespace(df={}))
 
 
 def test_un_sinonimo_reemplaza_solo_la_palabra_que_falta_en_el_corpus(es):
@@ -92,92 +91,63 @@ def test_las_palabras_genericas_no_son_tema_pero_cuentan_para_la_cobertura(es):
     assert terminos_de_contenido("¿Qué hace?", es)
 
 
-@pytest.mark.parametrize(("idioma", "pregunta", "cuantificador"), [
-    ("pt", "Quantos dias o fornecedor tem para aceitar a Ordem de Compra?", "quantos"),
-    ("en", "How often is the remote work agreement reviewed?", "often"),
-    ("en", "how long can i keep a book", "long"),
+@pytest.mark.parametrize(("pregunta", "abreviatura"), [
+    ("a q hora se riega el invernadero", "q")
 ])
-def test_los_cuantificadores_de_la_pregunta_no_son_tema(idioma, pregunta, cuantificador):
-    """«quantos» u «often» son la forma de la pregunta: exigirlos en la oración rechazaba
-    «O fornecedor tem dois dias úteis…»."""
-    from ipsis.lenguaje.consultas import terminos_genericos
-    from ipsis.lenguaje.texto import terminos
-
-    paquete = cargar_paquete(idioma)
-    raiz = terminos(cuantificador, paquete)[0]
-    assert raiz in terminos_genericos(paquete)
-    assert raiz not in terminos_de_contenido(pregunta, paquete)
-
-
-@pytest.mark.parametrize(("idioma", "pregunta", "abreviatura"), [
-    ("es", "a q hora se riega el invernadero", "q"),
-    ("pt", "q horas vc abre pra gente", "pra"),
-    ("en", "What happens if I don't report my expenses on time?", "t"),
-    ("en", "can u tell me ur hours pls", "ur"),
-])
-def test_abreviaturas_y_contracciones_no_cuentan_como_palabras_ausentes(idioma, pregunta, abreviatura):
-    """«q», «pra» o el «t» de «don't» son palabras funcionales, no contenido ausente del corpus."""
-    paquete = cargar_paquete(idioma)
+def test_abreviaturas_y_contracciones_no_cuentan_como_palabras_ausentes(pregunta, abreviatura):
+    """«q» es una palabra funcional, no contenido ausente del corpus."""
+    paquete = cargar_paquete()
     assert abreviatura not in terminos_de_contenido(pregunta, paquete, sin_genericas=False)
 
 
-@pytest.mark.parametrize(("idioma", "unidad"), [("es", "tiempo"), ("pt", "tempo"), ("en", "time")])
-def test_el_tiempo_es_generico_como_las_demas_unidades(idioma, unidad):
-    """«A cada quanto tempo…» no habla del tiempo; «a tiempo» sí cuenta para la cobertura."""
+@pytest.mark.parametrize("unidad", ["tiempo"])
+def test_el_tiempo_es_generico_como_las_demas_unidades(unidad):
+    """«¿Cada cuánto tiempo…?» no habla del tiempo; «a tiempo» sí cuenta para la cobertura."""
     from ipsis.lenguaje.consultas import terminos_genericos
     from ipsis.lenguaje.texto import terminos
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     assert terminos(unidad, paquete)[0] in terminos_genericos(paquete)
 
 
-@pytest.mark.parametrize(("idioma", "indefinido"), [("es", "alguien"), ("pt", "alguém"), ("en", "someone"),
-                                                    ("en", "anyone")])
-def test_los_pronombres_indefinidos_son_genericos(idioma, indefinido):
-    """«What happens if someone parks without a permit?» se responde con «Anyone who parks…»."""
+@pytest.mark.parametrize("indefinido", ["alguien"])
+def test_los_pronombres_indefinidos_son_genericos(indefinido):
+    """«¿Qué pasa si alguien estaciona sin permiso?» se responde con «Quien estacione…»."""
     from ipsis.lenguaje.consultas import terminos_genericos
     from ipsis.lenguaje.texto import terminos
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     assert terminos(indefinido, paquete)[0] in terminos_genericos(paquete)
 
 
-@pytest.mark.parametrize(("idioma", "pregunta", "funcional"), [
-    ("pt", "quantos dias eu tenho de ferias", "eu"),
-    ("pt", "posso levar minha bicicleta", "minha"),
-    ("pt", "o que faço se tiver problema numa sala", "numa"),
-    ("es", "usted me puede decir el horario", "usted"),
-    ("en", "can i install it myself", "myself"),
+@pytest.mark.parametrize(("pregunta", "funcional"), [
+    ("usted me puede decir el horario", "usted")
 ])
-def test_los_pronombres_personales_no_cuentan_como_palabras_ausentes(idioma, pregunta, funcional):
-    """«eu», «minha», «usted» o «myself» son palabras funcionales, no contenido ausente del corpus."""
-    paquete = cargar_paquete(idioma)
+def test_los_pronombres_personales_no_cuentan_como_palabras_ausentes(pregunta, funcional):
+    """«usted» es una palabra funcional, no contenido ausente del corpus."""
+    paquete = cargar_paquete()
     assert funcional not in terminos_de_contenido(pregunta, paquete, sin_genericas=False)
 
 
-@pytest.mark.parametrize(("idioma", "forma"), [("pt", "vou"), ("pt", "tiver"), ("pt", "der"), ("es", "viene")])
-def test_las_formas_de_ir_tener_y_dar_son_genericas(idioma, forma):
-    """«se der problema», «se eu tiver»: el verbo no es el tema de la pregunta."""
+@pytest.mark.parametrize("forma", ["viene"])
+def test_las_formas_de_ir_tener_y_dar_son_genericas(forma):
+    """«¿cuándo viene el técnico?»: el verbo no es el tema de la pregunta."""
     from ipsis.lenguaje.consultas import terminos_genericos
     from ipsis.lenguaje.texto import terminos
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     assert terminos(forma, paquete)[0] in terminos_genericos(paquete)
 
 
-@pytest.mark.parametrize(("idioma", "pregunta", "apoyo"), [
-    ("es", "¿Qué requisitos debo cumplir para inscribir la práctica?", "cumplir"),
-    ("es", "Quisiera saber cuándo se inscribe la práctica", "saber"),
-    ("en", "What requirements do I have to meet to enrol in the internship?", "meet"),
-    ("en", "I would like to know when the internship opens", "know"),
-    ("pt", "Que requisitos devo cumprir para me inscrever no estágio?", "cumprir"),
-    ("pt", "Gostaria de saber quando abre a inscrição", "gostaria"),
+@pytest.mark.parametrize(("pregunta", "apoyo"), [
+    ("¿Qué requisitos debo cumplir para inscribir la práctica?", "cumplir"),
+    ("Quisiera saber cuándo se inscribe la práctica", "saber")
 ])
-def test_los_verbos_de_apoyo_no_son_tema(idioma, pregunta, apoyo):
+def test_los_verbos_de_apoyo_no_son_tema(pregunta, apoyo):
     """«¿Qué requisitos debo cumplir…?» habla de la inscripción, no de cumplir: si «cumplir»
     fuera tema, la oración que responde (sin ese verbo) fallaría el foco."""
     from ipsis.lenguaje.consultas import terminos_genericos
     from ipsis.lenguaje.texto import terminos
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     assert terminos(apoyo, paquete)[0] in terminos_genericos(paquete)

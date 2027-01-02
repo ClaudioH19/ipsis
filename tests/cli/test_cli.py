@@ -137,7 +137,7 @@ def test_cargar_infiere_doc_id_y_titulo_y_conserva_comentarios(proyecto_temporal
     assert main(["load", str(txt)]) == 0
 
     contenido_catalogo = (proyecto_temporal / "documents" / "catalog.yaml").read_text(encoding="utf-8")
-    assert contenido_catalogo.startswith("# Documents in the corpus.")  # comentario original intacto
+    assert contenido_catalogo.startswith("# Documentos del corpus.")  # comentario original intacto
 
     catalogo = leer_proyecto(proyecto_temporal / "documents" / "catalog.yaml")["documentos"]
     assert len(catalogo) == 2

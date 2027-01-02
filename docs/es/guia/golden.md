@@ -27,7 +27,7 @@ ipsis evaluate                     # en qué lugar sale la fuente correcta, y cu
    `instructions`, `suggested_passage` y `key_terms` para ayudarte. Todas son
    para preguntas que se responden con esa sección, que son las que mide
    `ipsis evaluate`. No pisa un `golden.csv` existente sin `--force`. Junto al CSV queda un `README.txt`
-   en el idioma del proyecto.
+   con las instrucciones.
 2. **Completar.** Columnas:
 
    | Columna | Contenido |

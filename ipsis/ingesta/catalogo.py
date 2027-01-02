@@ -118,9 +118,9 @@ def plantilla_catalogo_vacio() -> str:
     ``yaml.safe_load``, no a una lista vacía -- ``cargar_catalogo`` ya lo
     normaliza."""
     return (
-        "# Documents in the corpus.\n"
-        "# Added by 'ipsis load <file|folder>'. Edit it by hand only to fix\n"
-        "# 'doc_title', 'version' or 'active' of an existing entry.\n"
+        "# Documentos del corpus.\n"
+        "# Los agrega 'ipsis load <archivo|carpeta>'. Edítalo a mano solo para corregir\n"
+        "# 'doc_title', 'version' o 'active' de una entrada que ya existe.\n"
         "documents:\n"
     )
 

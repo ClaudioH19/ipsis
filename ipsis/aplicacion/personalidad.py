@@ -40,7 +40,6 @@ class EstadoAvatar:
 class ResumenPersonalidad:
     tono: str
     variedad: str
-    idioma_tonos: str  # carpeta de tonos que usa el proyecto (en si el idioma usa el respaldo)
     sobrescritas: list[str]
     config: PersonalidadConfig
     avatar: EstadoAvatar
@@ -57,12 +56,6 @@ class TonoDisponible:
 def _exigir_proyecto() -> None:
     if not Path(rutas.MOTOR).is_file():
         raise SinProyecto(t("app.no_project"))
-
-
-def _idioma() -> str:
-    from ipsis.configuracion.carga import cargar_dominio
-
-    return cargar_dominio().get("idioma", "es")
 
 
 def _config() -> PersonalidadConfig:
@@ -104,13 +97,12 @@ def _validar_tono(config: PersonalidadConfig) -> list[str]:
     from ipsis.lenguaje.paquete import cargar_paquete
     from ipsis.lenguaje.tonos import TonoInvalido, cargar_tono, tonos_disponibles
 
-    idioma = _idioma()
-    if config.tono.activo not in tonos_disponibles(idioma):
-        return [t("app.tone_missing_language", tone=config.tono.activo, language=idioma)]
+    if config.tono.activo not in tonos_disponibles():
+        return [t("app.unknown_tone", tone=config.tono.activo, available=", ".join(tonos_disponibles()))]
     try:
-        legado = cargar_paquete(idioma, proyecto=Path.cwd()).plantillas_legado
+        legado = cargar_paquete(proyecto=Path.cwd()).plantillas_legado
         plantillas = {s: ([v] if isinstance(v, str) else list(v)) for s, v in config.tono.plantillas.items()}
-        cargar_tono(idioma, config.tono.activo, sobrescrituras={**legado, **plantillas})
+        cargar_tono(config.tono.activo, sobrescrituras={**legado, **plantillas})
     except TonoInvalido as e:
         return list(e.errores)
     return []
@@ -131,12 +123,9 @@ def _escribir(datos: dict) -> PersonalidadConfig:
 
 
 def resumen_personalidad() -> ResumenPersonalidad:
-    from ipsis.lenguaje.tonos import carpeta_idioma
-
     _exigir_proyecto()
     config = _config()
-    return ResumenPersonalidad(config.tono.activo, config.tono.variedad, carpeta_idioma(_idioma()),
-                               sorted(config.tono.plantillas), config, estado_avatar(config))
+    return ResumenPersonalidad(config.tono.activo, config.tono.variedad, sorted(config.tono.plantillas), config, estado_avatar(config))
 
 
 def validar_personalidad() -> tuple[list[str], list[str]]:
@@ -160,7 +149,7 @@ _PARTES = {"cuerpo": "body", "ojos": "eyes"}  # parte del avatar → clave del m
 
 
 def prefijo_neutralidad() -> str:
-    """Inicio de los avisos de neutralidad (en el idioma de la interfaz)."""
+    """Inicio de los avisos de neutralidad."""
     return t("app.not_neutral_prefix")
 
 
@@ -168,16 +157,12 @@ def avisos_neutralidad(config: PersonalidadConfig | None = None) -> list[str]:
     """Regionalismos, formas con género o saludos según la hora en los textos propios
     del proyecto (``tono.plantillas``). Es un aviso, no un error: los tonos incluidos
     son neutros, pero un sitio local puede querer hablar como su región."""
-    from ipsis.lenguaje.tonos import carpeta_idioma, regionalismos_en
+    from ipsis.lenguaje.tonos import regionalismos_en
 
     config = config or _config()
     propias = {s: ([v] if isinstance(v, str) else list(v)) for s, v in config.tono.plantillas.items()}
-    idioma = carpeta_idioma(_idioma().lower())
-    # Solo con reglas del propio idioma: las de respaldo (en) darían falsos avisos en otro idioma.
-    if not propias or idioma != _idioma().lower().split("-")[0]:
-        return []
     return [t("app.not_neutral", prefix=prefijo_neutralidad(), found=hallado)
-            for hallado in regionalismos_en(propias, idioma)]
+            for hallado in regionalismos_en(propias)]
 
 
 # --- tono -------------------------------------------------------------------------------------
@@ -185,10 +170,10 @@ def listar_tonos() -> list[TonoDisponible]:
     from ipsis.lenguaje.tonos import cargar_tono, tonos_disponibles
 
     _exigir_proyecto()
-    idioma, activo = _idioma(), _config().tono.activo
+    activo = _config().tono.activo
     salida = []
-    for tono in tonos_disponibles(idioma):
-        paquete = cargar_tono(idioma, tono)
+    for tono in tonos_disponibles():
+        paquete = cargar_tono(tono)
         salida.append(TonoDisponible(tono, paquete.descripcion, paquete.variantes("no_answer")[0], tono == activo))
     return salida
 
@@ -216,10 +201,9 @@ def probar_tono(tono: str | None = None, situacion: str | None = None) -> dict[s
     if situacion is not None and situacion not in SITUACIONES:
         raise PersonalidadInvalida([t("app.unknown_situation", situation=situacion, valid=", ".join(SITUACIONES))])
     dominio = cargar_dominio()
-    idioma = dominio.get("idioma", "es")
-    legado = cargar_paquete(idioma, proyecto=Path.cwd()).plantillas_legado
+    legado = cargar_paquete(proyecto=Path.cwd()).plantillas_legado
     propias = config.tono.plantillas if tono == config.tono.activo else {}
-    paquete = cargar_tono(idioma, tono, sobrescrituras={
+    paquete = cargar_tono(tono, sobrescrituras={
         **legado, **{s: ([v] if isinstance(v, str) else list(v)) for s, v in propias.items()}})
     variables = {"assistant_name": dominio.get("nombre_asistente", ""),
                  "domain_description": dominio.get("descripcion_dominio", ""),

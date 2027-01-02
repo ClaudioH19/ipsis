@@ -24,7 +24,7 @@ GRUPOS: list[tuple[str, list[str]]] = [
 
 # Ejemplos: (clave de la explicación, comando).
 EJEMPLOS: list[tuple[str, str]] = [
-    ("menu.example_new", "ipsis init --language es"),
+    ("menu.example_new", "ipsis init"),
     ("menu.example_load", "ipsis load ./docs"),
     ("menu.example_inventory", "ipsis load ./inventario.xlsx"),
     ("menu.example_database", "ipsis load --database DATABASE_URL"),

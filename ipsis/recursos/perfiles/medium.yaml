@@ -1,20 +1,13 @@
-# The standard setup: the models every project uses. A project adjusts it in
+# La configuración estándar: los modelos que usan todos los proyectos. Un proyecto la ajusta en
 # config/engine.yaml (profile_overrides).
-# See docs/decisions/0003-onnx-and-profiles.md.
+# Ver docs/decisions/0003-onnx-and-profiles.md.
 profile: medium
-description: Hybrid search (dense vectors plus BM25) and a cross-encoder reranker (a larger one for Spanish and Portuguese); the extractive QA reader is used only for the optional highlights (v2.qa_highlights).
+description: Búsqueda híbrida (vectores densos y BM25) y un reranker de tipo cross-encoder; el lector extractivo solo se usa en los resaltados opcionales (v2.qa_highlights).
 p95_budget_ms: 1000
 models:
   dense: intfloat/multilingual-e5-small
-  reranker: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+  reranker: onnx-community/bge-reranker-v2-m3-ONNX
   reader: dewdev/mdeberta-v3-base-squad2-onnx
-# A project in one of these languages uses that reranker with that many candidates (v2): a larger
-# cross-encoder that separates passages of the same topic better (docs/methodology/precision-ingesta.md).
-# Other languages keep `models.reranker`. A project that sets `profile_overrides.models.reranker` keeps its own,
-# or works without one if it sets null.
-language_rerankers:
-  es: onnx-community/bge-reranker-v2-m3-ONNX
-  pt: onnx-community/bge-reranker-v2-m3-ONNX
-language_rerank_candidates:
-  es: 10
-  pt: 10
+# Cuántos candidatos puntúa ese reranker. Un proyecto que fija profile_overrides.models.reranker usa el suyo con
+# v2.rerank_candidates de su engine.yaml, o trabaja sin reranker si pone null.
+rerank_candidates: 10

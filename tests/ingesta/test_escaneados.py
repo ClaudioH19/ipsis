@@ -50,7 +50,7 @@ def test_con_ocr_un_pdf_escaneado_se_lee_y_se_avisa(tmp_path: Path, monkeypatch)
     import ipsis.ingesta.ocr as ocr
 
     leido = "Garantia\n\nLa garantia dura dos anos desde la compra del equipo."
-    monkeypatch.setattr(ocr, "motor_ocr", lambda idioma: (ocr.MotorOCR("spa+eng"), ""))
+    monkeypatch.setattr(ocr, "motor_ocr", lambda: (ocr.MotorOCR("spa+eng"), ""))
     monkeypatch.setattr(ocr, "leer_paginas", lambda ruta, indices, motor: {i: ocr.PaginaOCR(leido, 92.0) for i in indices})
     ruta = tmp_path / "escaneado.pdf"
     ruta.write_bytes(_pdf_pagina_vacia())
@@ -69,7 +69,7 @@ def test_las_lineas_en_blanco_del_ocr_no_parten_los_parrafos(tmp_path: Path, mon
 
     leido = ("Garantía\n\nLa cafetera Brio tiene una garantía de veinticuatro\n\nmeses desde la fecha de compra."
              "\n\nLa garantía cubre:\n- el motor y la bomba de presión;\n\n- el depósito de agua.\n")
-    monkeypatch.setattr(ocr, "motor_ocr", lambda idioma: (ocr.MotorOCR("spa+eng"), ""))
+    monkeypatch.setattr(ocr, "motor_ocr", lambda: (ocr.MotorOCR("spa+eng"), ""))
     monkeypatch.setattr(ocr, "leer_paginas", lambda ruta, indices, motor: {i: ocr.PaginaOCR(leido, 92.0) for i in indices})
     ruta = tmp_path / "escaneado.pdf"
     ruta.write_bytes(_pdf_pagina_vacia())
@@ -98,7 +98,7 @@ def test_sin_ocr_el_rechazo_explica_como_activarlo(tmp_path: Path, monkeypatch):
     monkeypatch.delenv("IPSIS_OCR")
     import ipsis.ingesta.ocr as ocr
 
-    motor, motivo = ocr.motor_ocr("es")
+    motor, motivo = ocr.motor_ocr()
     if motor is None:  # sin el extra o sin Tesseract: el motivo dice qué instalar
         assert "Tesseract" in motivo
 
@@ -110,7 +110,7 @@ def test_ocr_real_si_tesseract_esta_instalado(tmp_path: Path):
 
     import ipsis.ingesta.ocr as ocr
 
-    motor, motivo = ocr.motor_ocr("es")
+    motor, motivo = ocr.motor_ocr()
     if motor is None:
         pytest.skip(motivo)
     imagen = Image.new("RGB", (1700, 600), "white")
@@ -132,7 +132,7 @@ def test_la_confianza_baja_se_avisa_por_pagina(tmp_path: Path, monkeypatch):
     import ipsis.ingesta.ocr as ocr
 
     leido = "La garantia dura dos anos desde la compra del equipo."
-    monkeypatch.setattr(ocr, "motor_ocr", lambda idioma: (ocr.MotorOCR("spa+eng"), ""))
+    monkeypatch.setattr(ocr, "motor_ocr", lambda: (ocr.MotorOCR("spa+eng"), ""))
     monkeypatch.setattr(ocr, "leer_paginas", lambda ruta, indices, motor: {i: ocr.PaginaOCR(leido, 54.4) for i in indices})
     ruta = tmp_path / "borroso.pdf"
     ruta.write_bytes(_pdf_pagina_vacia())

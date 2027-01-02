@@ -51,7 +51,7 @@ def test_publica_donde_empieza_el_trozo_y_el_texto_no_cambia(tmp_path):
 def test_explica_por_que_aparecio_cada_fuente_tambien_al_pedir_mas(tmp_path):
     """Las palabras se buscan en la fuente publicada, no solo en el extracto, y no cambian fuentes, orden ni texto (ADR 0021)."""
     m, resultado = _consultar(tmp_path, {n: _seccion(n) for n in "abcd"}, [DATO])
-    m.idioma = cargar_paquete("es")
+    m.idioma = cargar_paquete()
     resultado = m.consultar("¿cuánto dura la defensa online?", "s")
     primera = respuesta_publica(resultado.contrato_http)
     segunda = respuesta_publica(m.continuar("¿cuánto dura la defensa online?", "s", primera["continuation"]).contrato_http)

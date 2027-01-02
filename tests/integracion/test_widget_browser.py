@@ -106,7 +106,7 @@ def navegador():
 def test_teclado_dialogo_aria_y_captura_de_foco(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget)
-    abrir = page.get_by_role("button", name=re.compile("Open search"))
+    abrir = page.get_by_role("button", name=re.compile("Abrir buscador"))
     abrir.focus()
     page.keyboard.press("Enter")
 
@@ -126,7 +126,7 @@ def test_teclado_dialogo_aria_y_captura_de_foco(navegador, servidor_widget):
     page.keyboard.press("Tab")
     expect(ayuda).to_be_focused()
     page.keyboard.press("Tab")
-    expect(page.get_by_role("button", name="Close search")).to_be_focused()
+    expect(page.get_by_role("button", name="Cerrar buscador")).to_be_focused()
 
     page.keyboard.press("Escape")
     expect(dialogo).to_be_hidden()
@@ -149,9 +149,9 @@ def test_fuentes_ordenadas_muestra_tarjetas_y_contexto_sin_html_crudo(navegador,
             "truncated": False}]}
     page.route("**/ask", lambda ruta: ruta.fulfill(json=json.loads(json.dumps(publico))))
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     tarjeta = page.locator(".rw-resultado")
     expect(tarjeta).to_have_count(1)
     expect(tarjeta.locator(".rw-resultado-seccion")).to_have_text("Productos")
@@ -198,12 +198,12 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
                "preset": "search", "text_align": "justify"}))
     page.route("**/ask", lambda r: r.fulfill(json={"status": "related", "response_mode": "ranked_sources", "fragments": [f]}))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Manual").click()
+    page.get_by_role("button", name="Abrir buscador de Manual").click()
     page.locator("#rw-input").fill("seguridad")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     titulo = page.get_by_role("heading", name="Tabla 1", level=4)
     expect(titulo).to_be_visible()
-    expect(page.locator(".rw-busqueda-contador")).to_have_text('1 result for “seguridad”')
+    expect(page.locator(".rw-busqueda-contador")).to_have_text('1 resultado para «seguridad»')
     vista = page.locator(".rw-resultado-vista")
     expect(vista.locator("table")).to_be_visible()
     expect(vista.locator("th")).to_have_count(3)
@@ -220,7 +220,7 @@ def test_tablas_reales_con_columnas_contexto_literal_y_tipografia(navegador, ser
     expect(scroll).to_be_focused()
     assert scroll.evaluate("e => e.getBoundingClientRect().right") <= ancho
     assert scroll.evaluate("e => e.scrollWidth <= e.clientWidth")          # «20%» no ocupa lo que un texto: cabe también en el móvil
-    page.get_by_text("View original text", exact=True).click()
+    page.get_by_text("Ver texto original", exact=True).click()
     expect(page.locator(".rw-fuente-literal pre")).to_have_text(fuente)
     assert page.locator(".rw-resultado img").count() == 0
     page.screenshot(path=str(tmp_path / f"tabla-{ancho}.png"))
@@ -249,9 +249,9 @@ def test_un_solo_registro_se_lee_como_ficha_sin_perder_campos(navegador, servido
     page = navegador.new_page(viewport={"width": 390, "height": 780})
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     page.locator("#rw-input").fill("precio de la sierra")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     vista = page.locator(".rw-resultado-vista")
     expect(vista.locator("tr")).to_have_text(["id2", "nombreSierra circular", "categoriaHerramientas", "garantia12 meses", "precio71990"])
     expect(vista.get_by_role("rowheader", name="precio")).to_have_attribute("scope", "row")
@@ -274,9 +274,9 @@ def test_estructura_inconsistente_o_barra_en_prosa_no_inventa_tablas(navegador, 
               "columns": 2, "rows": []}]}]
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     page.locator("#rw-input").fill("alternativas")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     page.locator(".rw-resultado-titulo").click()
     contexto = page.locator(".rw-resultado-contexto")
     expect(contexto).to_have_text(fuente)
@@ -297,23 +297,23 @@ def test_tres_desplegables_continuacion_sin_doble_click_y_reformulacion(navegado
 
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     entrada = page.locator("#rw-input")
     entrada.fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-resultado-contexto").first).to_be_hidden()
     page.locator(".rw-resultado-titulo").first.focus()
     page.keyboard.press("Enter")
     expect(page.locator(".rw-resultado-contexto").first).to_be_visible()
-    page.get_by_role("button", name="None of these is mine").evaluate("b => { b.click(); b.click(); }")
+    page.get_by_role("button", name="Ninguna es la mía").evaluate("b => { b.click(); b.click(); }")
     expect(page.locator(".rw-resultado")).to_have_count(6)
-    expect(page.get_by_text("No more results in this search. Try rephrasing your question.")).to_be_visible()
+    expect(page.get_by_text("No hay más resultados en esta búsqueda. Prueba reformulando la pregunta.")).to_be_visible()
     assert len(peticiones) == 2 and peticiones[1]["continuation"] == "pagina-2"
     assert page.locator(".rw-msg-usuario").count() == 0
     assert page.locator(".rw-resultado").evaluate_all("es => es.map(e => e.value)") == list(range(1, 7))
     entrada.fill("delivery")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-busqueda-contador")).to_contain_text("delivery")
     expect(page.locator(".rw-resultado")).to_have_count(3)
     assert "continuation" not in peticiones[2] and peticiones[2]["question"] == "delivery"
@@ -336,20 +336,20 @@ def test_continuacion_expirada_o_reintento_de_error_temporal(navegador, servidor
 
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     entrada = page.locator("#rw-input")
     entrada.fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
-    mas = page.get_by_role("button", name="None of these is mine")
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    mas = page.get_by_role("button", name="Ninguna es la mía")
     mas.click()
     expect(entrada).to_be_enabled()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     if error == 409:
         expect(mas).to_be_disabled()
         expect(page.locator(".rw-voz-texto")).to_have_text(
-            "This search has expired. Submit your question again.")
+            "Esta búsqueda expiró. Vuelve a enviar tu pregunta.")
         entrada.fill("stock")
-        page.get_by_role("button", name="Search", exact=True).click()
+        page.get_by_role("button", name="Buscar", exact=True).click()
         expect(mas).to_be_enabled()
         expect(page.locator(".rw-resultado")).to_have_count(3)
         assert "continuation" not in peticiones[2]
@@ -373,13 +373,13 @@ def test_busqueda_tiene_barra_abajo_extractos_visibles_y_teclado(navegador, serv
                                   offset_end=19, match_end=19, source_name="inventory.txt")
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Library").click()
-    entrada = page.get_by_label("Type your search")
+    page.get_by_role("button", name="Abrir buscador de Library").click()
+    entrada = page.get_by_label("Escribe tu consulta")
     expect(page.locator(".rw-voz-texto").get_by_text("Hello")).to_be_visible()
     assert page.evaluate("Array.from(document.querySelector('ipsis-chat').shadowRoot.querySelectorAll('.rw-form,.rw-mensajes')).map(e => e.className)") == ["rw-mensajes", "rw-form"]
     entrada.fill("practica stock")
-    page.get_by_role("button", name="Search", exact=True).click()
-    resultados = page.get_by_role("region", name="Search results")
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    resultados = page.get_by_role("region", name="Resultados de búsqueda")
     expect(resultados.locator(".rw-resultado")).to_have_count(3)
     expect(entrada).to_have_value("")                                            # listo para la siguiente
     expect(resultados.locator(".rw-voz-pregunta")).to_have_text("practica stock")
@@ -403,7 +403,7 @@ def test_busqueda_tiene_barra_abajo_extractos_visibles_y_teclado(navegador, serv
 def test_movil_ocupa_la_ventana_completa(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
     page.evaluate("document.querySelector('ipsis-chat').shadowRoot.getAnimations().forEach(a => a.finish())")  # medir con la animación de entrada ya terminada
     caja = page.get_by_role("dialog").bounding_box()
 
@@ -419,11 +419,11 @@ def test_movil_ocupa_la_ventana_completa(navegador, servidor_widget):
 def test_una_fuente_sin_posicion_se_muestra(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget)
-    page.get_by_role("button", name=re.compile("Open search")).click()
-    page.get_by_label("Type your search").fill("¿Qué dice el manual?")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
+    page.get_by_label("Escribe tu consulta").fill("¿Qué dice el manual?")
+    page.get_by_role("button", name="Buscar", exact=True).click()
 
-    expect(page.locator(".rw-subtitulo")).to_have_text("Search and review sources")
+    expect(page.locator(".rw-subtitulo")).to_have_text("Busca y revisa las fuentes")
     expect(page.locator(".rw-resultado-vista")).to_have_text("Texto literal de respaldo.")
     expect(page.locator(".rw-resultado-seccion")).to_have_text("Inicio")
     page.close()
@@ -433,14 +433,14 @@ def test_una_fuente_sin_posicion_se_muestra(navegador, servidor_widget):
 def test_error_de_red_es_claro_y_permite_reintentar(navegador, servidor_widget):
     page = navegador.new_page()
     page.goto(servidor_widget + "/fallo")
-    page.get_by_role("button", name=re.compile("Open search")).click()
-    entrada = page.get_by_label("Type your search")
+    page.get_by_role("button", name=re.compile("Abrir buscador")).click()
+    entrada = page.get_by_label("Escribe tu consulta")
     # Sin /config el asistente saluda igual, con el texto de repuesto del widget.
     expect(page.locator(".rw-voz-texto")).to_have_text("Hi, how can I help you?")
     entrada.fill("¿Hay conexión?")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
 
-    expect(page.locator(".rw-voz-texto")).to_have_text("Could not reach the assistant. Check your connection and try again.")
+    expect(page.locator(".rw-voz-texto")).to_have_text("No se pudo contactar al asistente. Revisa tu conexión e intenta de nuevo.")
     expect(entrada).to_be_enabled()
     expect(entrada).to_be_focused()
     page.close()
@@ -456,7 +456,7 @@ if __name__ == "__main__":
 def test_cerrar_anima_la_salida_y_luego_oculta(navegador, servidor_widget, movimiento):
     page = navegador.new_page(reduced_motion=movimiento)
     page.goto(servidor_widget)
-    boton = page.get_by_role("button", name=re.compile("Open search"))
+    boton = page.get_by_role("button", name=re.compile("Abrir buscador"))
     boton.click()
     dialogo = page.get_by_role("dialog")
     expect(dialogo).to_be_visible()
@@ -491,9 +491,9 @@ def test_temas_reales_demarcadores_y_titulos_personalizables(navegador, servidor
     page.route("**/styles.css", lambda r: r.fulfill(body=render_css(tema), content_type="text/css"))
     page.route("**/ask", lambda r: r.fulfill(json=_pagina_fuentes(continuar=False)))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-resultado-numero")).to_have_count(0)                # los números son opcionales
     tarjeta = page.locator(".rw-resultado").first
@@ -514,17 +514,16 @@ def test_temas_reales_demarcadores_y_titulos_personalizables(navegador, servidor
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize("idioma", ["es", "en", "pt"])
-def test_preguntas_y_mensajes_localizados_sin_consultas_automaticas(navegador, servidor_widget, tmp_path, idioma):
-    from ipsis.aplicacion.proyecto import interfaz_del_idioma
+def test_preguntas_y_mensajes_localizados_sin_consultas_automaticas(navegador, servidor_widget, tmp_path):
+    from ipsis.aplicacion.proyecto import interfaz_del_widget
     from ipsis.lenguaje.voz import respuesta_fija, voz_del_widget
 
-    voz = voz_del_widget(idioma)
-    interfaz = {**interfaz_del_idioma(idioma), **voz["interface"]}
+    voz = voz_del_widget()
+    interfaz = {**interfaz_del_widget(), **voz["interface"]}
     page = navegador.new_page(viewport={"width": 375, "height": 667}, reduced_motion="reduce")
     consultas = []
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources",
-               "language": idioma, "interface": interfaz, "assistant_messages": voz["messages"],
+               "language": "es", "interface": interfaz, "assistant_messages": voz["messages"],
                "suggested_questions": voz["suggestions"], "default_questions": voz["questions"],
                "widget_content": {"welcome_title": "Mi biblioteca"}}))
     page.on("request", lambda r: consultas.append(r.url) if r.url.endswith('/ask') else None)
@@ -550,13 +549,12 @@ def test_preguntas_y_mensajes_localizados_sin_consultas_automaticas(navegador, s
     expect(page.locator("#rw-input")).to_have_value(pregunta_faq)
     assert consultas == []
     page.route("**/ask", lambda r: r.fulfill(json={"status": "conversational", "conversational_category": "help",
-               "answer": respuesta_fija(r.request.post_data_json["question"], idioma), "fragments": []}))
+               "answer": respuesta_fija(r.request.post_data_json["question"]), "fragments": []}))
     page.get_by_role("button", name=interfaz["search_send"], exact=True).click()
-    expect(page.locator(".rw-voz-texto")).to_have_text(respuesta_fija(pregunta_faq, idioma))
+    expect(page.locator(".rw-voz-texto")).to_have_text(respuesta_fija(pregunta_faq))
     expect(page.locator(".rw-faq")).to_be_visible()
     assert len(consultas) == 1
-    if idioma == "es":
-        page.screenshot(path=str(tmp_path / "bienvenida-es.png"), full_page=True)
+    page.screenshot(path=str(tmp_path / "bienvenida.png"), full_page=True)
     page.close()
 
 
@@ -604,20 +602,20 @@ def test_carga_transicion_ayuda_compacta_y_scrollbar(navegador, servidor_widget,
             pendientes.append(ruta)
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("stock inicial")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     alto_resultados = page.locator(".rw-mensajes").evaluate("e => e.getBoundingClientRect().height")
     assert alto_resultados >= 350
     page.locator(".rw-voz-menu summary").click()
-    expect(page.get_by_role("button", name="Search tips", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Cómo buscar", exact=True)).to_be_visible()
     assert page.locator(".rw-mensajes").evaluate("e => e.getBoundingClientRect().height") == alto_resultados
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_be_visible()
     expect(page.locator(".rw-voz-menu")).not_to_have_attribute("open", "")
     page.locator("#rw-input").fill("stock actualizado")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-mensajes")).to_have_attribute("aria-busy", "true")
     expect(page.locator(".rw-carga")).to_be_visible()
     expect(page.locator(".rw-resultado")).to_have_count(3)
@@ -645,9 +643,9 @@ def test_resultado_muestra_titulo_del_documento_y_archivo_como_dato_secundario(n
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("plazo")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     tarjeta = page.locator(".rw-resultado").first
     expect(tarjeta.locator(".rw-resultado-vista")).to_be_visible()
     assert "Reglamento" not in tarjeta.inner_text()                               # un solo documento: no hace falta nombrarlo
@@ -665,11 +663,11 @@ def test_mientras_busca_el_asistente_va_al_centro_y_las_hojas_entran_en_secuenci
                                                        "assistant_messages": {"searching": ["Looking."]}}))
     page.route("**/ask", lambda ruta: pendientes.append(ruta))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     panel = page.locator(".rw-panel")
     expect(panel).to_have_attribute("data-fase", "inicio")
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-voz-texto")).to_have_text("Looking.")
     expect(page.locator(".rw-busqueda-vacia")).to_be_hidden()
     pendientes[0].fulfill(json=_pagina_fuentes(continuar=False))
@@ -679,7 +677,7 @@ def test_mientras_busca_el_asistente_va_al_centro_y_las_hojas_entran_en_secuenci
     assert indices == ["0", "1", "2"]
     # Otra búsqueda vuelve al centro sin borrar lo anterior; si falla, las fuentes siguen ahí.
     page.locator("#rw-input").fill("plazo")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(panel).to_have_attribute("data-fase", "inicio")
     expect(page.locator(".rw-resultado").first).to_be_hidden()
     pendientes[1].fulfill(status=503, json={})
@@ -694,8 +692,8 @@ def test_boton_borrar_limpia_el_buscador_y_solo_aparece_con_texto(navegador, ser
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
-    borrar = page.get_by_role("button", name="Clear search")
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
+    borrar = page.get_by_role("button", name="Borrar búsqueda")
     expect(borrar).to_be_hidden()
     page.locator("#rw-input").fill("plazo de entrega")
     expect(borrar).to_be_visible()
@@ -714,9 +712,9 @@ def test_resultado_muestra_el_alcance_para_distinguir_practica_i_de_ii(navegador
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("defensa oral")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-resultado").first.locator(".rw-resultado-alcance")).to_have_text("Práctica Profesional II")
     expect(page.locator(".rw-resultado-alcance")).to_have_count(1)
@@ -731,13 +729,13 @@ def test_resultado_muestra_los_terminos_que_lo_distinguen(navegador, servidor_wi
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("defensa oral")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     page.locator(".rw-resultado-titulo").first.click()
-    expect(page.locator(".rw-resultado-datos").first).to_contain_text("Distinguished by: II · 45% · Defensa")
-    assert page.locator(".rw-resultado-datos", has_text="Distinguished by").count() == 1
+    expect(page.locator(".rw-resultado-datos").first).to_contain_text("Se distingue por: II · 45% · Defensa")
+    assert page.locator(".rw-resultado-datos", has_text="Se distingue por").count() == 1
     page.close()
 
 
@@ -751,9 +749,9 @@ def test_sin_alcance_el_nombre_es_la_seccion_propia_y_la_hoja_entera_dice_donde_
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=publico))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("proceso")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     tarjetas = page.locator(".rw-resultado")
     expect(tarjetas).to_have_count(3)
     # El nombre es el alcance que declara el documento o, si no hay, la sección propia; nunca se inventa.
@@ -771,7 +769,7 @@ def _abrir_busqueda(page, servidor_widget, mensajes=None):
     page.route("**/config", lambda r: r.fulfill(json=config))
     page.route("**/ask", lambda r: r.fulfill(json=_pagina_fuentes(continuar=False)))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
 
 
 @pytest.mark.browser
@@ -780,14 +778,14 @@ def test_la_ayuda_es_un_icono_en_el_encabezado_y_el_conteo_es_para_lectores_de_p
     _abrir_busqueda(page, servidor_widget, {"results": ["Review the sources."]})
     ayuda = page.locator(".rw-cabecera .rw-voz-menu summary")
     expect(ayuda).to_be_visible()
-    expect(ayuda).to_have_attribute("aria-label", "Help")
+    expect(ayuda).to_have_attribute("aria-label", "Ayuda")
     assert page.locator(".rw-voz .rw-voz-menu").count() == 0              # ya no hay una fila de ayuda bajo el encabezado
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-voz-texto")).to_have_text("Review the sources.", timeout=8000)
     contador = page.locator(".rw-busqueda-contador")
-    expect(contador).to_have_text("3 results for “stock”")
+    expect(contador).to_have_text("3 resultados para «stock»")
     assert contador.evaluate("e => e.getBoundingClientRect().height") <= 2          # solo para lectores de pantalla
     page.close()
 
@@ -797,8 +795,8 @@ def test_las_plantillas_ubican_el_conteo_con_count_n_y_query(navegador, servidor
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     _abrir_busqueda(page, servidor_widget, {"results": ["{count} for «{query}» ({n} in all). Open one."]})
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
-    expect(page.locator(".rw-voz-texto")).to_have_text("3 results for «stock» (3 in all). Open one.", timeout=8000)
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    expect(page.locator(".rw-voz-texto")).to_have_text("3 resultados for «stock» (3 in all). Open one.", timeout=8000)
     page.close()
 
 
@@ -814,9 +812,9 @@ def _buscar_con_forma(page, servidor_widget, mensajes, forma, documentos=("Inven
                                                        "assistant_messages": mensajes}))
     page.route("**/ask", lambda r: r.fulfill(json=pagina))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
 
 
@@ -826,8 +824,8 @@ BANCO_FORMAS = {"results": ["Standard message."], "results_variants": ["{count}.
 
 @pytest.mark.browser
 @pytest.mark.parametrize("forma, documentos, esperado", [
-    ("variants", ("Inventory",) * 3, "3 results. It depends on your case."),
-    ("documents", ("Inventory", "Orders", "Orders"), "3 results in 2 documents."),
+    ("variants", ("Inventory",) * 3, "3 resultados. It depends on your case."),
+    ("documents", ("Inventory", "Orders", "Orders"), "3 resultados in 2 documents."),
     ("neutral", ("Inventory",) * 3, "Standard message."),
     (None, ("Inventory",) * 3, "Standard message.")])
 def test_el_mensaje_sigue_la_forma_de_la_pagina(navegador, servidor_widget, forma, documentos, esperado):
@@ -860,7 +858,7 @@ def test_elegir_una_hoja_la_trae_al_frente_sin_cambiar_el_orden(navegador, servi
     assert visibles() == [False, False, True] and de_arriba_abajo() == ["Práctica III", "Práctica I", "Práctica II"]
     expect(nombres).to_have_text(["Práctica I", "Práctica II", "Práctica III"])  # el orden del ranking, intacto
     assert page.locator(".rw-resultado").evaluate_all("es => es.map(e => e.value)") == [1, 2, 3]
-    expect(page.locator(".rw-resultado").first.locator(".rw-resultado-cercana")).to_have_text("Closest")
+    expect(page.locator(".rw-resultado").first.locator(".rw-resultado-cercana")).to_have_text("La más cercana")
     assert page.locator(".rw-resultado").evaluate_all("es => Math.max(...es.map(e => e.getBoundingClientRect().right))") <= 375
     page.close()
 
@@ -897,9 +895,9 @@ def _buscar_con_media(page, servidor_widget, media):
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources"}))
     page.route("**/ask", lambda r: r.fulfill(json=pagina))
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
 
 
@@ -909,15 +907,15 @@ def test_la_ficha_multimedia_va_aparte_despues_de_las_fuentes_con_texto_literal(
     _buscar_con_media(page, servidor_widget, [_ficha(chapter_title="Enroll in courses", start_seconds=410,
                                                      chapter_description="Pick sections and confirm.")])
     bloque = page.locator(".rw-media")
-    expect(bloque.locator(".rw-media-titulo")).to_have_text("There is also a video about this")
+    expect(bloque.locator(".rw-media-titulo")).to_have_text("También hay un video sobre esto")
     tarjeta = bloque.locator(".rw-media-tarjeta")
     expect(tarjeta).to_have_count(1)
     expect(tarjeta.locator(".rw-media-tipo")).to_have_text("Video")
-    expect(tarjeta.locator(".rw-media-meta")).to_contain_text("Duration 14:32")
+    expect(tarjeta.locator(".rw-media-meta")).to_contain_text("Duración 14:32")
     expect(tarjeta.locator(".rw-media-nombre")).to_have_text("Orientation video")
-    expect(tarjeta.locator(".rw-media-capitulo")).to_have_text("Enroll in courses \u00b7 From 6:50")
+    expect(tarjeta.locator(".rw-media-capitulo")).to_have_text("Enroll in courses \u00b7 Desde 6:50")
     expect(tarjeta.locator(".rw-media-descripcion")).to_have_text("Pick sections and confirm.")  # la del capítulo, literal
-    expect(tarjeta.locator(".rw-media-origen")).to_have_text("According to the video description")
+    expect(tarjeta.locator(".rw-media-origen")).to_have_text("Según la descripción del video")
     # después de las tres fuentes, sin tocarlas ni su orden
     ultima = page.locator(".rw-resultado").nth(2)
     assert bloque.evaluate("(m, u) => !!(u.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)", ultima.element_handle())
@@ -949,7 +947,7 @@ def test_el_enlace_lleva_al_minuto_solo_en_youtube_y_vimeo(navegador, servidor_w
     expect(enlace).to_have_attribute("href", esperado)
     expect(enlace).to_have_attribute("target", "_blank")
     expect(enlace).to_have_attribute("rel", "noopener noreferrer")
-    expect(enlace).to_have_attribute("aria-label", "Open the video: Orientation video (opens in a new tab)")
+    expect(enlace).to_have_attribute("aria-label", "Abrir el video: Orientation video (se abre en una pestaña nueva)")
     page.close()
 
 
@@ -965,13 +963,13 @@ def test_un_enlace_que_no_es_http_no_se_muestra(navegador, servidor_widget):
 def test_audio_y_mezcla_usan_su_propio_encabezado(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     _buscar_con_media(page, servidor_widget, [_ficha(kind="audio", title="Welcome talk", duration=None, version=None)])
-    expect(page.locator(".rw-media-titulo")).to_have_text("There is also an audio about this")
-    expect(page.locator(".rw-media-origen")).to_have_text("According to the audio description")
-    expect(page.locator(".rw-media-abrir")).to_have_text("Open the audio")
+    expect(page.locator(".rw-media-titulo")).to_have_text("También hay un audio sobre esto")
+    expect(page.locator(".rw-media-origen")).to_have_text("Según la descripción del audio")
+    expect(page.locator(".rw-media-abrir")).to_have_text("Abrir el audio")
     page.close()
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     _buscar_con_media(page, servidor_widget, [_ficha(), _ficha(media_id="m2", kind="audio", title="Talk")])
-    expect(page.locator(".rw-media-titulo")).to_have_text("There is also audio and video about this")
+    expect(page.locator(".rw-media-titulo")).to_have_text("También hay audio y video sobre esto")
     expect(page.locator(".rw-media-tarjeta")).to_have_count(2)
     page.close()
 
@@ -1001,9 +999,9 @@ def _buscar_para_corregir(page, servidor_widget, forma="variants", banco=None, c
                                                        "assistant_messages": banco or BANCO_CORRECCION}))
     page.route("**/ask", responder)
     page.goto(servidor_widget)
-    page.get_by_role("button", name="Open search of Biblioteca").click()
+    page.get_by_role("button", name="Abrir buscador de Biblioteca").click()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-voz-texto")).to_have_text("Standard.", timeout=8000)
     return peticiones
@@ -1026,12 +1024,12 @@ def test_elegir_otra_hoja_no_cambia_el_mensaje_ni_consulta_al_servidor(navegador
 def test_ninguna_es_la_mia_trae_otra_pila_y_se_puede_volver_a_la_anterior(navegador, servidor_widget, forma):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     peticiones = _buscar_para_corregir(page, servidor_widget, forma=forma)
-    otras = page.get_by_role("button", name="None of these is mine")
+    otras = page.get_by_role("button", name="Ninguna es la mía")
     page.locator(".rw-resultado-titulo").nth(1).click()
     otras.click()
     expect(page.locator(".rw-resultado")).to_have_count(6)
     assert len(peticiones) == 2 and peticiones[1]["continuation"] == "pagina-2"
-    expect(page.locator(".rw-voz-texto")).to_have_text("Then maybe this. 6 results now.", timeout=8000)
+    expect(page.locator(".rw-voz-texto")).to_have_text("Then maybe this. 6 resultados now.", timeout=8000)
     hojas = page.locator(".rw-resultado")
     def visibles():
         return [hojas.nth(i).is_visible() for i in range(6)]
@@ -1039,7 +1037,7 @@ def test_ninguna_es_la_mia_trae_otra_pila_y_se_puede_volver_a_la_anterior(navega
     expect(page.locator(".rw-resultado-titulo").nth(3)).to_be_focused()
     expect(page.locator(".rw-resultado-vista").nth(3)).to_be_visible()
     expect(otras).to_have_count(0)                                               # no hay más
-    page.get_by_role("button", name="Back to the previous 3").click()
+    page.get_by_role("button", name="Volver a las 3 anteriores").click()
     assert visibles() == [True] * 3 + [False] * 3
     expect(page.locator(".rw-resultado-vista").nth(1)).to_be_visible()           # la que se leía sigue delante
     otras.click()                                                                # avanzar no vuelve a pedirlas
@@ -1051,7 +1049,7 @@ def test_ninguna_es_la_mia_trae_otra_pila_y_se_puede_volver_a_la_anterior(navega
 def test_sin_mas_paginas_no_se_ofrecen_otras(navegador, servidor_widget):
     page = navegador.new_page(viewport={"width": 375, "height": 667})
     _buscar_para_corregir(page, servidor_widget, continuar=False)
-    assert page.get_by_role("button", name="None of these is mine").count() == 0
+    assert page.get_by_role("button", name="Ninguna es la mía").count() == 0
     page.close()
 
 
@@ -1062,8 +1060,8 @@ def test_sin_mensajes_de_correccion_en_el_banco_no_se_rompe_nada(navegador, serv
     page.locator(".rw-resultado .rw-resultado-titulo").nth(1).click()
     page.wait_for_timeout(300)
     expect(page.locator(".rw-voz-texto")).to_have_text("Standard.")          # sin plantilla, no dice nada
-    page.get_by_role("button", name="None of these is mine").click()
-    expect(page.locator(".rw-voz-texto")).to_have_text("Added 6 results.", timeout=8000)  # cae en «continuation»
+    page.get_by_role("button", name="Ninguna es la mía").click()
+    expect(page.locator(".rw-voz-texto")).to_have_text("Added 6 resultados.", timeout=8000)  # cae en «continuation»
     page.close()
 
 
@@ -1083,7 +1081,7 @@ def test_el_asistente_habla_arriba_sin_burbuja_y_con_lugar_para_el_avatar(navega
     assert page.locator(".rw-voz-avatar").count() == 1                    # sin avatar activo está vacío y oculto
     expect(page.locator(".rw-voz-avatar")).to_be_hidden()
     page.locator("#rw-input").fill("stock")
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
     expect(page.locator(".rw-resultado")).to_have_count(3)
     expect(page.locator(".rw-voz-pregunta")).to_have_text("stock")
     assert page.locator(".rw-voz").evaluate("e => e.getBoundingClientRect().bottom") <= page.locator(".rw-resultado").first.evaluate(
@@ -1127,9 +1125,9 @@ def _abrir_busqueda_varias(page, base, pregunta="¿Cuánto dura la garantía? ¿
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Manual", "response_mode": "ranked_sources",
                "preset": "search", "text_align": "start"}))
     page.goto(base)
-    page.get_by_role("button", name="Open search of Manual").click()
+    page.get_by_role("button", name="Abrir buscador de Manual").click()
     page.locator("#rw-input").fill(pregunta)
-    page.get_by_role("button", name="Search", exact=True).click()
+    page.get_by_role("button", name="Buscar", exact=True).click()
 
 
 @pytest.mark.browser
@@ -1145,17 +1143,17 @@ def test_varias_preguntas_se_muestran_en_grupos_con_indice_y_sin_desborde(navega
     expect(grupos.nth(0).locator(".rw-resultado")).to_have_count(2)
     expect(grupos.nth(1).locator(".rw-resultado")).to_have_count(2)
     expect(grupos.nth(2).locator(".rw-resultado")).to_have_count(0)
-    expect(grupos.nth(2).locator(".rw-busqueda-ayuda")).to_contain_text("no sources for this question")
+    expect(grupos.nth(2).locator(".rw-busqueda-ayuda")).to_contain_text("No encontré fuentes para esta pregunta")
     # Una misma fuente es la mejor de dos preguntas: aparece en las dos.
     assert page.locator(".rw-resultado-vista", has_text="La garantía cubre 12 meses").count() == 2
-    expect(page.get_by_role("button", name="None of these is mine (¿Cuánto dura la garantía?)")).to_have_count(1)
-    expect(page.get_by_role("button", name=re.compile("None of these is mine"))).to_have_count(1)     # solo donde hay más
+    expect(page.get_by_role("button", name="Ninguna es la mía (¿Cuánto dura la garantía?)")).to_have_count(1)
+    expect(page.get_by_role("button", name=re.compile("Ninguna es la mía"))).to_have_count(1)     # solo donde hay más
     # Una abierta por grupo: abrir en uno no cierra las del otro.
     page.locator(".rw-grupo").nth(0).locator(".rw-resultado-titulo").nth(1).click()
     abiertas = page.locator(".rw-resultado-titulo").evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))")
     assert abiertas == ["false", "true", "true", "false"]
     # Índice: un botón por pregunta; la sin fuentes se ve apagada y lo dice a los lectores de pantalla.
-    indice = page.get_by_role("navigation", name="Your questions")
+    indice = page.get_by_role("navigation", name="Tus preguntas")
     expect(indice.get_by_role("button")).to_have_count(3)
     expect(indice.locator("button").nth(2)).to_have_attribute("data-vacio", "si")
     expect(indice.locator("button").nth(0)).to_have_attribute("aria-current", "true")
@@ -1163,7 +1161,7 @@ def test_varias_preguntas_se_muestran_en_grupos_con_indice_y_sin_desborde(navega
     ids = page.locator(".rw-resultado-cuerpo").evaluate_all("els => els.map(e => e.id)")
     assert len(ids) == len(set(ids)) == 4
     # Las no buscadas se ofrecen como botón.
-    expect(page.locator(".rw-sin-buscar")).to_contain_text("I only searched the first 3 questions")
+    expect(page.locator(".rw-sin-buscar")).to_contain_text("Solo busqué las primeras 3 preguntas")
     expect(page.locator(".rw-sin-buscar button")).to_have_text("¿Dónde queda la sucursal?")
     page.wait_for_timeout(700)  # la hoja elegida termina de pasar al frente
     assert page.evaluate("""() => { const r = document.querySelector('ipsis-chat').shadowRoot.querySelector('.rw-mensajes');
@@ -1198,13 +1196,13 @@ def test_varias_preguntas_pedir_otras_amplia_solo_su_pila_y_las_no_buscadas_se_b
     page.route("**/ask", responder)
     _abrir_busqueda_varias(page, servidor_widget)
     grupos = page.locator(".rw-grupo")
-    page.get_by_role("button", name=re.compile("None of these is mine")).click()
+    page.get_by_role("button", name=re.compile("Ninguna es la mía")).click()
     expect(grupos.nth(0).locator(".rw-resultado")).to_have_count(3)
     expect(grupos.nth(1).locator(".rw-resultado")).to_have_count(2)
     # Para el servicio es una continuación ordinaria: el texto del grupo y el cursor del grupo.
     assert peticiones[-1]["question"] == "¿Cuánto dura la garantía?" and peticiones[-1]["continuation"] == "cursor-1"
-    expect(grupos.nth(0).locator(".rw-busqueda-ayuda")).to_have_text("No more results for this question.")
-    expect(grupos.nth(0).get_by_role("button", name=re.compile("None of these"))).to_have_count(0)
+    expect(grupos.nth(0).locator(".rw-busqueda-ayuda")).to_have_text("No hay más resultados para esta pregunta.")
+    expect(grupos.nth(0).get_by_role("button", name=re.compile("Ninguna es"))).to_have_count(0)
     page.locator(".rw-sin-buscar button").click()
     expect(page.locator(".rw-voz-pregunta")).to_have_text("¿Dónde queda la sucursal?")
     assert peticiones[-1]["question"] == "¿Dónde queda la sucursal?" and not peticiones[-1].get("continuation")
@@ -1242,7 +1240,7 @@ def test_una_hoja_abierta_y_las_demas_asoman_detras(navegador, servidor_widget, 
         "rw-resultado-vista", "rw-resultado-entera"]
     assert titulos.nth(1).get_attribute("aria-controls") == page.locator(".rw-resultado-cuerpo").nth(1).get_attribute("id")
     # Se dice que la primera es la más cercana, no que sea la respuesta; ninguna otra lo lleva.
-    expect(page.locator(".rw-resultado-cercana")).to_have_text(["Closest"])
+    expect(page.locator(".rw-resultado-cercana")).to_have_text(["La más cercana"])
     titulos.nth(1).focus()
     page.keyboard.press("Space")
     assert titulos.evaluate_all("es => es.map(e => e.getAttribute('aria-expanded'))") == ["false", "true", "false"]
@@ -1391,7 +1389,7 @@ def test_la_hoja_abierta_dice_por_que_aparecio_en_un_renglon(navegador, servidor
     _abrir_busqueda_varias(page, servidor_widget, "con cuanta anticipacion mando el plan online")
     porque = page.locator(".rw-porque")
     expect(porque).to_have_count(1)                                               # sin datos del motor no hay renglón
-    expect(porque).to_have_text("Matches: envío, anticipaciónDoes not mention: online")
+    expect(porque).to_have_text("Coincide en: envío, anticipaciónNo menciona: online")
     assert porque.evaluate("e => e.offsetHeight < 24 && e.scrollWidth <= e.clientWidth + 1")
     falta = porque.locator("span").last
     assert falta.evaluate("e => e.scrollWidth <= e.clientWidth + 1")              # lo que no menciona nunca se recorta
@@ -1407,7 +1405,7 @@ def test_un_toque_en_cualquier_parte_de_la_hoja_la_abre_y_seleccionar_texto_no(n
     _abrir_busqueda_varias(page, servidor_widget, "plan")
     hoja, vista = page.locator(".rw-resultado").first, page.locator(".rw-resultado-vista").first
     titulo = hoja.get_by_role("button")
-    expect(titulo).to_have_accessible_name(re.compile("Read full context$"))
+    expect(titulo).to_have_accessible_name(re.compile("Leer contexto completo$"))
     caja = vista.bounding_box()
     for (x, y), (x2, y2) in (((10, 12), (160, 12)), ((60, 12), (30, 42))):
         page.mouse.move(caja["x"] + x, caja["y"] + y)
@@ -1420,7 +1418,7 @@ def test_un_toque_en_cualquier_parte_de_la_hoja_la_abre_y_seleccionar_texto_no(n
     expect(vista).to_be_hidden()                                                  # la sección entera, sin repetir el pasaje
     expect(hoja.locator(".rw-resultado-contexto mark strong")).to_have_text(["envío", "anticipación"])
     hoja.locator(".rw-resultado-contexto").click()                                # leyéndola, un toque no la cierra
-    expect(titulo).to_have_accessible_name(re.compile("Close context$"))
+    expect(titulo).to_have_accessible_name(re.compile("Cerrar contexto$"))
     titulo.press("Enter")
     expect(vista).to_be_visible()
     page.close()

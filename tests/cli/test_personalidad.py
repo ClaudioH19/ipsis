@@ -48,7 +48,7 @@ def _avatar(tmp_path: Path, nombre="prueba.avatar.json", texto: str | None = Non
 
 # --- archivo y mostrar ---------------------------------------------------------------------------
 def test_init_crea_personalidad_por_defecto_y_mostrar_la_resume(proyecto, capsys):
-    assert PERSONALIDAD.is_file() and PERSONALIDAD.read_text(encoding="utf-8").startswith("# Assistant personality")
+    assert PERSONALIDAD.is_file() and PERSONALIDAD.read_text(encoding="utf-8").startswith("# Personalidad del asistente")
     assert main(["personality", "show"]) == 0
     salida = capsys.readouterr().out
     assert "Tono: cordial (variedad rotativa" in salida
@@ -69,7 +69,7 @@ def test_listar_aplicar_y_probar_tono(proyecto, capsys):
 
     assert main(["personality", "tone", "apply", "formal"]) == 0
     texto = PERSONALIDAD.read_text(encoding="utf-8")
-    assert texto.startswith("# Assistant personality")  # conserva los comentarios
+    assert texto.startswith("# Personalidad del asistente")  # conserva los comentarios
     assert leer_proyecto(PERSONALIDAD)["tono"]["activo"] == "formal"
 
     capsys.readouterr()
@@ -104,7 +104,7 @@ def test_las_plantillas_usan_el_tono_activo_y_la_variedad_fija(proyecto):
     datos = leer_proyecto(PERSONALIDAD)
     datos["tono"].update(activo="direct", variedad="fija")
     escribir_proyecto(PERSONALIDAD, datos)
-    plantillas = cargar_plantillas(cargar_paquete("es"), {"nombre_asistente": "A", "descripcion_dominio": "B"})
+    plantillas = cargar_plantillas(cargar_paquete(), {"nombre_asistente": "A", "descripcion_dominio": "B"})
     assert plantillas["tono"] == "direct" and plantillas["variedad"] == "fija"
     assert plantillas["abstencion"]["generico"][0].startswith("No está")
 
@@ -235,13 +235,3 @@ def test_texto_propio_neutro_no_avisa(proyecto, capsys):
     capsys.readouterr()
     assert main(["personality", "validate"]) == 0
     assert "[AVISO]" not in capsys.readouterr().out
-
-
-def test_idioma_sin_reglas_propias_no_se_revisa(proyecto):
-    from ipsis.aplicacion.personalidad import avisos_neutralidad
-
-    datos = leer_proyecto(Path("config/assistant.yaml"))
-    datos["idioma"] = "fr"
-    escribir_proyecto(Path("config/assistant.yaml"), datos)
-    _textos_propios({"farewell": ["Hey, à bientôt."]})  # «hey» está en la lista inglesa de respaldo
-    assert avisos_neutralidad() == []

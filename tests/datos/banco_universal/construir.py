@@ -1,7 +1,7 @@
-"""Construye el banco universal de cada idioma desde sus fuentes.
+"""Construye el banco universal desde sus fuentes.
 
-Fuentes (se editan a mano): ``<idioma>/corpus/*.md`` y ``<idioma>/casos.yaml``.
-Derivados (versionados): ``<idioma>/banco.jsonl`` y ``<idioma>/manifiesto.json``,
+Fuentes (se editan a mano): ``es/corpus/*.md`` y ``es/casos.yaml``.
+Derivados (versionados): ``es/banco.jsonl`` y ``es/manifiesto.json``,
 en el formato del banco interno (``ipsis.evaluacion.banco``).
 
 La categoría la fija el autor por el id (``exacta``, ``parafrasis``, ``trampa``,
@@ -36,7 +36,6 @@ from ipsis.evaluacion.golden import oracion_de, ubicar_respuesta
 from ipsis.ingesta.parsear import parsear_documento
 
 RAIZ = Path(__file__).resolve().parent
-IDIOMAS = ("es", "en", "pt")
 VERSION = "1.0.0"
 CATEGORIAS = {
     "exacta": (CategoriaPregunta.EXACTA, "respuesta_directa"),
@@ -52,11 +51,11 @@ def doc_id(archivo: str) -> str:
     return Path(archivo).stem.replace("_", "-")
 
 
-def construir(idioma: str, raiz: Path = RAIZ, dataset: str = "universal") -> tuple[str, str]:
-    """``(manifiesto.json, banco.jsonl)`` del idioma, como texto. ``raiz`` y
+def construir(raiz: Path = RAIZ, dataset: str = "universal") -> tuple[str, str]:
+    """``(manifiesto.json, banco.jsonl)``, como texto. ``raiz`` y
     ``dataset`` permiten construir otro banco con las mismas reglas
     (``tests/datos/banco_consultas``)."""
-    carpeta = raiz / idioma
+    carpeta = raiz / "es"
     archivos = [ArchivoCorpus(ruta=p.name, doc_id=doc_id(p.name)) for p in sorted((carpeta / "corpus").glob("*.md"))]
     textos = {a.doc_id: parsear_documento(str(carpeta / "corpus" / a.ruta), doc_id=a.doc_id, doc_titulo=a.doc_id,
                                           version="1").texto_completo for a in archivos}
@@ -89,13 +88,12 @@ def construir(idioma: str, raiz: Path = RAIZ, dataset: str = "universal") -> tup
                 **comunes, respondible=False, par=fuente.get("par"),
                 subtipo="trampa_mismo_tema" if clase == "trampa" else None))
     manifiesto = ManifiestoBanco(
-        dataset_id=f"{dataset}_{idioma}", dataset_version=VERSION, tipo="sintetico", estado="estable",
+        dataset_id=f"{dataset}_es", dataset_version=VERSION, tipo="sintetico", estado="estable",
         casos="banco.jsonl",
         corpus=CorpusBanco(directorio="corpus", archivos=archivos,
                            sha256=hash_archivos_corpus(carpeta / "corpus", archivos)),
         categorias_requeridas=sorted({c.categoria for c in casos}, key=lambda c: c.value),
         uso="regresion",
-        idioma=idioma,
     )
     banco = BancoEvaluacion(manifiesto=manifiesto, casos=casos)
     return (banco.manifiesto.model_dump_json(indent=2, exclude_none=True) + "\n",
@@ -103,10 +101,9 @@ def construir(idioma: str, raiz: Path = RAIZ, dataset: str = "universal") -> tup
 
 
 def escribir() -> None:
-    for idioma in IDIOMAS:
-        manifiesto, casos = construir(idioma)
-        (RAIZ / idioma / "manifiesto.json").write_bytes(manifiesto.encode("utf-8"))
-        (RAIZ / idioma / "banco.jsonl").write_bytes(casos.encode("utf-8"))
+    manifiesto, casos = construir()
+    (RAIZ / "es" / "manifiesto.json").write_bytes(manifiesto.encode("utf-8"))
+    (RAIZ / "es" / "banco.jsonl").write_bytes(casos.encode("utf-8"))
 
 
 if __name__ == "__main__":

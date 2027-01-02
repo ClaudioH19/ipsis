@@ -8,12 +8,12 @@ keep under version control, except `.ipsis/`, which is generated.
 ```text
 my-assistant/
 ├── config/
-│   ├── assistant.yaml      # identity, language, CORS, widget keys and query log
+│   ├── assistant.yaml      # identity, CORS, widget keys and query log
 │   ├── engine.yaml         # retrieval, components, Qdrant, limits and model overrides
 │   ├── styles.yaml         # widget theme and placement
 │   ├── personality.yaml    # answer tone and avatar
 │   ├── domain.yaml         # optional: your own domain rules and categories
-│   ├── language.yaml       # optional: overridden texts of the language pack
+│   ├── language.yaml       # optional: texts and words of the pack you want to change
 │   └── avatars/            # imported avatars (.avatar.json)
 ├── documents/              # source files + catalog.yaml
 ├── golden/                 # golden.csv, the versioned bank/ and reports/
@@ -33,7 +33,6 @@ my-assistant/
 config_version: 8
 assistant_name: "Support assistant"
 domain_description: "the product manuals"
-language: en              # ISO 639 code: es, en, pt, pt-br...
 cors_origins: []          # origins allowed to embed the widget
 widget_keys: []           # optional public keys for the widget
 query_log:
@@ -114,8 +113,7 @@ v2:
     split_on_interrogatives: true  # false: split on question marks only
 ```
 
-What counts as an interrogative word or a link word comes from the language pack (`varias_preguntas`), not from the code;
-to add a language, add those two lists to its pack.
+What counts as an interrogative word or a link word comes from the Spanish pack (`varias_preguntas`), not from the code.
 
 The `components` section selects implementations by name:
 
@@ -165,7 +163,7 @@ representation changes.
 
 ## Standard models
 
-Every project uses the same models: e5-small to search and a reranker to order, which depends on the language.
+Every project uses the same models: e5-small to search and bge-reranker-v2-m3 to order.
 There is nothing to choose. `ipsis models list` shows them and `profile_overrides`, in `config/engine.yaml`, changes them.
 
 On a server with little memory you can remove the reranker. With a set of rules in Spanish, memory went from about 2.0 to
@@ -214,15 +212,16 @@ profile_overrides:
 ```
 
 `profile_overrides` replaces fields of the packaged values: `models`
-(`dense`, `reranker`, `reader`), `retrieval_mode` and the per-language
-rerankers (`language_rerankers`, `language_rerank_candidates`). The reading and
+(`dense`, `reranker`, `reader`), `retrieval_mode` and `rerank_candidates`, how
+many candidates the reranker orders (10). The reading and
 ranking budgets of v2 (candidates, reranker batch, context) live in the `v2`
 block of the same file. More candidates or larger windows increase work
 without guaranteeing better accuracy.
 
-Whatever you leave out keeps its standard value. A project that sets
-`models.reranker` keeps its own and gets neither the per-language reranker nor
-its candidate count.
+Whatever you leave out keeps its standard value. If you set another
+`models.reranker`, its candidates are those of `v2.rerank_candidates`, unless
+you also set `rerank_candidates`. The `language_rerankers` and
+`language_rerank_candidates` keys of earlier versions are ignored.
 
 Before preparing a deployment:
 
@@ -311,7 +310,7 @@ ipsis models export org/model --int8  # development: converts to ONNX
   Everything comes from the catalog (`ipsis/modelos/catalogo.py`). The
   reader is listed only with `v2.qa_highlights`, which is when it is loaded.
 - **`download`** fetches only what is missing. A model used by several projects is downloaded once.
-  It needs the project (`ipsis init`), because the models depend on its language and on `profile_overrides`.
+  It needs the project (`ipsis init`), because the models depend on its `profile_overrides`.
 - **`verify`** only checks the models of the project and never downloads. Per model:
   - the required files (ONNX, `tokenizer.json`, `config.json`);
   - that the onnxruntime session loads;
@@ -333,39 +332,36 @@ ipsis models export org/model --int8  # development: converts to ONNX
 
 ## Language
 
-`assistant.yaml::language` is an ISO 639 code, for example `es`, `en` or
-`pt-br`. `es`, `en` and `pt` have their own pack: stemmer, stopwords,
-numbers, dates, connectors, messages and interface. A regional variant
-(`pt-br`, `es-cl`) uses its base language pack.
+ipsis works in Spanish only ([ADR 0022](../decisions/0022-spanish-only.md)).
+Words, dates, messages and the widget texts come from one pack
+(`ipsis/recursos/idiomas/es.yaml`), and `config/language.yaml` changes the ones
+you want in your project.
 
-Questions are rarely written like the documents. Each pack treats informal
-abbreviations and contraction pieces as function words ("q", "pa", "pra",
-"vc", "u", "ur", the "t" of "don't"), and the analysis corrects typos against
+Questions are rarely written like the documents. The pack treats informal
+abbreviations as function words ("q", "pa"), and the analysis corrects typos against
 the corpus vocabulary ("pasword" → "password", "covran" → "cobra", "abreel" →
 "abre el", "estacio namiento" → "estacionamiento"; never a real word the corpus
 lacks, such as "feriados", nor a proper noun). `ipsis ask --diagnostics` shows each correction.
 See [typos](../methodology/lexical.md#typos).
 
-Any other code works with a fallback:
+A document in another language can be loaded, and the models are multilingual,
+but the questions and the words are treated as Spanish: it will find less, and
+it is not measured.
 
-- only the universal rules (numeric dates, amounts, articles);
-- unstemmed terms;
-- the `en` interface and tones, which you can translate with
-  `config/language.yaml` (interface) and `config/personality.yaml` (tone).
+**Projects from earlier versions:**
 
-`ipsis init` and `ipsis configure language=` warn about it, and
-`ipsis doctor` flags it as a warning.
-
-The language of the documents is independent from the language of the
-command line (`IPSIS_LANG`): a project in Portuguese can be managed with
-English or Spanish messages.
+- `language: es` in `assistant.yaml` does nothing now. `ipsis configure`
+  removes the line when it saves; the index still works.
+- A project in another language is now read with the Spanish rules. Every
+  command says so; remove the line and run `ipsis sync` to rebuild the index.
+- `ipsis init --language` and `IPSIS_LANG` change nothing.
 
 ## Local synonyms
 
 ### Synonym groups
 
 If a word of the question is not in your documents, ipsis also searches for its
-synonyms that are: "salary" finds "wage". They are only added to the word
+synonyms that are: "siniestro" finds "accidente". They are only added to the word
 search; the question, the search by meaning and the text shown do not change.
 They can change which sources come up and their order
 ([ADR 0017](../decisions/0017-synonyms-in-the-search.md)).
@@ -373,23 +369,23 @@ They can change which sources come up and their order
 | Where they come from | Weight, if the original word counts 1 |
 |---|---|
 | The ones you declare in `config/domain.yaml` | 1 |
-| The lists of each language (es, en, pt) | 0.5 |
-| The packaged dictionaries (WordNet, thesauri and Wiktionary; es, en, pt) | 0.3, and only if two sources agree or Wiktionary gives it as a direct synonym |
+| The lists of the Spanish pack | 0.5 |
+| The packaged dictionaries (WordNet, the LibreOffice thesaurus and Wiktionary) | 0.3, and only if two sources agree or Wiktionary gives it as a direct synonym |
 
 Declare your own equivalences in `config/domain.yaml`, above all acronyms and
 internal names, which no dictionary has:
 
 ```yaml
 synonyms:
-  - [PO, purchase order]
+  - [OC, orden de compra]
 ```
 
-Project groups replace the overlapping groups of the language. Phrases match in
+Project groups replace the overlapping groups of the pack. Phrases match in
 full, and every word of a replacement must be in the documents. There is no need
 to reindex: restart the service.
 
-`ipsis ask --diagnostics "…"` shows what was added ("Also searched for: salary →
-wage"). To turn it off, add `synonym_expansion: false` to the `v2` block of
+`ipsis ask --diagnostics "…"` shows what was added («También se buscó: siniestro →
+accidente»). To turn it off, add `synonym_expansion: false` to the `v2` block of
 `config/engine.yaml` and restart; that also turns off the ones you declared.
 
 `ipsis index` goes through the dictionaries once and saves the ones that are
@@ -400,7 +396,7 @@ few seconds more.
 ## Answer tone
 
 What the assistant says around the document text comes from a **tone**, in
-`ipsis/recursos/tonos/<language>/<tone>.yaml`: `cordial` (default),
+`ipsis/recursos/tonos/es/<tone>.yaml`: `cordial` (default),
 `formal`, `serious`, `upbeat`, `friendly`, `empathetic` and `direct`. See
 [personality.md](personality.md).
 
@@ -443,7 +439,7 @@ the engine does not start and the error says which rule failed:
 - only the variables of its situation (`{term}`, `{entity}`,
   `{assistant_name}`, `{domain_description}`);
 - connectors end with ":";
-- none of the language's forbidden expressions.
+- none of the forbidden expressions.
 
 The texts of `config/language.yaml` older than tones
 (`mensajes.sin_respuesta`, `mensajes.conectores.apertura`, `interfaz.saludo`…)
@@ -475,15 +471,15 @@ command to run. It only diagnoses:
 - it downloads and indexes nothing;
 - it writes nothing.
 
-It checks, in this order: configuration, model settings, language, stemmer, models,
+It checks, in this order: configuration, model settings, your own texts (`config/language.yaml`), stemmer, models,
 index, golden set, CORS, visitors, personality and mode. The service
 publishes the same diagnosis in `/ready`. Each check shows a mark:
 
 | Mark | Meaning |
 |---|---|
 | `[OK]` | Ready. |
-| `[WARNING]` | It works, but something optional is missing or needs attention. It does not change the exit code. |
-| `[ERROR]` | It prevents or invalidates operation. It always comes with an `Action:`. |
+| `[AVISO]` | It works, but something optional is missing or needs attention. It does not change the exit code. |
+| `[ERROR]` | It prevents or invalidates operation. It always comes with an `Acción:`. |
 | `[--]` | Not evaluated because it depends on a check that failed. |
 
 The final summary counts errors and warnings and lists the actions without
@@ -494,7 +490,7 @@ otherwise. Outside a project, it asks for `ipsis init`.
   `tokenizer.json`, `config.json`). To test inference, use
   `ipsis models verify`.
 - **Index:** its manifest is compared with the models of the project (model, dimension,
-  payload) and with the language's stemmer. To know whether the corpus
+  payload) and with the stemmer of the pack. To know whether the corpus
   changed, it first compares a fingerprint of the bytes of the active
   documents, stored in the manifest: when it matches, nothing is parsed. When
   it differs, or the manifest is older and lacks it, it recomputes the exact
@@ -508,16 +504,15 @@ otherwise. Outside a project, it asks for `ipsis init`.
   - A regression bank is good for evaluating.
 - **Visitors:** it says whether anyone who uses the widget can read the full document (`document_reading`) and see its images
   (`document_images`), and the command to change it. It is your choice: it never counts as a warning or an error.
-- **Language:**
-  - A language without its own pack is a warning: the fallback applies (see
-    "Language").
+- **Your own texts:**
+  - A `config/language.yaml` that cannot be read is an error.
   - A `stemmer` unknown to snowballstemmer is an error.
   - `stemmer: null` is valid: terms stay unstemmed.
 
 ## Diagnosing a question (`ipsis ask --diagnostics`)
 
 ```
-ipsis ask --diagnostics "How often should the filter be changed?"
+ipsis ask --diagnostics "¿Cada cuánto se cambia el filtro?"
 ```
 
 It runs the question with the project engine in the same process, without
@@ -547,15 +542,15 @@ words of the topic you were talking about:
 ipsis configure conversation_memory=true
 ```
 
-After "How much is the daily allowance?", "and abroad?" is searched on its own and also with "daily allowance". The person
-always sees it ("I also searched: daily allowance") and can remove it, and then the question is searched with nothing added. The
+After «¿Cuánto es el viático diario?», «¿y en el extranjero?» is searched on its own and also with «viático diario». The person
+always sees it («También busqué: viático diario») and can remove it, and then the question is searched with nothing added. The
 text shown is still literal; what changes is which sources come up in a follow-up question.
 
-- **When they are added:** if the question starts as a continuation ("and", "then"…) or is very short ("for how long?"), and it
-  brings no topic of its own. If it names something your documents cover elsewhere ("and where is the library?"), it starts a new
+- **When they are added:** if the question starts as a continuation («y», «entonces»…) or is very short («¿por cuánto tiempo?»), and it
+  brings no topic of its own. If it names something your documents cover elsewhere («¿y dónde queda la biblioteca?»), it starts a new
   topic and nothing is added.
 - **What is added:** up to three words of the question that opened the topic, those of the previous question and the unit that was
-  asked for ("hours"), if the new one does not ask something else. A number replaces the one before: "and II?" leaves "I" behind.
+  asked for («horas»), if the new one does not ask something else. A number replaces the one before: «¿y la II?» leaves «I» behind.
   Only words the person wrote and that exist in your documents (directly or through a synonym).
 - **What does not move it:** asking for more sources, a greeting, an error or a question your documents do not cover.
 
@@ -574,9 +569,9 @@ The memory lives in the service process: each worker has its own and it is lost 
 and, if the person opens a source, the words of that source to recognize what they are still talking about; never answers.
 `ipsis ask --diagnostics` remembers nothing, because it asks a single question; to try it in the terminal use `ipsis chat`.
 
-Language packs have the markers (`seguimiento`) and distinguish `genericas` (support verbs, units and question quantifiers such
-as `time/tiempo/tempo`, `often`, `quantos`) from `genericas_memoria` (ignored only by the memory). `de_apoyo` are the everyday words that are not cited when saying why a source
-appeared ("lasts", "need"; [ADR 0021](../decisions/0021-say-why-a-source-appeared.md)). The four lists can be
+The Spanish pack has the markers (`seguimiento`) and distinguishes `genericas` (support verbs, units and question quantifiers such
+as `tiempo`, `cuantos`) from `genericas_memoria` (ignored only by the memory). `de_apoyo` are the everyday words that are not cited when saying why a source
+appeared («dura», «necesito»; [ADR 0021](../decisions/0021-say-why-a-source-appeared.md)). The four lists can be
 overridden in `config/language.yaml`.
 
 ## Query log and audit (`ipsis audit`)
@@ -658,7 +653,7 @@ that still has them is valid, and they change nothing in the widget.
 Presets are managed with `ipsis widget theme`, and each value with
 `ipsis widget style show|set` (for example
 `ipsis widget style set colors.accent=#0ea5e9`), or from the `/admin/panel`
-(Widget tab, "Full style"). `/config` exposes these values for the widget to
+(Widget tab, «Estilo completo»). `/config` exposes these values for the widget to
 apply them and accepts no writes; changes over HTTP go through `/admin`,
 with a token (see [personality.md](personality.md)). The public widget key
 authorizes questions and cannot be used to administer.

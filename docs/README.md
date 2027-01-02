@@ -26,10 +26,9 @@ each decision is audited, with diagrams.
 | `herramientas/evaluacion/` | Measuring the search ([guide](../herramientas/evaluacion/README.md)) |
 | `herramientas/sinonimos/` | Rebuilds the dictionary data without network ([guide](../herramientas/sinonimos/README.md)) |
 | `herramientas/ci/` | The container check of GitHub Actions |
-| `laboratorio_reranker/` | An experiment to train a small reranker; the package does not use it |
 | `docs/` | This documentation |
 | `.github/` | Issue forms and the pull request template |
 
 The code's internal identifiers (modules, functions, variables) are in
-Spanish; everything a user sees (commands, files, keys, API, messages) is in
-English, with Spanish available through `IPSIS_LANG=es`.
+Spanish, like every text a user sees. Commands, files, keys and the API have
+English names.

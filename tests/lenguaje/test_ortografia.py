@@ -7,64 +7,42 @@ from ipsis.indice.estadisticas import EstadisticasLexicas
 from ipsis.lenguaje.ortografia import correcciones, corregir, distancia
 from ipsis.lenguaje.paquete import cargar_paquete
 
-CORPUS = {
-    "es": ["La contraseña vence cada 90 días.", "El teletrabajo puede abarcar hasta tres días por semana.",
-           "El viático diario es de 150 dólares en el extranjero.", "Los pasajes aéreos los compra la Unidad de Viajes.",
-           "Las muestras de sangre se guardan a 4 °C."],
-    "en": ["The password expires every 90 days.", "The daily allowance is 150 dollars abroad.",
-           "Air tickets are bought by the Travel Unit.", "The library opens on Saturdays."],
-    "pt": ["A senha expira a cada 90 dias.", "A diária é de 150 dólares no exterior.",
-           "As passagens aéreas são compradas pela Unidade de Viagens."],
-}
+CORPUS = ["La contraseña vence cada 90 días.", "El teletrabajo puede abarcar hasta tres días por semana.",
+          "El viático diario es de 150 dólares en el extranjero.", "Los pasajes aéreos los compra la Unidad de Viajes.",
+          "Las muestras de sangre se guardan a 4 °C."]
 
 
 @pytest.fixture(scope="module")
 def entorno():
-    salida = {}
-    for idioma, textos in CORPUS.items():
-        paquete = cargar_paquete(idioma)
-        salida[idioma] = (paquete, EstadisticasLexicas.construir(textos, paquete))
-    return salida
+    paquete = cargar_paquete()
+    return paquete, EstadisticasLexicas.construir(CORPUS, paquete)
 
 
-@pytest.mark.parametrize(("idioma", "pregunta", "esperado"), [
-    ("es", "como pido telatrabajo", {"telatrabajo": "teletrabajo"}),
-    ("es", "cuanto me dan de viatcio", {"viatcio": "viático"}),
-    ("en", "how often do i gotta change my pasword", {"pasword": "password"}),
-    ("en", "daily alowance abroad", {"alowance": "allowance"}),
-    ("pt", "quando troco a sehna", {"sehna": "senha"}),
+@pytest.mark.parametrize(("pregunta", "esperado"), [
+    ("como pido telatrabajo", {"telatrabajo": "teletrabajo"}),
+    ("cuanto me dan de viatcio", {"viatcio": "viático"})
 ])
-def test_una_errata_se_corrige_a_la_forma_del_corpus(entorno, idioma, pregunta, esperado):
-    paquete, est = entorno[idioma]
+def test_una_errata_se_corrige_a_la_forma_del_corpus(entorno, pregunta, esperado):
+    paquete, est = entorno
     assert correcciones(pregunta, paquete, est) == esperado
 
 
-@pytest.mark.parametrize(("idioma", "pregunta"), [
-    ("es", "quien compra los pasajes de bus"),        # «bus»: corta y real
-    ("es", "cuanto aguanta la orina en el refri"),     # «orina» existe en el léxico
-    ("es", "a q hora abre la biblio los feriados"),    # «feriados»: real, aunque no esté en el corpus
-    ("es", "cada cuanto vence la contrasena"),         # sin tilde no es errata: ya coincide
-    ("en", "who books my train tickets"),
-    ("en", "library hours on bank holidays"),
-    ("pt", "quem compra passagens de onibus"),
+@pytest.mark.parametrize("pregunta", [
+    "quien compra los pasajes de bus",        # «bus»: corta y real
+    "cuanto aguanta la orina en el refri",     # «orina» existe en el léxico
+    "a q hora abre la biblio los feriados",    # «feriados»: real, aunque no esté en el corpus
+    "cada cuanto vence la contrasena",         # sin tilde no es errata: ya coincide
 ])
-def test_una_palabra_real_o_ya_presente_no_se_toca(entorno, idioma, pregunta):
+def test_una_palabra_real_o_ya_presente_no_se_toca(entorno, pregunta):
     """Corregir una palabra real ausente del corpus convertiría una trampa en un falso ok."""
-    paquete, est = entorno[idioma]
+    paquete, est = entorno
     assert correcciones(pregunta, paquete, est) == {}
 
 
 def test_un_empate_entre_candidatas_no_se_resuelve():
-    paquete = cargar_paquete("es")
+    paquete = cargar_paquete()
     est = EstadisticasLexicas.construir(["El campo norte.", "El canto sur."], paquete)
     assert correcciones("donde queda el canpo", paquete, est) == {}
-
-
-def test_un_paquete_de_respaldo_no_corrige(entorno):
-    _, est = entorno["en"]
-    respaldo = cargar_paquete("fi")
-    assert respaldo.respaldo
-    assert correcciones("pasword", respaldo, est) == {}
 
 
 def test_distancia_cuenta_transposiciones_y_se_corta_en_el_tope():
@@ -86,7 +64,7 @@ CORPUS_COMPUESTO = ["El estacionamiento abre a las 7:00 y cobra 1.500 pesos por 
 
 @pytest.fixture(scope="module")
 def compuesto():
-    paquete = cargar_paquete("es")
+    paquete = cargar_paquete()
     return paquete, EstadisticasLexicas.construir(CORPUS_COMPUESTO, paquete)
 
 
@@ -122,43 +100,42 @@ def test_corregir_aplica_uniones_y_separaciones():
 def test_los_pares_cuentan_presencia_y_un_titulo_repetido_no_pesa_mas():
     from ipsis.lenguaje.ortografia import pares_de_contexto
 
-    paquete = cargar_paquete("en")
-    una = pares_de_contexto(["Parking permit rules\nThe parking permit is issued by Security."], paquete)
-    repetida = pares_de_contexto(["Parking permit rules\n" * 50 + "The parking permit is issued by Security."],
-                                 paquete)
+    paquete = cargar_paquete()
+    una = pares_de_contexto(["Permiso de estacionamiento\nEl permiso lo entrega Seguridad."], paquete)
+    repetida = pares_de_contexto(["Permiso de estacionamiento\n" * 50 + "El permiso lo entrega Seguridad."], paquete)
     assert una == repetida and len(una) == len(set(una))
 
 
-def _con_contexto(textos, idioma="en"):
+def _con_contexto(textos):
     from ipsis.lenguaje.ortografia import Corrector, pares_de_contexto
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     est = EstadisticasLexicas.construir(textos, paquete)
     pares = frozenset(tuple(p.split(" ", 1)) for p in pares_de_contexto(textos, paquete))
     return paquete, est, Corrector(paquete, est, pares=pares), Corrector(paquete, est, pares=frozenset())
 
 
 def test_el_contexto_corrige_una_errata_que_forma_otra_palabra_con_las_dos_vecinas():
-    """«paring» es una palabra real: solo cambia si el par existe con las dos vecinas."""
-    textos = ["Security issues the parking permit within two days.", "The parking permit costs nothing."]
+    """«corta» es una palabra real: solo cambia si el par existe con las dos vecinas."""
+    textos = ["Secretaría emite cada carta oficial dentro de dos días.", "La carta oficial no tiene costo."]
     _, _, con, sin = _con_contexto(textos)
-    assert sin.correcciones("who issues the paring permit") == {}
-    # «issues parking» y «parking permit» están en el corpus: las dos vecinas lo apoyan.
-    assert con.correcciones("who issues the paring permit") == {"paring": "parking"}
+    assert sin.correcciones("quien emite la corta oficial") == {}
+    # «emite carta» y «carta oficial» están en el corpus: las dos vecinas lo apoyan.
+    assert con.correcciones("quien emite la corta oficial") == {"corta": "carta"}
     # Sin vecina de contenido a la izquierda, una sola no basta para una palabra real.
-    assert con.correcciones("where is the paring permit") == {}
+    assert con.correcciones("donde esta la corta oficial") == {}
 
 
 def test_el_contexto_no_cambia_una_palabra_real_con_una_sola_vecina():
-    """«paper weight» frente a un corpus que dice «weigh»: la palabra real se respeta."""
-    _, _, con, _ = _con_contexto(["Sheets must weigh between 70 and 120 grams."])
-    assert con.correcciones("what paper weight is accepted") == {}
+    """«deben pasar» frente a un corpus que dice «deben pesar»: la palabra real se respeta."""
+    _, _, con, _ = _con_contexto(["Las hojas deben pesar entre 70 y 120 gramos."])
+    assert con.correcciones("las hojas deben pasar por secretaria") == {}
 
 
 def test_la_autoprueba_decide_y_un_indice_viejo_sigue_sin_contexto(tmp_path):
     from ipsis.lenguaje.ortografia import Corrector
 
-    paquete = cargar_paquete("es")
+    paquete = cargar_paquete()
     textos = ["El estacionamiento funciona de lunes a viernes entre las siete y las veintiuna horas.",
               "Cada funcionario registra como máximo dos patentes en el sistema de estacionamiento."] * 3
     est = EstadisticasLexicas.construir(textos, paquete, textos_contexto=textos)

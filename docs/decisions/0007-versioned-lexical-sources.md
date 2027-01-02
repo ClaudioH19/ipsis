@@ -2,7 +2,8 @@
 
 - Status: accepted.
 - Date: 2026-10-06.
-- The data is as described here. How the search uses it changed in [ADR 0017](0017-synonyms-in-the-search.md).
+- The Spanish data is as described here; the English and Portuguese data was removed on 2027-01-02
+  ([ADR 0022](0022-spanish-only.md)). How the search uses it changed in [ADR 0017](0017-synonyms-in-the-search.md).
 
 ## Context
 

@@ -31,17 +31,15 @@ disponibles. Ejecuta `ipsis help serve` para ver todas las opciones.
 ## Orientación separada de los resultados
 
 Con el motor v2, una sección de orientación se ubica sobre las fuentes
-ordenadas. Usa un catálogo fijo de 142 mensajes para cada uno de español,
-inglés y portugués, elegido según el idioma de los documentos del proyecto. Los
-demás idiomas usan la orientación en inglés como respaldo. Las categorías
+ordenadas. Usa un catálogo fijo de 142 mensajes. Las categorías
 son `welcome`, `greeting`, `thanks`, `farewell`, `capability`, `tips`,
 `searching`, `results`, `results_variants`, `results_documents`, `results_retry`, `continuation`,
-`no_results`, `about`, `limits` y `examples`. Los catálogos YAML están en `ipsis/recursos/voz/` y son
-independientes de los tonos y de las plantillas de fuentes existentes. Es texto
+`no_results`, `about`, `limits` y `examples`. El catálogo es `ipsis/recursos/voz/es.yaml` y es
+independiente de los tonos y de las plantillas de fuentes existentes. Es texto
 de interfaz: nunca evidencia documental ni respuestas generadas.
 
 Las plantillas `results` y `continuation` pueden usar `{count}` (el número con
-su sustantivo, ya en singular o plural del idioma: «3 resultados», «1
+su sustantivo, ya en singular o plural: «3 resultados», «1
 resultado»), `{n}` (el número solo) y `{query}` (lo que se buscó). El
 encabezado «N resultados para …» llega solo a los lectores de pantalla. `results_variants` («puede depender de tu caso») y `results_documents` («lo encontré en varios documentos») reemplazan a `results` en la primera página cuando la API informa `result_shape: variants` o `documents` (tabla de `/ask`, más abajo, y `v2.presentation.enabled`); describen la página y nunca dicen cuál fuente responde. `results_documents` puede usar además `{n_docs}`, la cantidad de documentos distintos entre las fuentes que se ven. Con la forma `neutral`, o con un banco de mensajes sin estas dos categorías, se usa `results` como siempre. «Ninguna es la mía» usa `results_retry`. Las frases incluidas tienen 70 caracteres como máximo, porque son el título de la página. El
 menú de ayuda es un icono «?» en el encabezado del asistente.
@@ -104,8 +102,8 @@ Agrega el origen exacto de tu sitio a CORS
 widget (`data-widget-key`), recuerda que son públicas: identifican y limitan
 el tráfico, no son un secreto.
 
-Los atributos y valores están en inglés en todos los idiomas; los textos que
-ve el visitante salen del idioma del proyecto.
+Los atributos y valores están en inglés; los textos que ve el visitante, en
+español.
 
 ## Ubicación, tamaño y lanzador
 
@@ -276,10 +274,10 @@ el archivo, la versión y la posición en caracteres.
 - **Del tono activo** (ver [personalidad.md](personalidad.md)): la
   bienvenida, «buscando…» y los mensajes de error
   vienen de `/config` en 7 variantes, y el widget rota entre ellas.
-- **Orientación de v2:** su catálogo fijo y separado tiene 142 mensajes por
-  idioma admitido, con ejemplos e información sobre el asistente y su alcance.
+- **Orientación de v2:** su catálogo fijo y separado tiene 142 mensajes,
+  con ejemplos e información sobre el asistente y su alcance.
 - **Textos de la interfaz** (etiquetas de botones, placeholder…): vienen del
-  paquete de idioma del proyecto.
+  paquete de español, y `config/language.yaml` los cambia.
 - **Accesibilidad:** «buscando…» y los errores se anuncian a los lectores
   de pantalla con una región `aria-live`.
 - **Seguridad:** ningún texto de la API se inserta como HTML; todo usa
@@ -326,20 +324,20 @@ ipsis widget theme preview --output preview.html
 | `presentation.show_result_numbers`, `show_section_path` | Numeración y ruta de secciones |
 | `presentation.expand_context` | Abre los contextos desde el inicio |
 | `presentation.show_suggestions` | Muestra las preguntas de ejemplo |
-| `content.title`, `subtitle`, `welcome_title`, `welcome_text` | Cabecera y presentación inicial; vacío usa el idioma del proyecto |
+| `content.title`, `subtitle`, `welcome_title`, `welcome_text` | Cabecera y presentación inicial; vacío usa los textos del paquete |
 
 El panel `/admin/panel` incluye estas opciones en **Widget → Estilo completo**.
 Cambiar de preset conserva los textos de `content` y el CSS personalizado.
 La vista previa usa el widget real con datos de ejemplo y funciona sin servicio
 ni índice.
 
-En español, inglés y portugués, la bienvenida ofrece seis preguntas que
+La bienvenida ofrece seis preguntas que
 rellenan el campo sin enviarlo. Los botones **Sobre el asistente**, **Alcance**
 y **Ejemplos** amplían los mensajes fijos. Estos textos de interfaz se muestran
 separados de las fuentes documentales y no ejecutan consultas.
 
-**Preguntas frecuentes** permite explorar al menos 100 preguntas completas
-por idioma, repartidas en diez temas. `/config::default_questions` publica
+**Preguntas frecuentes** permite explorar al menos 100 preguntas completas,
+repartidas en diez temas. `/config::default_questions` publica
 pregunta y tema; la respuesta fija se resuelve en el servicio. Las consultas
 con información documental añadida siguen consultando el índice. Las 142
 variantes de mensajes son un catálogo distinto de las preguntas reconocidas.

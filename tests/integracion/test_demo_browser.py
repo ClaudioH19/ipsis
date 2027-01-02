@@ -25,7 +25,7 @@ def demo(tmp_path, monkeypatch):
     assert main(["init"]) == 0
     assert main(["widget", "theme", "apply", "search"]) == 0
     from ipsis.lenguaje.paquete import cargar_paquete
-    m = motor(idioma=cargar_paquete("es"), opciones={"corregir_erratas": False})
+    m = motor(idioma=cargar_paquete(), opciones={"corregir_erratas": False})
     m.plantillas["conversacional"] = m.idioma.conversacional.model_dump()
     app = crear_app(m, modo=ModoServicio(modo="desarrollo", demo=True, token_admin="a" * 40))
     with socket.socket() as sock:
@@ -155,7 +155,7 @@ def test_voz_sin_movimiento_y_error_no_reemplaza_fuentes(navegador, demo, reduci
     from ipsis.lenguaje.voz import voz_del_widget
 
     url, _ = demo
-    banco = voz_del_widget("es")
+    banco = voz_del_widget()
     page = navegador.new_page(reduced_motion="reduce" if reducido else "no-preference")
     page.route("**/config", lambda r: r.fulfill(json={"response_mode": "ranked_sources", "language": "es",
         "assistant_messages": banco["messages"], "interface": banco["interface"], "animations_enabled": activadas}))

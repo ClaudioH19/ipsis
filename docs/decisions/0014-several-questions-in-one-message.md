@@ -23,7 +23,7 @@ from the safest to the least safe:
    it used?" stay whole: one half would be left with no topic, and searching it alone would be worse than not splitting.
 
 **No word lives in the code.** Interrogatives and link words are in the language packs (`varias_preguntas` in
-`ipsis/recursos/idiomas/{es,en,pt}.yaml`), as are the courtesy patterns it reuses and every text of the interface. A
+`ipsis/recursos/idiomas/es.yaml`; English and Portuguese had theirs until [ADR 0022](0022-spanish-only.md)), as are the courtesy patterns it reuses and every text of the interface. A
 language without a pack splits on question marks only. Splitting a part again returns the same part, and a message with
 one question is returned untouched, so none of the existing behavior or its tests changes.
 

@@ -1,9 +1,9 @@
-"""Tonos de respuesta: varias formulaciones fijas por situación y por idioma.
+"""Tonos de respuesta: varias formulaciones fijas por situación.
 
 Un tono (``cordial``, ``formal``, ``direct``…) solo cambia cómo se enmarca
 una respuesta, nunca su contenido: el texto del corpus va literal en su
 propio bloque y las citas van debajo. Cada tono vive en
-``ipsis/recursos/tonos/<idioma>/<tono>.yaml`` con 18 situaciones; cada paquete
+``ipsis/recursos/tonos/es/<tono>.yaml`` con 18 situaciones; cada paquete
 incluido cumple ``CUOTAS_PAQUETE`` (más variantes donde más se repiten) y las
 de un proyecto, al menos una. El linter de este módulo hace cumplir las reglas del
 catálogo (``docs/guide/personality.md``).
@@ -110,7 +110,6 @@ class PaqueteTono(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     tono: str
-    idioma: str  # carpeta de la que salió (``en`` si el idioma del proyecto usa el respaldo)
     descripcion: str
     situaciones: dict[str, list[str]]
 
@@ -171,7 +170,6 @@ def errores_plantilla(situacion: str, texto: str, prohibidas: tuple[str, ...] = 
         errores.append(t("lint.markdown"))
     if any(_es_emoji(c) for c in literal):
         errores.append(t("lint.emojis"))
-    # Solo para idiomas con signos de apertura (en y pt no los usan).
     if ("¡" in literal and literal.count("¡") != literal.count("!")) or \
             ("¿" in literal and literal.count("¿") != literal.count("?")):
         errores.append(t("lint.opening_marks"))
@@ -266,39 +264,26 @@ def errores_tono(situaciones: dict[str, list[str]], prohibidas: tuple[str, ...] 
 
 
 # --- carga ----------------------------------------------------------------------------------
-def _raiz():
-    return files("ipsis.recursos").joinpath("tonos")
+def _carpeta():
+    return files("ipsis.recursos").joinpath("tonos", "es")
 
 
-def carpeta_idioma(idioma: str) -> str:
-    """Carpeta de tonos para ``idioma``: la suya, la de su idioma base (``pt-br`` → ``pt``) o ``en``."""
-    from ipsis.lenguaje.paquete import IDIOMA_RESPALDO
-
-    disponibles = {r.name for r in _raiz().iterdir() if r.is_dir()}
-    for candidato in (idioma, idioma.split("-")[0]):
-        if candidato in disponibles:
-            return candidato
-    return IDIOMA_RESPALDO
-
-
-def tonos_disponibles(idioma: str) -> list[str]:
-    carpeta = _raiz().joinpath(carpeta_idioma(idioma))
-    presentes = {r.name.removesuffix(".yaml") for r in carpeta.iterdir() if r.name.endswith(".yaml")}
+def tonos_disponibles() -> list[str]:
+    presentes = {r.name.removesuffix(".yaml") for r in _carpeta().iterdir() if r.name.endswith(".yaml")}
     return [t for t in TONOS if t in presentes]
 
 
 @functools.lru_cache(maxsize=None)
-def _reglas(idioma: str) -> dict:
-    recurso = _raiz().joinpath(carpeta_idioma(idioma), "_reglas.yaml")
-    return yaml.safe_load(recurso.read_text(encoding="utf-8")) or {}
+def _reglas() -> dict:
+    return yaml.safe_load(_carpeta().joinpath("_reglas.yaml").read_text(encoding="utf-8")) or {}
 
 
-def prohibidas(idioma: str) -> tuple[str, ...]:
+def prohibidas() -> tuple[str, ...]:
     """Expresiones que ningún tono puede usar (insultos, culpar al usuario…)."""
-    return tuple(_reglas(idioma).get("forbidden") or ())
+    return tuple(_reglas().get("forbidden") or ())
 
 
-def regionalismos_en(situaciones: dict[str, list[str]], idioma: str) -> list[str]:
+def regionalismos_en(situaciones: dict[str, list[str]]) -> list[str]:
     """Regionalismos, formas con género y saludos según la hora encontrados en
     ``situaciones``. Los tonos incluidos deben ser neutros (lo exige una prueba);
     en las sobrescrituras de un proyecto es un aviso (``avisos_neutralidad``)."""
@@ -306,18 +291,17 @@ def regionalismos_en(situaciones: dict[str, list[str]], idioma: str) -> list[str
     for situacion, textos in situaciones.items():
         for i, texto in enumerate(textos, start=1):
             minusculas = _campos(texto)[0].casefold()
-            for expresion in _reglas(idioma).get("regionalisms") or ():
+            for expresion in _reglas().get("regionalisms") or ():
                 if re.search(rf"(?<!\w){re.escape(expresion.casefold())}(?!\w)", minusculas):
                     hallados.append(f"{situacion}[{i}]: {expresion!r}")
     return hallados
 
 
 @functools.lru_cache(maxsize=None)
-def _base(carpeta: str, tono: str) -> dict[str, Any]:
-    recurso = _raiz().joinpath(carpeta, f"{tono}.yaml")
+def _base(tono: str) -> dict[str, Any]:
+    recurso = _carpeta().joinpath(f"{tono}.yaml")
     if not recurso.is_file():
-        raise TonoInvalido([t("lint.no_tone", tone=tono, language=carpeta,
-                              available=", ".join(tonos_disponibles(carpeta)))])
+        raise TonoInvalido([t("lint.no_tone", tone=tono, available=", ".join(tonos_disponibles()))])
     return yaml.safe_load(recurso.read_text(encoding="utf-8")) or {}
 
 
@@ -360,30 +344,28 @@ def _sobrescrituras_personalidad(proyecto: str | Path | None) -> dict[str, list[
     return {s: ([v] if isinstance(v, str) else list(v)) for s, v in plantillas.items()}
 
 
-def cargar_tono(idioma: str, tono: str = TONO_POR_DEFECTO, *, proyecto: str | Path | None = None,
+def cargar_tono(tono: str = TONO_POR_DEFECTO, *, proyecto: str | Path | None = None,
                 sobrescrituras: dict[str, list[str]] | None = None) -> PaqueteTono:
-    """El tono para ``idioma``, con las sobrescrituras del proyecto ya validadas.
+    """El tono, con las sobrescrituras del proyecto ya validadas.
 
     Orden: el paquete del tono ← ``sobrescrituras`` (las de ``language.yaml``
     anteriores a los tonos) ← ``personality.yaml::tono.plantillas``. Una
     sobrescritura puede traer una sola variante; debe cumplir las mismas
     reglas que el paquete.
     """
-    carpeta = carpeta_idioma(idioma)
-    datos = _base(carpeta, tono)
+    datos = _base(tono)
     situaciones = {s: list(v) for s, v in (datos.get("situations") or {}).items()}
     propias = {**(sobrescrituras or {}), **_sobrescrituras_personalidad(proyecto)}
     if propias:
-        errores = errores_tono(propias, prohibidas(carpeta), completo=False, minimo=1, parecidas=False)
+        errores = errores_tono(propias, prohibidas(), completo=False, minimo=1, parecidas=False)
         if errores:
             raise TonoInvalido([f"sobrescritura del proyecto: {e}" for e in errores])
         situaciones.update(propias)
-    return PaqueteTono(tono=datos.get("tone", tono), idioma=carpeta, descripcion=datos.get("description", ""),
-                       situaciones=situaciones)
+    return PaqueteTono(tono=datos.get("tone", tono), descripcion=datos.get("description", ""), situaciones=situaciones)
 
 
 __all__ = [
     "CUOTAS_PAQUETE", "LARGO_MAXIMO", "MINIMO_VARIANTES", "PaqueteTono", "SITUACIONES", "Situacion", "TONOS", "TONO_POR_DEFECTO",
-    "TonoInvalido", "cargar_tono", "carpeta_idioma", "casi_iguales", "errores_plantilla", "errores_tono", "extraer_legado",
+    "TonoInvalido", "cargar_tono", "casi_iguales", "errores_plantilla", "errores_tono", "extraer_legado",
     "prohibidas", "regionalismos_en", "tonos_disponibles",
 ]

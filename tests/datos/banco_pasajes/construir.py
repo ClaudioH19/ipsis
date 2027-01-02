@@ -31,7 +31,6 @@ from ipsis.evaluacion.golden import oracion_de, ubicar_respuesta
 from ipsis.ingesta.parsear import parsear_documento
 
 RAIZ = Path(__file__).resolve().parent
-IDIOMAS = ("es", "en", "pt")
 VERSION = "1.0.0"
 CATEGORIAS = {
     "segunda": CategoriaPregunta.EXACTA,
@@ -45,8 +44,8 @@ def doc_id(archivo: str) -> str:
     return Path(archivo).stem.replace("_", "-")
 
 
-def construir(idioma: str, raiz: Path = RAIZ) -> tuple[str, str]:
-    carpeta = raiz / idioma
+def construir(raiz: Path = RAIZ) -> tuple[str, str]:
+    carpeta = raiz / "es"
     archivos = [ArchivoCorpus(ruta=p.name, doc_id=doc_id(p.name)) for p in sorted((carpeta / "corpus").glob("*.md"))]
     textos = {a.doc_id: parsear_documento(str(carpeta / "corpus" / a.ruta), doc_id=a.doc_id, doc_titulo=a.doc_id,
                                           version="1").texto_completo for a in archivos}
@@ -80,12 +79,12 @@ def construir(idioma: str, raiz: Path = RAIZ) -> tuple[str, str]:
                                           texto=texto[ini:fin])],
             notas=f"seccion: {fuente['seccion']}"))
     manifiesto = ManifiestoBanco(
-        dataset_id=f"pasajes_{idioma}", dataset_version=VERSION, tipo="sintetico", estado="estable",
+        dataset_id="pasajes_es", dataset_version=VERSION, tipo="sintetico", estado="estable",
         casos="banco.jsonl",
         corpus=CorpusBanco(directorio="corpus", archivos=archivos,
                            sha256=hash_archivos_corpus(carpeta / "corpus", archivos)),
         categorias_requeridas=sorted({c.categoria for c in casos}, key=lambda c: c.value),
-        uso="regresion", idioma=idioma,
+        uso="regresion",
     )
     banco = BancoEvaluacion(manifiesto=manifiesto, casos=casos)
     return (banco.manifiesto.model_dump_json(indent=2, exclude_none=True) + "\n",
@@ -93,10 +92,9 @@ def construir(idioma: str, raiz: Path = RAIZ) -> tuple[str, str]:
 
 
 def escribir() -> None:
-    for idioma in IDIOMAS:
-        manifiesto, casos = construir(idioma)
-        (RAIZ / idioma / "manifiesto.json").write_bytes(manifiesto.encode("utf-8"))
-        (RAIZ / idioma / "banco.jsonl").write_bytes(casos.encode("utf-8"))
+    manifiesto, casos = construir()
+    (RAIZ / "es" / "manifiesto.json").write_bytes(manifiesto.encode("utf-8"))
+    (RAIZ / "es" / "banco.jsonl").write_bytes(casos.encode("utf-8"))
 
 
 if __name__ == "__main__":

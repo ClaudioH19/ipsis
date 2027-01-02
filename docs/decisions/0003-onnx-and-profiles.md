@@ -73,7 +73,8 @@ pretrained, multilingual, with a compatible license and no fine-tuning.
 
 ## Status
 
-Accepted and implemented; amended on 2026-10-08 by the removal of heavy and on 2027-01-02 by the removal of light.
+Accepted and implemented; amended on 2026-10-08 by the removal of heavy and on 2027-01-02 by the removal of light and of the
+reranker per language: with Spanish as the only language ([ADR 0022](0022-spanish-only.md)) every project uses bge-reranker-v2-m3.
 
 ## Update: removal of light (2027-01-02)
 

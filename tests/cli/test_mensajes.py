@@ -1,35 +1,19 @@
-"""Catálogo de mensajes: inglés por defecto, español con IPSIS_LANG=es, ambos completos."""
+"""Catálogo de mensajes: completo, sin claves de más y siempre en español."""
 from __future__ import annotations
 
 import re
-import string
 from pathlib import Path
 
-import pytest
-
 from ipsis.cli import main
-from ipsis.recursos.mensajes import IDIOMAS, catalogo, idioma_interfaz, t
+from ipsis.recursos.mensajes import catalogo, t
 
 RAIZ = Path(__file__).resolve().parents[2]
-
-
-def _variables(texto: str) -> set[str]:
-    return {campo for _, campo, _, _ in string.Formatter().parse(texto) if campo}
-
-
-def test_los_idiomas_tienen_las_mismas_claves_y_variables():
-    ingles = catalogo("en")
-    for idioma in IDIOMAS:
-        otro = catalogo(idioma)
-        assert set(otro) == set(ingles), idioma
-        for clave, texto in ingles.items():
-            assert _variables(otro[clave]) == _variables(texto), (idioma, clave)
 
 
 def test_cada_clave_usada_en_el_codigo_existe_y_cada_clave_se_usa():
     codigo = "\n".join(p.read_text(encoding="utf-8") for p in (RAIZ / "ipsis").rglob("*.py"))
     usadas = set(re.findall(r'["\']([a-z_]+\.[a-z0-9_]+)["\']', codigo))
-    claves = set(catalogo("en"))
+    claves = set(catalogo())
     secciones = {c.split(".")[0] for c in claves}
     extensiones = {"yaml", "js", "json", "jsonl", "csv", "md", "html", "txt", "css"}  # nombres de archivo, no claves
     usadas = {c for c in usadas if c.split(".")[0] in secciones and c.split(".")[1] not in extensiones}
@@ -45,38 +29,34 @@ def test_cada_clave_usada_en_el_codigo_existe_y_cada_clave_se_usa():
     assert sin_uso == set()
 
 
-@pytest.mark.parametrize("valor, esperado", [("", "en"), ("es", "es"), ("es_CL.UTF-8", "es"), ("en", "en"),
-                                             ("fr", "en"), ("ES", "es")])
-def test_idioma_de_la_interfaz(monkeypatch, valor, esperado):
-    monkeypatch.setenv("IPSIS_LANG", valor)
-    assert idioma_interfaz() == esperado
-
-
-def test_ingles_por_defecto_y_espanol_con_ipsis_lang(monkeypatch, tmp_path, capsys):
+def test_la_terminal_habla_espanol_tambien_donde_antes_se_pedia_ingles(monkeypatch, tmp_path, capsys):
+    """``IPSIS_LANG`` se retiró (ADR 0022): si sigue puesta, no cambia nada."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("IPSIS_LANG")
-    assert t("load.next") == "Next step: 'ipsis index'."
-    assert main(["doctor"]) == 1
-    assert "No ipsis project found in this folder." in capsys.readouterr().out
-    monkeypatch.setenv("IPSIS_LANG", "es")
+    monkeypatch.setenv("IPSIS_LANG", "en")
+    assert t("load.next") == "Siguiente paso: 'ipsis index'."
     assert main(["doctor"]) == 1
     assert "No se encontró un proyecto ipsis en esta carpeta." in capsys.readouterr().out
 
 
-def test_init_usa_el_idioma_de_la_interfaz_y_sus_nombres(monkeypatch, tmp_path, capsys):
+def test_un_proyecto_nuevo_nace_en_espanol_y_sin_pedir_el_idioma(monkeypatch, tmp_path, capsys):
     from apoyo import leer_proyecto
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("IPSIS_LANG")
     assert main(["init"]) == 0
     asistente = leer_proyecto(tmp_path / "config" / "assistant.yaml")
-    assert asistente["idioma"] == "en" and asistente["nombre_asistente"] == "Assistant"
-    assert "Next step: 'ipsis load <file|folder>', then 'ipsis index'." in capsys.readouterr().out
+    assert asistente["nombre_asistente"] == "Asistente" and asistente["descripcion_dominio"] == "la información disponible"
+    assert "idioma" not in asistente and "language" not in (tmp_path / "config/assistant.yaml").read_text(encoding="utf-8")
+    assert "language" not in capsys.readouterr().out
 
-    otro = tmp_path / "otro"
-    otro.mkdir()
-    monkeypatch.chdir(otro)
-    monkeypatch.setenv("IPSIS_LANG", "es")
-    assert main(["init"]) == 0
-    asistente = leer_proyecto(otro / "config" / "assistant.yaml")
-    assert asistente["idioma"] == "es" and asistente["nombre_asistente"] == "Asistente"
+
+def test_init_acepta_language_sin_efecto_y_avisa_si_pedia_otro_idioma(monkeypatch, tmp_path, capsys):
+    """Los scripts que ya pasan ``--language`` siguen funcionando; la ayuda no lo ofrece."""
+    for valor, avisa in (("es", False), ("es-CL", False), ("en", True), ("pt-br", True)):
+        carpeta = tmp_path / valor
+        carpeta.mkdir()
+        monkeypatch.chdir(carpeta)
+        assert main(["init", "--language", valor]) == 0
+        assert ("ipsis trabaja solo en español" in capsys.readouterr().out) is avisa
+        assert "language" not in (carpeta / "config/assistant.yaml").read_text(encoding="utf-8")
+    assert main(["help", "init"]) == 0
+    assert "--language" not in capsys.readouterr().out

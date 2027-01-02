@@ -20,7 +20,9 @@ COMPONENTES_RETIRADOS = ("intent_classifier", "answer_extractor", "response_rend
 # Se listan los nombres internos y los del archivo: estas claves ya no están en el glosario que los traduce.
 SECCIONES_RETIRADAS = ("redaccion", "rendering", "abstencion", "abstention", "criterios_aceptacion", "acceptance_criteria")
 AJUSTES_RETIRADOS = ("cascada", "cascade", "etapas", "stages", "lexico", "lexical", "umbrales_por_defecto",
-                     "default_thresholds", "alternativas", "alternatives")
+                     "default_thresholds", "alternativas", "alternatives",
+                     # y los rerankers por idioma: ipsis trabaja solo en español (ADR 0022)
+                     "reranker_por_idioma", "language_rerankers", "rerank_candidatos_por_idioma", "language_rerank_candidates")
 
 
 class ConfiguracionEstricta(BaseModel):
@@ -37,7 +39,6 @@ class AsistenteConfig(ConfiguracionEstricta):
     config_version: int = Field(default=CONFIG_VERSION, ge=1)
     nombre_asistente: str = Field(default="Asistente documental", min_length=1)
     descripcion_dominio: str = Field(default="la información disponible", min_length=1)
-    idioma: str = Field(default="es", min_length=2)
     # «bm25» es de diagnóstico (ipsis benchmark): ipsis init no lo ofrece.
     perfil: Literal["medium", "bm25"] = "medium"  # bm25 solo lo pone ``ipsis benchmark`` en sus proyectos temporales
     cors_origenes: list[str] = Field(default_factory=list)
@@ -339,6 +340,7 @@ def _migrar(datos: dict[str, Any], nombre: str) -> dict[str, Any]:
         _retirar_motor_v1(salida)
     elif nombre == "asistente":
         _retirar_perfiles(salida)
+        _retirar_idioma(salida)
         salida.pop("postura", None)  # las alternativas de abstención eran de v1
         salida.pop("posture", None)
     return salida
@@ -346,6 +348,7 @@ def _migrar(datos: dict[str, Any], nombre: str) -> dict[str, Any]:
 
 _AVISADO_V1 = False
 _AVISADO_LIGHT = False
+_AVISADO_IDIOMA = False
 
 
 def _retirar_perfiles(asistente: dict[str, Any]) -> None:
@@ -360,6 +363,17 @@ def _retirar_perfiles(asistente: dict[str, Any]) -> None:
     if anterior == "light" and not _AVISADO_LIGHT:
         _AVISADO_LIGHT = True
         logging.getLogger(__name__).warning(t("core.profile_light_retired"))
+
+
+def _retirar_idioma(asistente: dict[str, Any]) -> None:
+    """ipsis trabaja solo en español (ADR 0022) y ``language`` ya no es una clave. Un proyecto que dice ``es`` carga igual
+    que siempre; uno que dice otro idioma avisa, una vez por proceso, de que ahora se lee con las reglas del español."""
+    global _AVISADO_IDIOMA
+    anterior = str(asistente.pop("idioma", None) or "") or str(asistente.get("language") or "")
+    asistente.pop("language", None)
+    if anterior and anterior.lower().replace("_", "-").split("-")[0] != "es" and not _AVISADO_IDIOMA:
+        _AVISADO_IDIOMA = True
+        logging.getLogger(__name__).warning(t("core.language_retired", language=anterior))
 
 
 def _retirar_motor_v1(motor: dict[str, Any]) -> None:

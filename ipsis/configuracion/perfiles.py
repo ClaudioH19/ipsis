@@ -38,10 +38,8 @@ class PerfilInstalacion(_Estricto):
     modelos: ModelosPerfil
     # Modo de recuperación propio del perfil; si falta, el de engine.yaml.
     recuperacion_modo: Literal["vectorial", "hibrida", "dispersa"] | None = None
-    # Reranker propio de cada idioma del proyecto (código de idioma → modelo) y cuántos candidatos puntúa.
-    # Un proyecto que fija ``modelos.reranker`` en sus ajustes no los usa.
-    reranker_por_idioma: dict[str, str] = Field(default_factory=dict)
-    rerank_candidatos_por_idioma: dict[str, int] = Field(default_factory=dict)
+    # Cuántos candidatos puntúa ``modelos.reranker``. Un proyecto que fija el suyo en sus ajustes no recibe este número.
+    rerank_candidatos: int | None = Field(default=None, ge=1)
 
 
 def _fusionar(base: dict[str, Any], cambios: dict[str, Any]) -> dict[str, Any]:
@@ -67,29 +65,16 @@ def cargar_perfil_instalacion(nombre: str) -> PerfilInstalacion:
     return PerfilInstalacion.model_validate(_datos_perfil(nombre))
 
 
-def ajustes_de_idioma(nombre: str, ajustes: dict[str, Any] | None, idioma: str | None) -> tuple[dict[str, Any] | None, int | None]:
-    """Agrega a los ajustes del proyecto el reranker que el perfil define para ``idioma`` (``"es"``, ``"pt"``…).
-
-    Devuelve ``(ajustes, candidatos)``: ``candidatos`` es cuántos candidatos puntúa ese reranker, o ``None``.
-    Un proyecto que ya fija ``modelos.reranker`` conserva el suyo y no recibe ni modelo ni candidatos del perfil;
-    ``null`` también cuenta: es un proyecto sin reranker.
-    """
-    if not idioma:
-        return ajustes, None
-    datos = _datos_perfil(nombre)
-    codigo = idioma.lower().split("-")[0]
-    modelo = (datos.get("reranker_por_idioma") or {}).get(codigo)
-    if modelo is None or "reranker" in ((ajustes or {}).get("modelos") or {}):
-        return ajustes, None
-    candidatos = (datos.get("rerank_candidatos_por_idioma") or {}).get(codigo)
-    return _fusionar(dict(ajustes or {}), {"modelos": {"reranker": modelo}}), candidatos
-
-
 def perfil_efectivo(nombre: str, ajustes: dict[str, Any] | None = None) -> PerfilInstalacion:
-    """Perfil ← ajustes del proyecto (``engine.yaml::ajustes_perfil``)."""
-    return PerfilInstalacion.model_validate(_fusionar(_datos_perfil(nombre), dict(ajustes or {})))
+    """Perfil ← ajustes del proyecto (``engine.yaml::ajustes_perfil``). Con un reranker propio (``null`` también cuenta),
+    los candidatos del estándar no aplican: se midieron con el suyo."""
+    ajustes = dict(ajustes or {})
+    datos = _datos_perfil(nombre)
+    if "reranker" in (ajustes.get("modelos") or {}):
+        datos.pop("rerank_candidatos", None)
+    return PerfilInstalacion.model_validate(_fusionar(datos, ajustes))
 
 
 __all__ = [
-    "ESTANDAR", "PERFILES", "PerfilInstalacion", "ajustes_de_idioma", "cargar_perfil_instalacion", "perfil_efectivo",
+    "ESTANDAR", "PERFILES", "PerfilInstalacion", "cargar_perfil_instalacion", "perfil_efectivo",
 ]

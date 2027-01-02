@@ -186,7 +186,7 @@ def motor_minimo():
     from ipsis.lenguaje.paquete import cargar_paquete
 
     motor = MotorV2(retriever=RecuperadorMemoria(), verificador=LiteralOffsetsVerifier(),
-                    plantillas=cargar_plantillas(cargar_paquete("es"), cargar_dominio()), idioma=cargar_paquete("es"))
+                    plantillas=cargar_plantillas(cargar_paquete(), cargar_dominio()), idioma=cargar_paquete())
     from ipsis.aplicacion.consulta import recargar_presentacion
 
     recargar_presentacion(motor)  # fija la marca inicial, como construir_motor

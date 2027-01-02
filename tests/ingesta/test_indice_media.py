@@ -227,7 +227,7 @@ def test_el_manifiesto_del_carril_no_se_confunde_con_otro_indice_de_documentos(t
     from ipsis.indice.manifiesto import ManifiestoIndice, guardar_manifiesto
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     cfg = config_recuperacion(cargar_proyecto())
     assert estado_indice("medium").estado == "sin_indice"
     nombre = nombre_coleccion_media(cfg["coleccion_base"], cfg["modelo"], cfg["version_coleccion"])
@@ -242,7 +242,7 @@ def test_sync_avisa_de_fichas_nuevas_sin_tocar_nada(tmp_path, monkeypatch, capsy
     from ipsis.recursos.mensajes import t
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     assert sincronizar(solo_plan=True).media_cambio is False
     capsys.readouterr()
     assert main(["sync", "--dry-run"]) == 0 and t("sync.media_changed") not in capsys.readouterr().out

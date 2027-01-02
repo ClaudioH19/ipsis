@@ -26,7 +26,7 @@ def preparar(salida: Path, wheels: Path):
         os.chdir(proyecto)
         fuente = proyecto / "inventario.md"
         fuente.write_text(FUENTE, encoding="utf-8")
-        for comando in (["init", "--language", "es"],
+        for comando in (["init"],
                         ["models", "download"], ["load", str(fuente)], ["index"],
                         ["deploy", "prepare", "--target", str(salida / "deploy"), "--wheel", str(paquetes[0])]):
             if main(comando) != 0:

@@ -33,7 +33,7 @@ CORPUS = CorpusBanco(directorio="../documentos", archivos=[ArchivoCorpus(ruta="m
 
 
 def _est():
-    es = cargar_paquete("es")
+    es = cargar_paquete()
     return EstadisticasLexicas.construir(list(DOCS.values()), es), es
 
 
@@ -233,7 +233,7 @@ def _corpus_sintetico():
 def test_plantilla_cubre_los_documentos_solo_con_preguntas_que_tienen_respuesta():
     from ipsis.evaluacion.golden import generar_plantilla
 
-    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete("es"), n=15)
+    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete(), n=15)
     filas = plantilla.filas
     assert len(filas) == 15 and plantilla.avisos == []
     assert {f["type"] for f in filas} == {"answerable"}  # las que mide ``ipsis evaluate``
@@ -246,7 +246,7 @@ def test_plantilla_cubre_los_documentos_solo_con_preguntas_que_tienen_respuesta(
 def test_plantilla_con_pocas_secciones_lo_avisa():
     from ipsis.evaluacion.golden import generar_plantilla
 
-    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete("es"), n=40)
+    plantilla = generar_plantilla(_corpus_sintetico(), cargar_paquete(), n=40)
     assert len(plantilla.filas) == 18
     assert any("18 secciones" in a and "agregar las tuyas" in a for a in plantilla.avisos)
 
@@ -257,7 +257,7 @@ def test_plantilla_se_relee_y_se_importa_tras_completarla(tmp_path):
     from ipsis.evaluacion.golden import escribir_plantilla, generar_plantilla
 
     corpus = _corpus_sintetico()
-    ruta_csv, ruta_leeme = escribir_plantilla(generar_plantilla(corpus, cargar_paquete("es"), n=15), tmp_path)
+    ruta_csv, ruta_leeme = escribir_plantilla(generar_plantilla(corpus, cargar_paquete(), n=15), tmp_path)
     assert "answerable" in ruta_leeme.read_text(encoding="utf-8")
     assert ruta_csv.read_bytes().startswith(b"\xef\xbb\xbf")  # BOM: Excel respeta las tildes
     assert leer_csv(ruta_csv) == []  # sin completar se ignoran
@@ -275,16 +275,15 @@ def test_plantilla_se_relee_y_se_importa_tras_completarla(tmp_path):
     leidas = leer_csv(ruta_csv)
     assert [f.id for f in leidas] == ["r001"]
     textos = {d.doc_id: d.texto_completo for d in corpus}
-    est = EstadisticasLexicas.construir(list(textos.values()), cargar_paquete("es"))
-    (caso,) = a_banco(leidas, textos, CORPUS, estadisticas=est, paquete=cargar_paquete("es")).banco.casos
+    est = EstadisticasLexicas.construir(list(textos.values()), cargar_paquete())
+    (caso,) = a_banco(leidas, textos, CORPUS, estadisticas=est, paquete=cargar_paquete()).banco.casos
     assert caso.id == "r001" and caso.respondible
 
 
-@pytest.mark.parametrize("idioma", ["es", "en", "pt"])
-def test_plantilla_en_cada_idioma(idioma):
+def test_la_plantilla_trae_las_instrucciones_del_paquete():
     from ipsis.evaluacion.golden import generar_plantilla
 
-    paquete = cargar_paquete(idioma)
+    paquete = cargar_paquete()
     plantilla = generar_plantilla(_corpus_sintetico(), paquete, n=15)
     assert plantilla.leeme == paquete.golden_instrucciones.leeme
     assert "{" not in "".join(f["instructions"] for f in plantilla.filas)  # sin variables sin reemplazar
@@ -295,5 +294,5 @@ def test_un_idioma_propio_con_los_textos_retirados_sigue_cargando(tmp_path):
     (tmp_path / "config" / "language.yaml").write_text(
         "golden_instrucciones:\n  nota_trampa: Pide algo que no esté\n  conversacionales: [hola, gracias, chao]\n"
         "  nota_respondible: Pregunta por {terminos}\n", encoding="utf-8")
-    textos = cargar_paquete("es", tmp_path).golden_instrucciones
+    textos = cargar_paquete(tmp_path).golden_instrucciones
     assert textos.nota_respondible == "Pregunta por {terminos}"

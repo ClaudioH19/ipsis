@@ -65,62 +65,56 @@ def test_un_proyecto_que_no_nombra_perfil_usa_la_configuracion_estandar():
     assert validar_asistente(v2)["perfil"] == "medium"  # en v2, «perfil» era el de dominio
 
 
-# --- reranker propio de cada idioma  ----------------------------------------------------------
-from ipsis.configuracion.perfiles import ajustes_de_idioma
-
+# --- el reranker estándar y el que fija un proyecto -------------------------------------------
 BGE = "onnx-community/bge-reranker-v2-m3-ONNX"
-MMARCO = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
 
-def test_usa_bge_con_10_candidatos_en_espanol_y_portugues():
-    for idioma in ("es", "pt", "es-CL", "PT"):
-        ajustes, candidatos = ajustes_de_idioma("medium", None, idioma)
-        assert ajustes == {"modelos": {"reranker": BGE}} and candidatos == 10
-        assert perfil_efectivo("medium", ajustes).modelos.reranker == BGE
-
-
-def test_otros_idiomas_conservan_el_reranker_del_perfil():
-    assert ajustes_de_idioma("medium", None, "en") == (None, None)
-    assert ajustes_de_idioma("medium", None, None) == (None, None)
-    assert perfil_efectivo("medium", None).modelos.reranker == MMARCO
-
-
-def test_un_proyecto_que_fija_su_reranker_lo_conserva_sin_candidatos_del_idioma():
-    propio = {"modelos": {"reranker": "Horizon-Labs/multilingual-reranker-small"}}
-    assert ajustes_de_idioma("medium", propio, "es") == (propio, None)
-
-
-def test_un_proyecto_puede_trabajar_sin_reranker_en_cualquier_idioma():
-    sin = {"modelos": {"reranker": None}}
-    for idioma in ("es", "pt", "en"):
-        ajustes, candidatos = ajustes_de_idioma("medium", sin, idioma)
-        assert perfil_efectivo("medium", ajustes).modelos.reranker is None and candidatos is None
-
-
-def test_los_ajustes_del_proyecto_se_fusionan_con_el_reranker_del_idioma():
-    ajustes, _ = ajustes_de_idioma("medium", {"recuperacion_modo": "vectorial"}, "es")
-    efectivo = perfil_efectivo("medium", ajustes)
-    assert efectivo.modelos.reranker == BGE and efectivo.recuperacion_modo == "vectorial"
-
-
-def test_el_perfil_declara_un_modelo_del_catalogo_por_idioma():
+def test_el_reranker_estandar_puntua_10_candidatos_y_esta_en_el_catalogo():
     from ipsis.modelos.catalogo import CATALOGO
 
     perfil = perfil_efectivo("medium", None)
-    assert set(perfil.reranker_por_idioma) == set(perfil.rerank_candidatos_por_idioma) == {"es", "pt"}
-    assert all(modelo in CATALOGO and CATALOGO[modelo].tarea == "reranker"
-               for modelo in perfil.reranker_por_idioma.values())
+    assert perfil.modelos.reranker == BGE and perfil.rerank_candidatos == 10
+    assert CATALOGO[BGE].tarea == "reranker"
 
 
-def test_perfil_de_instalacion_resuelve_el_idioma_del_proyecto(tmp_path, monkeypatch):
-    import re
-    from ipsis.aplicacion.proyecto import perfil_de_instalacion
+@pytest.mark.parametrize("modelo", ["Horizon-Labs/multilingual-reranker-small", None])
+def test_un_proyecto_que_fija_su_reranker_o_lo_quita_no_recibe_los_candidatos_del_estandar(modelo):
+    perfil = perfil_efectivo("medium", {"modelos": {"reranker": modelo}})
+    assert perfil.modelos.reranker == modelo and perfil.rerank_candidatos is None
+
+
+def test_los_ajustes_del_proyecto_se_fusionan_con_el_reranker_estandar():
+    efectivo = perfil_efectivo("medium", {"recuperacion_modo": "vectorial"})
+    assert efectivo.modelos.reranker == BGE and efectivo.recuperacion_modo == "vectorial"
+
+
+# --- ``language`` en proyectos anteriores (ADR 0022) ------------------------------------------
+@pytest.fixture
+def _sin_avisar(monkeypatch):
+    monkeypatch.setattr("ipsis.configuracion.esquemas._AVISADO_IDIOMA", False)
+
+
+@pytest.mark.parametrize("clave", ["idioma", "language"])
+@pytest.mark.parametrize("valor", ["es", "es-CL", "ES_cl"])
+def test_un_proyecto_que_decia_espanol_carga_sin_avisos(_sin_avisar, caplog, clave, valor):
+    cargado = validar_asistente({"config_version": 8, "nombre_asistente": "X", clave: valor})
+    assert not {"idioma", "language"} & set(cargado) and caplog.records == []
+
+
+def test_un_proyecto_en_otro_idioma_carga_y_avisa_una_sola_vez(_sin_avisar, caplog):
+    for _ in range(2):
+        cargado = validar_asistente({"config_version": 8, "nombre_asistente": "X", "idioma": "pt"})
+        assert "idioma" not in cargado
+    assert len(caplog.records) == 1 and "ipsis sync" in caplog.text and "pt" in caplog.text
+
+
+def test_configurar_un_proyecto_anterior_quita_la_linea_del_idioma(tmp_path, monkeypatch):
     from ipsis.cli import main
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--language", "es"]) == 0
-    assert perfil_de_instalacion("medium").modelos.reranker == BGE
-    asistente = (tmp_path / "config/assistant.yaml")
-    asistente.write_text(re.sub(r"(?m)^language: .*", "language: en", asistente.read_text(encoding="utf-8")),
-                         encoding="utf-8")
-    assert perfil_de_instalacion("medium").modelos.reranker == MMARCO
+    assert main(["init"]) == 0
+    asistente = tmp_path / "config/assistant.yaml"
+    asistente.write_text(asistente.read_text(encoding="utf-8") + "language: es\n", encoding="utf-8")
+    assert main(["configure", "language=en"]) == 1  # ya no es una clave
+    assert main(["configure", "assistant_name=Otro"]) == 0
+    assert "language" not in asistente.read_text(encoding="utf-8")

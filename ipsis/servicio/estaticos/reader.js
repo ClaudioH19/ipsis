@@ -2,9 +2,9 @@
 // una hoja abierta: se despliega alrededor del pasaje, sigue por las secciones vecinas al desplazarse y el campo de
 // abajo busca en ese documento. Todo es texto literal del servicio y entra al DOM con textContent, nunca como HTML.
 const RESPALDO = {
-  reader_back: "Back to the answers", reader_search: "Search this document", reader_previous: "Previous: {title}",
-  reader_next: "Next: {title}", reader_match: "“{query}”: {n} of {total}", reader_none: "“{query}” does not appear in this document.",
-  reader_start: "Start of the document", reader_end: "End of the document", reader_error: "Could not open the document. Try again.",
+  reader_back: "Volver a las respuestas", reader_search: "Buscar en este documento", reader_previous: "Anterior: {title}",
+  reader_next: "Siguiente: {title}", reader_match: "«{query}»: {n} de {total}", reader_none: "«{query}» no aparece en este documento.",
+  reader_start: "Comienzo del documento", reader_end: "Fin del documento", reader_error: "No se pudo abrir el documento. Inténtalo de nuevo.",
 };
 
 const CSS = `

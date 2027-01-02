@@ -193,7 +193,7 @@ class ComandoChat(Comando):
             print(t("chat.unknown", command=nombre))
             return
         self._cerrar_motor()  # el índice local admite un solo cliente
-        self.textos = None  # el comando pudo cambiar el idioma del proyecto
+        self.textos = None  # el comando pudo cambiar los textos del proyecto
         try:
             codigo = main(partes)
             if codigo == 130:

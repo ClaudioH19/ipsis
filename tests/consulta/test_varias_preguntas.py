@@ -25,12 +25,12 @@ class Espia(RecuperadorMemoria):
         return super().recuperar(consulta, limite, filtro)
 
 
-def motor(idioma="es", **varias):
+def motor(**varias):
     recuperador = Espia()
     opciones = {"corregir_erratas": False}
     if varias:
         opciones["varias_preguntas"] = varias
-    m = MotorV2(retriever=recuperador, verificador=LiteralOffsetsVerifier(), idioma=cargar_paquete(idioma),
+    m = MotorV2(retriever=recuperador, verificador=LiteralOffsetsVerifier(), idioma=cargar_paquete(),
                 opciones=opciones, plantillas={})
     return m, recuperador
 
@@ -135,16 +135,6 @@ def test_la_api_publica_los_grupos_y_valida_contra_el_esquema():
     assert {f["question_index"] for f in volcado["fragments"]} == {1, 2, 3}
     assert volcado["has_more"] is False
     assert volcado["status"] == "related" and volcado["response_mode"] == "ranked_sources"
-
-
-@pytest.mark.parametrize("idioma,mensaje", [
-    ("en", "How long is the warranty on the purifier? When is the purifier refund paid?"),
-    ("pt", "Quanto dura a garantia do purificador? Quando se paga o reembolso do purificador?"),
-])
-def test_funciona_igual_en_ingles_y_portugues(idioma, mensaje):
-    m, r = motor(idioma)
-    resultado = m.consultar(mensaje, "s")
-    assert len(r.preguntas) == 2 and len(resultado.contrato_http["grupos_preguntas"]) == 2
 
 
 def test_el_presupuesto_se_reparte_y_la_segunda_pregunta_no_se_queda_sin_tiempo():

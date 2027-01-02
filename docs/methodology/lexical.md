@@ -5,11 +5,11 @@ The part of the search that looks at words. It uses no model, takes a few millis
 ## From text to terms
 
 `terminos(text, pack)` is the **only** path from text to terms, the same when indexing and when asking: Unicode words (`\w+`)
-→ lower case → no accents (Latin script only) → the language's Snowball stem, if its pack defines one. That is why
+→ lower case → no accents (Latin script only) → the Snowball stem of Spanish. That is why
 "contrasena" already matches "contraseña".
 
-Each pack also lists its function words, with their informal spellings ("q", "pa", "pra", "u", the pieces of "don't"), and its
-generic words ("hacer", "días", "often"). They are searched like any other; what they do not do is count as content when a
+The pack also lists the function words, with their informal spellings ("q", "pa"), and the
+generic words ("hacer", "días"). They are searched like any other; what they do not do is count as content when a
 message with several questions is split, or when looking for synonyms.
 
 ## BM25
@@ -36,10 +36,9 @@ words of the documents. The rules are conservative:
 
 - never a word that is recognized: stopwords, generic words, corpus words,
   words of the pack's synonym groups ("compu"), or words whose stem is a
-  lemma of the language's master lexicon (`<lang>.lexicon.tsv`). "feriados",
+  lemma of the master lexicon (`es.lexicon.tsv`). "feriados",
   "orina" or "bus" are real words the corpus lacks, and correcting them
-  would search something else. Fallback packs have
-  no lexicon and correct nothing;
+  would search something else;
 - never a proper noun or an acronym: a capital letter outside the first word
   ("Atacama", "Copa", "HDMI") is left as written;
 - edit: Damerau-Levenshtein distance 1 (2 from 8 letters) to a corpus form,
@@ -78,17 +77,16 @@ before this has no pairs and corrects without context until it is rebuilt.
 In the typo bank (`tests/datos/banco_erratas`) it made no difference; it stays
 on because it costs nothing and can help corpora with many real-word typos.
 
-What is left alone on purpose: typos that form another real word ("férias" →
-"feias") and short words whose stem collides with one ("veca").
+What is left alone on purpose: typos that form another real word and short words whose stem collides with one ("veca").
 
 ## Synonyms
 
 A word of the question that is not in the documents is also searched as its synonyms that are. The project's groups
-(`config/domain.yaml`) weigh like the word itself, the lists of each pack half and the packaged dictionaries 0.3. Only the BM25
+(`config/domain.yaml`) weigh like the word itself, the lists of the pack half and the packaged dictionaries 0.3. Only the BM25
 query changes: the dense vector and the reranker keep the original question. The rule, its measurements and its limits are in
 [ADR 0017](../decisions/0017-synonyms-in-the-search.md).
 
-The dictionaries are in `ipsis/recursos/sinonimos/` (WordNet, LibreOffice thesauri and Wiktionary for es, en and pt):
+The dictionaries are in `ipsis/recursos/sinonimos/` (WordNet, the LibreOffice thesaurus and Wiktionary):
 
 | Files | Used for |
 |---|---|
@@ -101,7 +99,7 @@ Where they come from, their licenses and how to rebuild them without network are
 
 ## Limits
 
-- A language without a stemmer uses whole words; without a lexicon, nothing is corrected.
+- A project can change the `stemmer` in `config/language.yaml`; without one, whole words are compared.
 - A paraphrase without words in common depends on the dense vector and the reranker.
 
 ## Tests

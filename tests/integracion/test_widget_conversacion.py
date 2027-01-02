@@ -5,7 +5,7 @@ import pytest
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
-from ipsis.aplicacion.proyecto import interfaz_del_idioma  # noqa: E402
+from ipsis.aplicacion.proyecto import interfaz_del_widget  # noqa: E402
 from tests.integracion.test_widget_browser import _publico_varias, navegador, servidor_widget  # noqa: E402, F401
 
 TEMA, SEGUIMIENTO = "¿Cuánto es el viático diario?", "¿y en el extranjero?"
@@ -21,7 +21,7 @@ def _abrir(navegador, base, *, memoria=True, ancho=390, respuesta=None, estado=N
     recibido = []
     page = navegador.new_page(viewport={"width": ancho, "height": 760}, reduced_motion="reduce")
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Biblioteca", "response_mode": "ranked_sources",
-                                                      "greeting": "Hola.", "interface": interfaz_del_idioma("es")}))
+                                                      "greeting": "Hola.", "interface": interfaz_del_widget()}))
 
     def responder(r):
         cuerpo = r.request.post_data_json

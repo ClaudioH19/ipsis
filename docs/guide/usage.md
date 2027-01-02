@@ -5,8 +5,7 @@ Installation is in [installation.md](installation.md); the
 server, Docker and run modes in [deployment.md](deployment.md). Every
 configuration file is described in [configuration.md](configuration.md).
 
-> The CLI speaks English by default. Set `IPSIS_LANG=es` to get every message
-> in Spanish; commands and file names stay the same.
+> ipsis speaks Spanish only; commands, file names and keys are in English.
 
 ## Workflow
 
@@ -50,8 +49,8 @@ Every answer has a status, and the widget renders each one differently:
 |---|---|
 | `ok` | A direct answer. v2 does not produce it (it belonged to the retired v1 engine); the API still declares it for older clients |
 | `related` | The ranked sources found for review: v2 shows them with their citation and does not claim any is the answer |
-| `no_answer` | It is not in the documents. With `plan: clarification`, the question does not say what it is about ("Who approves it?" with no previous conversation) and the assistant asks for the topic |
-| `conversational` | A greeting, thanks, goodbye or "what can you do?" |
+| `no_answer` | It is not in the documents. With `plan: clarification`, the question does not say what it is about («¿Quién lo aprueba?» with no previous conversation) and the assistant asks for the topic |
+| `conversational` | A greeting, thanks, goodbye or «¿qué puedes hacer?» |
 
 The assistant never writes content: the text comes literally from your
 documents, and the citations (document, section and offsets) go underneath
@@ -59,8 +58,8 @@ so anyone can check it.
 
 ## The terminal: menu and interactive mode
 
-`ipsis help` prints every command grouped by task (Start, Documents, Ask,
-Customize, Measure, Deploy and operate) with examples;
+`ipsis help` prints every command grouped by task (Empezar, Documentos, Preguntar, Personalizar,
+Medir, Desplegar y operar) with examples;
 `ipsis` with no arguments does the same when its output is not a terminal. `ipsis help <command>` prints the options of one command, the same
 as `ipsis <command> --help`.
 
@@ -89,22 +88,22 @@ The answer reads as in the widget: one open source, with a line that says why it
 their name. The first one is the closest to the question, not necessarily the answer.
 
 ```text
-› how long is the internship?
+› ¿cuántas horas dura la práctica?
 
-  It may depend on your case. Which one is yours?
+  Puede cambiar según tu caso. ¿Cuál es el tuyo?
 
-  1  Professional Internship I · Closest match
-     Matches: internship
-     … Professional Internship I lasts at least 160 hours.
-     Article 15, Internship Rules
+  1  Práctica Profesional I · La más cercana
+     Coincide en: horas, práctica
+     … La Práctica Profesional I tiene una duración mínima de 160 horas cronológicas.
+     Artículo 15, Reglamento de Prácticas
 
-  2  Initial Internship
-  3  Professional Internship II
+  2  Práctica Inicial
+  3  Práctica Profesional II
 
-  A number from 1 to 3 opens that source · /context reads around it · /more finds others
+  Un número del 1 al 3 abre esa fuente · /context lee alrededor · /more busca otras
 ```
 
-What the assistant says is in the language of the project; the help of the console, in the one of `IPSIS_LANG`. `/context` works
+`/context` works
 even with `document_reading` off: that option decides what the visitors of the widget see, not whoever has the documents. The
 terminal does not show images: it says that the source has them.
 
@@ -170,8 +169,8 @@ using the previous one. Each rebuild leaves the previous version on disk, for ro
 
 | Command | What it does |
 |---|---|
-| `ipsis init [--language en] [--assistant-name N] [--domain-description D] [--force]` | Creates `config/` and `documents/`. The language defaults to `en` (or `es` with `IPSIS_LANG=es`). Without `--force` it never overwrites an existing project |
-| `ipsis configure key=value …` | Edits `assistant.yaml`: `assistant_name`, `domain_description`, `language`, `cors_origins`, `widget_keys` (lists separated by commas) and `query_log.enabled` (true or false) |
+| `ipsis init [--assistant-name N] [--domain-description D] [--force]` | Creates `config/` and `documents/`. Without `--force` it never overwrites an existing project |
+| `ipsis configure key=value …` | Edits `assistant.yaml`: `assistant_name`, `domain_description`, `cors_origins`, `widget_keys` (lists separated by commas) and `query_log.enabled` (true or false) |
 | `ipsis snapshot-config [--output PATH]` | Writes the effective configuration with every default resolved |
 
 ### Models
@@ -204,7 +203,7 @@ using the previous one. Each rebuild leaves the previous version on disk, for ro
 
 | Command | What it does |
 |---|---|
-| `ipsis doctor` | Read-only diagnosis: configuration, model settings, language, stemmer, models, index, golden set, CORS, personality and mode. Every error comes with its action. Exits with 0 when there are no errors |
+| `ipsis doctor` | Read-only diagnosis: configuration, model settings, your own texts, stemmer, models, index, golden set, CORS, personality and mode. Every error comes with its action. Exits with 0 when there are no errors |
 | `ipsis audit [--from DATE] [--to DATE]` / `ipsis audit --trace ID` | Reviews the query log: statuses, rules, tones and whether every piece of evidence is still literal in the corpus. With `--from`/`--to` (`YYYY-MM-DD` or ISO 8601, UTC by default, inclusive) it only counts that range. `--trace` shows an original query and its steps by `consulta_id`, without running it or accessing the corpus. Turn the log on with `ipsis configure query_log.enabled=true` |
 
 ### Personality
@@ -216,7 +215,7 @@ requires reindexing.
 |---|---|
 | `ipsis personality show` | Active tone, variety and avatar (placement, size, gaze, colors, events with a fallback) |
 | `ipsis personality validate` | Checks `personality.yaml`, your own templates and the avatar. Exits with 1 on errors |
-| `ipsis personality tone list` | Tones for the project language, with an example of each |
+| `ipsis personality tone list` | The tones, with an example of each |
 | `ipsis personality tone apply <tone>` | Activates `cordial`, `formal`, `serious`, `upbeat`, `friendly`, `empathetic` or `direct` |
 | `ipsis personality tone try [--tone T] [--situation S]` | Prints the variants with the project variables filled in |
 | `ipsis personality avatar list` | Included and imported avatars |
@@ -278,7 +277,6 @@ source titles and excerpts, a top search field and expandable context.
 
 | Variable | Effect |
 |---|---|
-| `IPSIS_LANG` | `es` for Spanish messages (CLI and admin panel); English otherwise |
 | `IPSIS_MODELS_DIR` | Folder of the global model cache |
 | `HF_HUB_OFFLINE=1` | Never use the network |
 | `IPSIS_ONNX_THREADS` | onnxruntime threads |

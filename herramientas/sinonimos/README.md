@@ -11,13 +11,13 @@ Las fuentes y condiciones de activación están en
 Desde la raíz del repositorio:
 
 ```bash
-python herramientas/sinonimos/construir.py all
-python herramientas/sinonimos/construir.py all --offline
-python herramientas/sinonimos/construir.py all --check
+python herramientas/sinonimos/construir.py
+python herramientas/sinonimos/construir.py --offline
+python herramientas/sinonimos/construir.py --check
 ```
 
 En Windows usar `.venv\Scripts\python.exe` en lugar de `python`.
-`es`, `en` y `pt` permiten construir un solo idioma. Las rutas por defecto se
+Las rutas por defecto se
 resuelven respecto al repositorio, aunque el comando se invoque desde otra
 carpeta. `--cache`, `--output` y `--sources` permiten rutas explícitas.
 
@@ -33,25 +33,27 @@ carpeta. `--cache`, `--output` y `--sources` permiten rutas explícitas.
   Revisar el motivo y eliminar únicamente el archivo corrupto de la caché
   antes de repetir. Nunca reemplazar el hash esperado por el de un error HTTP.
 
-Las tres fuentes fueron aprobadas el 2026-10-06. Se pueden reconstruir así:
+Las fuentes fueron aprobadas el 2026-10-06. Las de inglés y portugués se retiraron el
+2027-01-02 ([ADR 0022](../../docs/decisions/0022-spanish-only.md)); siguen en el historial de git,
+hasta el commit `cb1f34f`. Las tablas se pueden reconstruir así:
 
 ```bash
-python herramientas/sinonimos/construir.py all --offline --output ipsis/recursos/sinonimos
-python herramientas/sinonimos/construir.py all --check --output ipsis/recursos/sinonimos
+python herramientas/sinonimos/construir.py --offline --output ipsis/recursos/sinonimos
+python herramientas/sinonimos/construir.py --check --output ipsis/recursos/sinonimos
 ```
 
 Ese comando produce archivos. La búsqueda lee de ellos el léxico maestro, los
 tesauros y las aristas de sinónimos de Wiktionary, y solo usa un par si lo
 respaldan dos fuentes o es un sinónimo directo de una acepción
 ([ADR 0017](../../docs/decisions/0017-synonyms-in-the-search.md)). Las tablas
-filtradas `<idioma>.tsv` y las formas morfológicas son material de desarrollo.
+filtradas `es.tsv` y las formas morfológicas son material de desarrollo.
 Si cambia un archivo, cambia su hash en el manifiesto y cada proyecto rehace
 su caché de sinónimos al arrancar.
 
 Para guardar por primera vez originales ya descargados desde otra carpeta:
 
 ```bash
-python herramientas/sinonimos/construir.py all --cache .cache/sinonimos/fuentes --archive-sources herramientas/sinonimos/datos/fuentes
+python herramientas/sinonimos/construir.py --cache .cache/sinonimos/fuentes --archive-sources herramientas/sinonimos/datos/fuentes
 ```
 
 El archivado verifica las fuentes offline y conserva los TAB comprimidos con
@@ -59,47 +61,40 @@ fecha gzip fija. Rechaza sustituir un original existente por datos distintos.
 
 ## Archivos producidos
 
-- `<idioma>.tsv`: cabecera comentada, una fila por `synset_id`, categoría
+- `es.tsv`: cabecera comentada, una fila por `synset_id`, categoría
   gramatical y lemas separados por tabuladores; UTF-8, Unicode NFC, LF.
-- `<idioma>.lexicon.tsv`: léxico maestro completo, sin filtros ni cambios
+- `es.lexicon.tsv`: léxico maestro completo, sin filtros ni cambios
   de mayúsculas o tildes. Conserva todos los sentidos, expresiones y grupos
   de un solo lema. Es TSV con escapado CSV para preservar cualquier carácter.
   Permite revisar y modificar los filtros sin perder datos.
-- `<idioma>.manifest.json`: versión del conversor, procedencia, filtros,
+- `es.manifest.json`: versión del conversor, procedencia, filtros,
   conteos de entrada y descartes, tamaño y SHA-256 del TSV.
 - `licencias/`: avisos y citas originales, sin cambios, también verificados
   con SHA-256. Las licencias de los datos se conservan separadas de la AGPL
   del código.
-- `FUENTES.md`: índice de atribuciones de los idiomas de la carpeta.
-  Construir un idioma conserva las atribuciones de los demás.
+- `FUENTES.md`: índice de atribuciones.
 
-## Vocabulario ampliado con tesauros
+## Vocabulario ampliado con un tesauro
 
-El conversor v3 incorpora cuatro tesauros de la distribución LibreOffice,
-fijados al commit `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4`: OpenThesaurus
-español, WordNet 2.1/MyThes inglés y las variantes portuguesas pt_PT/pt_BR.
+El conversor v3 incorpora OpenThesaurus español, de la distribución LibreOffice,
+fijado al commit `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4`.
 Los originales comprimidos y avisos están en `datos/tesauros/`; ya no se
 necesita volver a descargarlos. `fuentes.json` conserva las URL y hashes.
 
-| Idioma | Formas/expresiones WordNet | Vocabulario combinado | Incorporadas | Palabras alfabéticas minúsculas nuevas |
-|---|---|---|---|---|
-| es | 90.899 | 96.633 | 5.734 | 4.985 |
-| en | 128.009 | 193.124 | 65.115 | 14.171 |
-| pt | 54.071 | 94.108 | 40.037 | 38.159 |
+| Formas/expresiones WordNet | Vocabulario combinado | Incorporadas | Palabras alfabéticas minúsculas nuevas |
+|---|---|---|---|
+| 90.899 | 96.633 | 5.734 | 4.985 |
 
-El total combinado es **383.865 formas/expresiones**: **110.886** adicionales
-(40,6%). Se deduplica por escritura exacta dentro de cada idioma; se
-conservan mayúsculas y expresiones. No equivale a 383.865 palabras sueltas:
-las incorporaciones de palabras alfabéticas minúsculas suman **57.315**.
-No se generan conjugaciones ni se afirma que todo el vocabulario sea
+Se deduplica por escritura exacta; se conservan mayúsculas y expresiones, así que
+no equivale a 96.633 palabras sueltas. No se generan conjugaciones ni se afirma que todo el vocabulario sea
 intercambiable. Los lemas de WordNet y las tablas filtradas siguen teniendo
 sus propios recuentos.
 
-- `<idioma>.thesaurus.tsv`: una fila por entrada/sentido del tesauro,
+- `es.thesaurus.tsv`: una fila por entrada/sentido del tesauro,
   columnas `source_id`, `entry_id`, `headword`, `label`, `terms...`.
   Conserva etiquetas, orden, duplicados y anotaciones originales. Las
   filas son dirigidas y no se fusionan con synsets ni entre sí.
-- `<idioma>.vocabulary.tsv`: índice de formas únicas, seguido de los ID
+- `es.vocabulary.tsv`: índice de formas únicas, seguido de los ID
   de sus fuentes. Incluye lemas WordNet y entradas/términos de tesauro;
   excluye términos marcados como `antonym`, `generic term`, `related term`
   o `similar term`. Una palabra puede aparecer por otra entrada legítima.
@@ -107,18 +102,17 @@ sus propios recuentos.
 - Los manifiestos registran cada complemento, sus conteos, aportes y hashes
   de los nuevos archivos. Los avisos figuran también en `FUENTES.md`.
 
-MyThes declara su codificación en la primera línea: español usa ISO8859-1;
-los otros tres, UTF-8. La salida usa TSV con escapado CSV y UTF-8. Los
+MyThes declara su codificación en la primera línea: ISO8859-1. La salida usa TSV con escapado CSV y UTF-8. Los
 originales mantienen sus bytes y licencias. Presupuesto independiente:
 64 MiB por archivo de complemento. De estos archivos, la búsqueda usa
-`<idioma>.thesaurus.tsv`.
+`es.thesaurus.tsv`.
 
-Los comandos habituales `all` y `all --check` reconstruyen también estos
+Los comandos habituales, con y sin `--check`, reconstruyen también estos
 archivos offline. Para actualizar, `--supplement-cache <carpeta>` permite
 otra carpeta de entradas. Para archivar entradas locales verificadas:
 
 ```bash
-python herramientas/sinonimos/construir.py all --supplement-cache <carpeta> --archive-supplements <archivo-nuevo>
+python herramientas/sinonimos/construir.py --supplement-cache <carpeta> --archive-supplements <archivo-nuevo>
 ```
 
 El archivado rechaza reemplazar originales distintos: generar en una
@@ -129,7 +123,7 @@ mañana no introduce fechas nuevas. Versionar TSV, manifiestos, avisos y
 FUENTES juntos, además de los originales comprimidos en `datos/fuentes/`.
 La caché temporal ya no es necesaria para reconstruir la misma versión.
 
-## Diccionarios extensos: español, inglés y portugués
+## Diccionario extenso
 
 > **Las descargas completas (`datos/diccionarios/`, 785 MB) ya no están en el
 > árbol de trabajo**; siguen en el historial de git y están en `.gitignore`.
@@ -140,14 +134,14 @@ La caché temporal ya no es necesaria para reconstruir la misma versión.
 
 El conversor v4 incorpora también las instantáneas de Wiktionary publicadas
 por [Kaikki](https://kaikki.org/dictionary/), extraídas el 2026-10-03 del dump
-enwiktionary 2026-09-02. La edición inglesa incluye datos léxicos de los tres
-idiomas, no solamente inglés. Se descargaron **los tres archivos completos**.
+enwiktionary 2026-09-02. La edición inglesa incluye los datos léxicos del español.
+Se descargó **el archivo completo**.
 
-- `datos/diccionarios/<idioma>.jsonl.gz.<parte>.part`: el gzip original,
+- `datos/diccionarios/es.jsonl.gz.<parte>.part`: el gzip original,
   dividido sin pérdida en bloques de hasta 24 MiB. Concatenar las partes
-  en el orden de `diccionarios.json` reproduce exactamente la descarga.
-  Suman 675.305.401 bytes; cada parte tiene hash y también el gzip completo.
-- `datos/diccionarios/<idioma>.lexical.<parte>.jsonl.gz`: proyecciones léxicas
+  en el orden de `diccionarios.json` reproduce exactamente la descarga;
+  cada parte tiene hash y también el gzip completo.
+- `datos/diccionarios/es.lexical.<parte>.jsonl.gz`: proyecciones léxicas
   locales verificadas para reconstruir más rápido. Conservan palabra,
   idioma, POS, flexiones, glosas, etiquetas, identidades de sentido,
   `form_of`, `alt_of` y sinonimia. El original completo sigue disponible
@@ -163,14 +157,11 @@ el texto de CC BY-SA 4.0 y las páginas originales de procedencia. Las
 licencias de las fuentes anteriores siguen aplicándose a sus respectivos
 datos; no se relicencia todo el inventario combinado bajo una sola licencia.
 
-| Idioma | Inventario anterior | Inventario ampliado | Incorporaciones | Formas clasificadas como lemas | Registros de sinonimia |
-|---|---|---|---|---|---|
-| es | 96.633 | 1.325.362 | 1.228.729 | 108.026 | 56.585 |
-| en | 193.124 | 1.740.739 | 1.547.615 | 758.100 | 725.169 |
-| pt | 94.108 | 569.099 | 474.991 | 73.068 | 62.643 |
+| Inventario anterior | Inventario ampliado | Incorporaciones | Formas clasificadas como lemas | Registros de sinonimia |
+|---|---|---|---|---|
+| 96.633 | 1.325.362 | 1.228.729 | 108.026 | 56.585 |
 
-Inventario combinado: **3.635.200 formas únicas por idioma agregado**,
-frente a 383.865; se incorporan **3.251.335** formas. La clasificación
+La clasificación
 como lema se refiere a los registros del nuevo diccionario; el inventario
 también conserva flexiones, variantes, expresiones y nombres propios.
 Las clases pueden solaparse. Los registros de sinonimia conservan la
@@ -179,21 +170,21 @@ pares únicos. Todas las cantidades exactas están en los manifiestos.
 
 Nuevos derivados en `ipsis/recursos/sinonimos/diccionarios/`:
 
-- `<idioma>.vocabulary.tsv.gz`: inventario combinado sin duplicados de
+- `es.vocabulary.tsv.gz`: inventario combinado sin duplicados de
   escritura exacta, con tipos léxicos. Distingue `lemma`, `inflected_entry`,
   `inflected_form`, `alternative`, `explicit_synonym`, `legacy_vocabulary`
   y `unclassified_entry`. Una forma puede tener varios tipos. La procedencia
-  anterior se consulta en `<idioma>.vocabulary.tsv`; el manifiesto fija su hash.
-- `<idioma>.forms.tsv.gz`: formas declaradas por la fuente, palabra de
+  anterior se consulta en `es.vocabulary.tsv`; el manifiesto fija su hash.
+- `es.forms.tsv.gz`: formas declaradas por la fuente, palabra de
   entrada, POS, etiquetas y origen. No se inventan conjugaciones. Se
   excluyen encabezados de tabla, transliteraciones, IPA y marcadores vacíos
   del índice; la proyección original permite revisar esos descartes.
-- `<idioma>.synonym-edges.tsv.gz`: relaciones de sinonimia explícitas,
+- `es.synonym-edges.tsv.gz`: relaciones de sinonimia explícitas,
   dirigidas, con sentido y calificadores. No contiene antónimos,
   traducciones ni equivalencias creadas a partir de flexiones.
-- `<idioma>.entries.<parte>.jsonl.gz`: vista léxica de cada registro,
+- `es.entries.<parte>.jsonl.gz`: vista léxica de cada registro,
   con identidad estable y glosas para revisión; no se usa para responder.
-- `<idioma>.manifest.json`: conteos separados, fuente, avisos y hashes.
+- `es.manifest.json`: conteos separados, fuente, avisos y hashes.
 
 `lemma` clasifica entradas sin indicación de flexión/variante en sus
 sentidos; es una clasificación del extractor, no una certificación normativa.
@@ -201,12 +192,12 @@ Los nombres propios, expresiones y formas flexionadas permanecen identificables.
 Ninguna cifra equivale a una lista completa de todas las palabras de un idioma,
 ni implica que cada entrada tenga un sinónimo intercambiable en cualquier contexto.
 
-Los comandos habituales `all` y `all --check` incluyen estos archivos.
+Los comandos habituales incluyen estos archivos.
 Siempre verifican los originales completos y las proyecciones, sin red.
 Para auditar o modificar la proyección, analizar directamente los originales:
 
 ```bash
-python herramientas/sinonimos/construir.py all --raw-dictionaries --check
+python herramientas/sinonimos/construir.py --raw-dictionaries --check
 ```
 
 El modo original procesa varios GiB descomprimidos y tarda más. Las pruebas
@@ -214,7 +205,7 @@ comparan también el resultado de la proyección con el original. Los archivos
 comprimidos nuevos se incluyen en el wheel; el sdist conserva además todos
 los originales, proyecciones locales y herramientas de desarrollo. No hay
 descargas al instalar. De esta carpeta, la búsqueda solo lee
-`<idioma>.synonym-edges.tsv.gz`.
+`es.synonym-edges.tsv.gz`.
 
 Para actualizar: descargar una instantánea nueva a una carpeta de revisión,
 verificar idioma/formato, fijar su fecha y hash en `diccionarios.json`, y usar
@@ -225,8 +216,8 @@ Conservar los avisos y revisar conteos y cambios antes de versionar el conjunto.
 ## Filtros y límites
 
 Los valores actuales son `max_members=8`, `max_senses=3` y 2 MiB de TSV
-filtrado por idioma; el léxico maestro tiene un presupuesto independiente
-de 16 MiB por idioma. El límite de un sentido de la primera vista previa
+filtrado; el léxico maestro tiene un presupuesto independiente
+de 16 MiB. El límite de un sentido de la primera vista previa
 se amplió a tres para conservar más palabras, sin fusionar sus acepciones.
 El recuento de sentidos considera todas las categorías y los
 grupos que después se excluyen por tamaño. Compartir un lema no fusiona
@@ -238,8 +229,7 @@ guiones, cifras y signos. No se generan plurales/conjugaciones artificiales.
 Esto limita cobertura y conserva el carácter conservador de la primera
 entrega; no garantiza que cada sustitución sea correcta en un documento.
 El lector OMW admite las dos variantes reales `lemma` y `spa:lemma`, y
-salta las definiciones de cuatro columnas. El lector WN-LMF comprueba idioma
-y versión, no consulta el DTD externo y no sigue relaciones de antonimia.
+salta las definiciones de cuatro columnas.
 
 ## Pruebas
 
@@ -249,7 +239,7 @@ python -m pytest -q tests/lenguaje/test_construir_sinonimos.py -m slow
 ```
 
 Las pruebas rápidas usan fuentes sintéticas. La prueba lenta reconstruye
-los tres idiomas desde los originales del repositorio y los compara,
+las tablas desde los originales del repositorio y las compara,
 sin consultar `.cache` ni acceder a la red. Además se comprueba un aviso
 corrupto, polisemia entre categorías, grupos grandes, Unicode, presupuesto
 de salida y que `--check` detecte cambios sin sobrescribirlos.
@@ -281,6 +271,6 @@ conversor para poder reconstruir sin descargas.
    los artefactos juntos. Conservar las licencias aplicables a cada archivo.
 7. Antes de activarla, medir consultas, conversaciones y universal contra
    la misma revisión del código. Ningún caso erróneo nuevo y ninguna
-   respuesta correcta perdida por perfil/idioma; informar media y p95.
+   respuesta correcta perdida; informar media y p95.
 8. Comprobar wheel/sdist, pruebas y documentación; crear un commit del grupo
    coherente. Push solo si se solicita.

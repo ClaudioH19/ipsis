@@ -1,8 +1,8 @@
 """Mide la memoria de la conversación: qué hereda cada turno y en qué lugar sale la fuente correcta, con y sin ella.
 
-    python tests/datos/banco_conversaciones/medir.py <salida.json> [es,en,pt]
+    python tests/datos/banco_conversaciones/medir.py <salida.json>
 
-Tres pruebas por idioma, cada una sobre los documentos de su banco:
+Tres pruebas, cada una sobre los documentos de su banco:
 
 - ``conversaciones`` e ``informales``: conversaciones escritas a mano. «Seguimientos» son los turnos con ``hereda: true``.
 - ``sueltas``: las preguntas de los bancos de consultas, informal, garantías y validación, barajadas con una semilla
@@ -28,7 +28,6 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parent
 DATOS = RAIZ.parent
-IDIOMAS = ("es", "en", "pt")
 # Carpeta con los documentos -> bancos cuyas preguntas se hacen sobre ellos.
 SUELTAS = {"banco_consultas": ("banco_consultas", "banco_informal"), "banco_garantias": ("banco_garantias",),
            "banco_validacion": ("banco_validacion",)}
@@ -93,41 +92,41 @@ def resumir(filas: list[dict]) -> dict:
             "otras": lugares([f for f in filas if not f["hereda"]])}
 
 
-def pruebas(idioma: str, corpus: str) -> dict[str, list[list[dict]]]:
+def pruebas(corpus: str) -> dict[str, list[list[dict]]]:
     """Nombre de la prueba -> conversaciones, para los documentos de ``corpus``."""
-    casos = [c for banco in SUELTAS[corpus] for c in _yaml(DATOS / banco / idioma / "casos.yaml")]
+    casos = [c for banco in SUELTAS[corpus] for c in _yaml(DATOS / banco / "es" / "casos.yaml")]
     random.Random(SEMILLA).shuffle(casos)
     salida = {f"sueltas_{corpus.removeprefix('banco_')}": [[{"pregunta": c["pregunta"], "respuesta": c.get("respuesta")}
                                                            for c in casos]]}
     if corpus == "banco_consultas":
-        salida |= {n: [c["turnos"] for c in _yaml(RAIZ / idioma / f"{n}.yaml")] for n in ("conversaciones", "informales")}
+        salida |= {n: [c["turnos"] for c in _yaml(RAIZ / "es" / f"{n}.yaml")] for n in ("conversaciones", "informales")}
     return salida
 
 
-def medir_motor(motor, idioma: str, corpus: str) -> dict:
+def medir_motor(motor, corpus: str) -> dict:
     salida = {}
-    for nombre, conversaciones in pruebas(idioma, corpus).items():
+    for nombre, conversaciones in pruebas(corpus).items():
         filas = [f for turnos in conversaciones for f in recorrer(motor, turnos, solo_heredados=nombre.startswith("sueltas"))]
         salida[nombre] = {"resumen": resumir(filas), "turnos": filas}
     return salida
 
 
-def medir(idioma: str, corpus: str) -> dict:
+def medir(corpus: str) -> dict:
     from ipsis.aplicacion.consulta import construir_motor_del_proyecto
     from ipsis.cli import main
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil, idioma_activo, perfil_activo
 
     previo, anterior = (idioma_activo(), perfil_activo()), Path.cwd()
-    with tempfile.TemporaryDirectory(prefix=f"conversaciones_{idioma}_", ignore_cleanup_errors=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix="conversaciones_", ignore_cleanup_errors=True) as tmp:
         motor = None
         try:
             os.chdir(tmp)
             with contextlib.redirect_stdout(io.StringIO()):
-                assert main(["init", "--language", idioma]) == 0
-                assert main(["load", str(DATOS / corpus / idioma / "corpus")]) == 0
+                assert main(["init"]) == 0
+                assert main(["load", str(DATOS / corpus / "es" / "corpus")]) == 0
                 assert main(["index"]) == 0
             motor = construir_motor_del_proyecto()
-            return medir_motor(motor, idioma, corpus)
+            return medir_motor(motor, corpus)
         finally:
             if motor is not None:
                 motor.cerrar()
@@ -136,28 +135,26 @@ def medir(idioma: str, corpus: str) -> dict:
             configurar_perfil(previo[1])
 
 
-def linea(idioma: str, nombre: str, r: dict) -> str:
+def linea(nombre: str, r: dict) -> str:
     def cambio(g: dict) -> str:
         return (f"primera {g['sin_primera']} → {g['con_primera']}, entre las {PRIMERAS} primeras "
                 f"{g['sin_primeras']} → {g['con_primeras']} de {g['n']}")
 
     if nombre.startswith("sueltas"):
-        return (f"{idioma} {nombre}: heredan {r['heredan']} de {r['turnos']}; de esas, con respuesta: "
+        return (f"{nombre}: heredan {r['heredan']} de {r['turnos']}; de esas, con respuesta: "
                 f"{cambio(r['heredados_con_respuesta'])}")
-    return (f"{idioma} {nombre}: seguimientos {cambio(r['seguimientos'])}; otras {cambio(r['otras'])}; "
+    return (f"{nombre}: seguimientos {cambio(r['seguimientos'])}; otras {cambio(r['otras'])}; "
             f"herencia indebida {r['herencia_indebida']}, perdida {r['herencia_perdida']}")
 
 
 def main_cli(argv: list[str]) -> None:
     salida = Path(argv[0])
-    idiomas = (argv[1] if len(argv) > 1 else ",".join(IDIOMAS)).split(",")
     resultado: dict = {}
-    for idioma in idiomas:
-        for corpus in SUELTAS:
-            medido = medir(idioma, corpus)
-            resultado.setdefault(idioma, {}).update(medido)
-            for nombre, m in medido.items():
-                print(linea(idioma, nombre, m["resumen"]), flush=True)
+    for corpus in SUELTAS:
+        medido = medir(corpus)
+        resultado.update(medido)
+        for nombre, m in medido.items():
+            print(linea(nombre, m["resumen"]), flush=True)
     salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

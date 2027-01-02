@@ -5,9 +5,6 @@ La instalación está en [instalacion.md](instalacion.md); el
 VPS, Docker y los modos, en [despliegue.md](despliegue.md). El detalle de cada archivo de configuración
 está en [configuracion.md](configuracion.md).
 
-> La línea de comandos habla inglés por defecto. Con `IPSIS_LANG=es` todos los
-> mensajes salen en español; los comandos y los nombres de archivo no cambian.
-
 ## Ciclo de trabajo
 
 ```text
@@ -108,7 +105,7 @@ demás por su nombre. La primera es la más cercana a la pregunta, no necesariam
   Un número del 1 al 3 abre esa fuente · /context lee alrededor · /more busca otras
 ```
 
-Lo que dice el asistente va en el idioma del proyecto; las ayudas de la consola, en el de `IPSIS_LANG`. `/context` funciona
+`/context` funciona
 aunque `document_reading` esté apagado: esa opción decide qué ven los visitantes del widget, no quien tiene los documentos. Las
 imágenes no se ven en la terminal: se avisa que la fuente las tiene.
 
@@ -155,8 +152,8 @@ las borra. Si `ipsis serve` está usando el mismo índice local, deténlo antes 
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis init [--language en] [--assistant-name N] [--domain-description D] [--force]` | Crea `config/` y `documents/`. El idioma por defecto es `en` (o `es` con `IPSIS_LANG=es`). Sin `--force` no pisa un proyecto existente |
-| `ipsis configure clave=valor …` | Edita `assistant.yaml`: `assistant_name`, `domain_description`, `language`, `cors_origins`, `widget_keys` (listas separadas por coma) y `query_log.enabled` (true o false) |
+| `ipsis init [--assistant-name N] [--domain-description D] [--force]` | Crea `config/` y `documents/`. Sin `--force` no pisa un proyecto existente |
+| `ipsis configure clave=valor …` | Edita `assistant.yaml`: `assistant_name`, `domain_description`, `cors_origins`, `widget_keys` (listas separadas por coma) y `query_log.enabled` (true o false) |
 | `ipsis snapshot-config [--output RUTA]` | Escribe la configuración efectiva, con los valores por defecto resueltos |
 
 ### Modelos
@@ -208,7 +205,7 @@ cargado y no migra la configuración del proyecto.
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis doctor` | Diagnóstico de solo lectura: configuración, ajustes de modelos, idioma, stemmer, modelos, índice, golden, CORS, personalidad y modo. Cada error trae su acción. Sale con 0 si no hay errores |
+| `ipsis doctor` | Diagnóstico de solo lectura: configuración, ajustes de modelos, textos propios, stemmer, modelos, índice, golden, CORS, personalidad y modo. Cada error trae su acción. Sale con 0 si no hay errores |
 | `ipsis audit [--from FECHA] [--to FECHA]` / `ipsis audit --trace ID` | Revisa el registro de consultas: estados, reglas, tonos y si cada evidencia sigue siendo literal del corpus. Con `--from`/`--to` (`AAAA-MM-DD` o ISO 8601, UTC por defecto, inclusivas) solo cuenta ese rango. `--trace` muestra una consulta original y sus pasos por `consulta_id`, sin ejecutarla ni consultar el corpus. El registro se activa con `ipsis configure query_log.enabled=true` |
 
 ### Personalidad
@@ -220,7 +217,7 @@ reindexar.
 |---|---|
 | `ipsis personality show` | Tono activo, variedad y avatar (ubicación, tamaño, mirada, colores, eventos con respaldo) |
 | `ipsis personality validate` | Revisa `personality.yaml`, las plantillas propias y el avatar. Sale con 1 si hay errores |
-| `ipsis personality tone list` | Tonos del idioma del proyecto, con un ejemplo de cada uno |
+| `ipsis personality tone list` | Los tonos, con un ejemplo de cada uno |
 | `ipsis personality tone apply <tono>` | Activa `cordial`, `formal`, `serious`, `upbeat`, `friendly`, `empathetic` o `direct` |
 | `ipsis personality tone try [--tone T] [--situation S]` | Imprime las variantes con las variables del proyecto |
 | `ipsis personality avatar list` | Avatares incluidos e importados |
@@ -284,7 +281,6 @@ campos de la API y migración del consejo retirado.
 
 | Variable | Efecto |
 |---|---|
-| `IPSIS_LANG` | `es` para los mensajes en español (CLI y panel `/admin`); inglés en otro caso |
 | `IPSIS_MODELS_DIR` | Carpeta de la caché global de modelos |
 | `HF_HUB_OFFLINE=1` | Nunca usa la red |
 | `IPSIS_ONNX_THREADS` | Hilos de onnxruntime |

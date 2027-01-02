@@ -1,4 +1,4 @@
-# Messages of the ipsis interface (CLI). English is the default; set IPSIS_LANG=es for Spanish.
+# Mensajes de la terminal y del panel de ipsis.
 # Variables go between braces ({name}); write a literal brace as {{ or }}.
 cli:
   description: 'Busca información en tus documentos: fuentes literales ordenadas, solo CPU.'
@@ -10,6 +10,7 @@ cli:
   warning: 'Aviso: {warning}'
   warning_indented: '  Aviso: {warning}'
   item: '  - {item}'
+  language_retired: 'Aviso: --language {language} ya no cambia nada: ipsis trabaja solo en español.'
   profile_retired: 'Aviso: --profile {profile} ya no cambia nada: todos los proyectos usan la misma configuración.'
   none: '-'
   subcommand: Comando a ejecutar.
@@ -25,17 +26,14 @@ prepare:
   project_done: 'Proyecto experimental: {path}'
 init:
   help: Crea la configuración de un dominio nuevo.
-  opt_name: 'Nombre visible del asistente (por defecto: ''Asistente'', o su traducción).'
+  opt_name: 'Nombre visible del asistente (por defecto: ''Asistente'').'
   opt_description: 'Descripción corta del dominio, p.ej. ''el manual de mi equipo'' (por defecto: ''la información disponible'').'
-  opt_language: 'Código del idioma de los documentos (por defecto: en, o es con IPSIS_LANG=es). es, en y pt tienen paquete propio; otro código usa las reglas universales, sin stem, y los textos en inglés.'
   opt_force: Reinicia config/assistant.yaml si ya existe.
   exists: Ya existe {path} -- usa 'ipsis configure clave=valor' para modificarlo, o 'ipsis init --force' para reiniciarlo desde los valores por defecto.
   styles_created: 'config/styles.yaml creado: ahí se cambia TODO el diseño del widget (colores, tipografía, formas, sombras y animaciones), sin tocar código.'
   done: 'Dominio inicializado en {path}:'
   name: '  assistant_name = {value!r}'
   description: '  domain_description = {value!r}'
-  language: '  language = {value!r}'
-  fallback_note: '  Nota: no hay un paquete para {language!r}: se usan las reglas universales, términos sin stem y los textos en inglés (tradúcelos en config/language.yaml).'
   corpus_ready: Corpus vacío listo en documents/ (catálogo en {path}).
   visitors: 'Quien use el widget podrá leer el texto completo de tus documentos y ver sus imágenes, firmas y fotos de personas incluidas. Para apagarlo: ipsis configure document_reading=false document_images=false'
   engine_created: 'config/engine.yaml creado con los valores de partida.'
@@ -131,7 +129,6 @@ index:
   media_error: '  [!] media/{id}.yaml: {error}'
   media_none: 'Multimedia: no hay ninguna ficha utilizable, así que no se indexó nada del carril multimedia.'
 demo:
-  lang: es
   title: Encuentra lo que necesitas
   intro: Busca información y revisa las fuentes ordenadas por relevancia. Abre cada resultado para leer su contexto y sigue buscando si necesitas más opciones.
   navigation: Navegación
@@ -300,7 +297,7 @@ personality:
   invalid: 'Error: la personalidad no es válida; no se cambió nada:'
   avatar_invalid: 'Error: el avatar no es válido; no se cambió nada:'
   show_help: Tono y avatar activos, y cómo se resuelve cada evento del avatar.
-  tone: 'Tono: {tone} (variedad {variety}; textos de ''{language}'')'
+  tone: 'Tono: {tone} (variedad {variety})'
   own_situations: '  Situaciones propias del proyecto: {situations}'
   avatar: 'Avatar: {name} -- {state}'
   avatar_message: 'Avatar: {name} -- {state} ({message})'
@@ -319,7 +316,7 @@ personality:
   valid_warnings: Personalidad válida. Hay avisos (no bloquean).
 tone:
   help: Tono de las respuestas.
-  list_help: Tonos disponibles para el idioma del proyecto, con un ejemplo de cada uno.
+  list_help: Tonos disponibles, con un ejemplo de cada uno.
   row: '{mark} {tone:9} {description}'
   example: '            «{example}»'
   apply_help: 'Activa un tono. No pide reindexar.'
@@ -390,7 +387,7 @@ compare:
   written: Informe comparativo escrito en {path}
 benchmark:
   help: Compara la configuración estándar con la búsqueda solo por palabras, los modos de recuperación, o mide solo la latencia.
-  opt_bank: Manifiesto versionado a evaluar; repetible (p. ej. un banco por idioma).
+  opt_bank: Manifiesto versionado a evaluar; repetible.
   opt_latency_only: Mide p50/p95 por etapa frente al presupuesto.
   opt_profiles: 'Configuraciones a comparar: medium (la estándar) y bm25 (solo palabras), p. ej. bm25,medium. Con --latency-only, por defecto medium.'
   opt_repetitions: 'Veces que se repite cada pregunta con --latency-only (por defecto: 20).'
@@ -533,7 +530,6 @@ app:
   no_project: no hay un proyecto en esta carpeta
   avatar_disabled: el widget muestra el ícono
   avatar_problem: '{error}; el widget muestra el ícono'
-  tone_missing_language: el tono {tone!r} no existe para el idioma {language!r}
   avatar_warning: 'avatar {name!r}: {message}'
   avatar_fallback: 'al avatar le falta {requested!r} (evento {event}): usa {used!r}'
   not_neutral_prefix: texto propio no neutro
@@ -609,11 +605,10 @@ check:
   fix_profile: quita la línea profile de {path}
   invalid_overrides: 'los profile_overrides de {path} no son válidos: {error}'
   fix_overrides: corrige profile_overrides en {path}
-  language_invalid: '{code}: el paquete con las sobrescrituras de {path} no es válido: {error}'
+  language_invalid: 'las sobrescrituras de {path} no son válidas: {error}'
+  language_overridden: '{name}, con las sobrescrituras de {path}'
   fix_language: corrige {path} o bórralo para usar los textos del paquete
-  language_fallback: '{code}: no hay un paquete específico (disponibles: {available}); se usan las reglas universales, términos sin stem y los textos de ''{fallback}'' (tradúcelos en {path})'
-  stemmer_none: no configurado para este idioma (términos sin stem)
-  stemmer_origin_pack: el paquete {code}
+  stemmer_none: no configurado (términos sin stem)
   stemmer_unknown: '{name!r} no existe en snowballstemmer (declarado en {origin})'
   fix_stemmer_values: 'corrige ''stemmer'' en {path} (valores válidos: {values})'
   stemmer_failed: '{name}: no se pudo instanciar: {error}'
@@ -626,7 +621,7 @@ check:
   index_missing: todavía no existe (no hay documentos cargados)
   load_action: ipsis load <archivo|carpeta>
   index_model: se construyó con {built} y el proyecto necesita {needed}
-  index_stemmer: se construyó con el stemmer {built!r} y el idioma usa {needed!r}
+  index_stemmer: se construyó con el stemmer {built!r} y ahora se usa {needed!r}
   index_manifest: su manifiesto (versión de payload o dimensión) no corresponde a esta versión
   index_incompatible: 'incompatible: {reason}'
   index_corpus_changed: los documentos cambiaron desde la última indexación
@@ -678,6 +673,7 @@ core:
   not_yaml_object: '{name} debe ser un objeto YAML'
   config_version_type: '{name}.config_version debe ser un entero no negativo'
   config_version_newer: '{name} usa config_version={version}, pero esta instalación solo soporta hasta {supported}'
+  language_retired: '«language: {language}» ya no existe: ipsis trabaja solo en español y este proyecto se lee ahora con sus reglas. Quita esa línea de config/assistant.yaml y ejecuta ''ipsis sync'' para rehacer el índice.'
   profile_light_retired: '«profile: light» ya no existe: todos los proyectos usan la misma configuración, que reordena las fuentes con un modelo más. Descárgalo con ''ipsis models download'' y quita esa línea de config/assistant.yaml. No hay que reindexar.'
   pipeline_v1_retired: '«pipeline: v1» ya no existe: el motor v1 se retiró y este proyecto se carga con v2. Quita esa línea de config/engine.yaml para silenciar este aviso.'
   reranker_options: retrieval.reranker con opciones no puede migrarse automáticamente; selecciona components.reranker por nombre
@@ -686,7 +682,6 @@ core:
   unknown_profile: 'perfil desconocido: {name!r}; disponibles: {available}'
   unknown_event: 'evento desconocido {event!r}; válidos: {valid}'
   invalid_event_key: 'clave inválida {key!r} para {event!r} (formato: {pattern})'
-  invalid_language_code: 'código de idioma inválido {code!r}: usa un código ISO 639 como ''es'', ''en'' o ''pt-br'''
   moved: '{source} -> {target}'
   domain_created: '{path} creado desde dominios/{profile}/perfil.yaml y categorias.yaml'
   domain_header: '# Reglas y taxonomía del dominio (migrado desde perfil.yaml y categorias.yaml).
@@ -761,13 +756,11 @@ evaluation:
   note_regression: 'Banco de regresión: compara configuraciones sobre los mismos casos. No dice cómo irá con los documentos de un cliente.'
   note_evaluation: 'Banco del cliente: con pocas preguntas, una sola cambia mucho la cifra.'
   report_title: '# Benchmark por configuración'
-  report_bank: '- Banco `{bank}` ({language}, uso {use}, {cases} casos)'
-  report_project_language: idioma del proyecto
+  report_bank: '- Banco `{bank}` (uso {use}, {cases} casos)'
   report_quality: '## Lugar de la fuente correcta y latencia'
   report_quality_header: '| Configuración | Primera | Entre las {k} primeras | No salió | Con palabras del documento, primera | Con otras palabras, primera | p50 ms | p95 ms | Presupuesto p95 | Cumple |'
   report_yes: sí
   report_no: 'NO'
-  report_by_language: '## Por idioma (primera · entre las {k} primeras)'
   report_profile: Configuración
   report_not_first: '## Preguntas donde la fuente correcta no salió primera (y su lugar)'
   report_absent: no salió
@@ -800,9 +793,8 @@ lint:
   repeats_own: '{situation}[{index}]: repite otra variante de la misma situación'
   repeats_other: '{situation}[{index}]: repite una variante de {other}'
   near_duplicate: '{situation}[{index}]: es casi igual a la variante {other}; cámbiale más que una palabra'
-  no_tone: 'no hay tono {tone!r} para el idioma {language!r}; disponibles: {available}'
+  no_tone: 'no hay tono {tone!r}; disponibles: {available}'
 panel:
-  lang: es
   title: Panel del asistente
   access: Acceso
   token: Token de administración
@@ -942,7 +934,6 @@ runtime:
   log_ready: no se pudo refrescar el diagnóstico de /ready
   log_personality: 'no se pudo recargar la personalidad: {error}'
   log_query_log: 'no se pudo escribir el registro de consultas: {error}'
-  preview_lang: es
   preview_title: Vista previa del widget — {preset}
   preview_header: Asistente · preset {preset}
   preview_question: ¿Qué requisitos se necesitan para iniciar el trámite?
@@ -984,7 +975,7 @@ menu:
   group_operate: Desplegar y operar
   group_other: Otros
   examples: Ejemplos
-  example_new: Proyecto nuevo en español
+  example_new: Proyecto nuevo
   example_load: Agregar una carpeta de documentos al catálogo
   example_inventory: 'Agregar datos en Excel, CSV, JSON o SQLite: descubre tablas, columnas y relaciones'
   example_database: 'Copiar una base PostgreSQL, MySQL o MariaDB; su dirección va en esa variable de entorno'
@@ -1024,8 +1015,8 @@ terminal:
   partial_help: 'Enter resuelve nombres incompletos o errores próximos (ser -> serve); conserva argumentos y opciones. Si hay varias coincidencias, pide concretar.'
   interpreted: 'Comando interpretado: {command}'
   ambiguous: 'Comando ambiguo «{command}». Especifica una opción: {choices}'
-  project: "idioma {language} · {n} documento(s)"
-  no_project: "Sin proyecto · /init --language es para crear uno"
+  project: "Proyecto abierto · {n} documento(s)"
+  no_project: "Sin proyecto · /init para crear uno"
   tips: "/ comandos · Tab completa · ↑ historial"
   toolbar: " ipsis · diagnóstico {diagnostics} · /help · Ctrl+D para salir"
   'on': 'activo'
@@ -1103,6 +1094,7 @@ progress:
   stage_verificar_modelo: "Probando {modelo}"
   stage_exportacion: "Exportando {modelo} a ONNX"
 media:
+  invalid_language: "language debe ser un código de idioma como 'es' o 'en'"
   invalid_id: "{id!r} no es un id válido: usa minúsculas, dígitos y guiones (el nombre del archivo sin .yaml)"
   not_object: el archivo debe ser un mapa YAML
   unreadable: 'no se puede leer el archivo: {error}'
@@ -1116,7 +1108,6 @@ media:
   file_outside: "file debe ser una ruta dentro de files/ (por ejemplo files/video.mp4), sin '..'"
   file_missing: 'el archivo {file!r} no existe en la carpeta media'
   invalid_keywords: keywords debe ser una lista de textos no vacíos
-  invalid_language: "language debe ser un código de idioma como 'es', 'en' o 'pt-br'"
   invalid_version: version debe ser un texto o un número
   invalid_time: '{field} debe ser un tiempo como "14:32" o "01:14:32" (ponlo entre comillas)'
   invalid_active: active debe ser true o false

@@ -48,8 +48,8 @@ de certeza a partir del ranking.
 - **Documentos e inventarios:** PDF con texto, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
   CSV, TSV, JSON y SQLite, o una base PostgreSQL o MySQL conectada. Encuentra solo las tablas, sus columnas y
   sus relaciones; no cuenta, no suma ni recalcula fórmulas.
-- **Ayuda en español, inglés y portugués:** al menos 100 preguntas reconocidas
-  por idioma en diez temas, además de 142 variantes de mensajes de interfaz.
+- **Solo en español:** las preguntas, el widget, el panel y la terminal. Trae al menos
+  100 preguntas de ayuda reconocidas en diez temas y 142 variantes de mensajes de interfaz.
   Una pregunta mixta sobre documentos sigue usando la búsqueda.
 - **Diez temas visuales:** classic, minimal, editorial, contrast, search,
   search_compact, ocean, forest, midnight y glass (vidrio esmerilado al estilo iOS y macOS).
@@ -79,7 +79,7 @@ Abre una terminal nueva y crea tu proyecto:
 ```bash
 mkdir mi-asistente
 cd mi-asistente
-ipsis init --language es
+ipsis init
 ipsis models download
 ipsis load /ruta/a/documentos
 ipsis index
@@ -95,12 +95,10 @@ las reemplaza; no hereda automáticamente el tema de la pregunta anterior.
 Cuando cambien los archivos de `documents/` (nuevos, renombrados o borrados), ejecuta `ipsis sync`:
 actualiza el catálogo y reconstruye el índice (ver [mantener el índice al día](docs/es/guia/uso.md#mantener-el-índice-al-día)).
 
-`ipsis` sin argumentos abre la terminal interactiva. Para la interfaz de
-consola en español usa `export IPSIS_LANG=es`; en PowerShell,
-`$env:IPSIS_LANG = "es"`. El idioma documental se configura con `--language`.
+`ipsis` sin argumentos abre la terminal interactiva.
 
 No hay que elegir modelos: ipsis busca con e5-small y BM25, y ordena con un reranker
-(bge-reranker-v2-m3 en español y portugués, mMiniLM en otros idiomas). `ipsis models list`
+(bge-reranker-v2-m3). `ipsis models list`
 los muestra. Consulta [instalación](docs/es/guia/instalacion.md)
 para OCR, caché sin red y configuración de Qdrant.
 
@@ -221,7 +219,7 @@ Los diez temas, con las mismas fuentes de ejemplo:
 |---|---|
 | `/widget/demo.html` | Página de prueba; se habilita con `--demo` |
 | `/admin/panel` | Documentos, personalidad, temas y configuración; requiere token |
-| `/config` | Idioma, presentación y catálogo de preguntas del widget |
+| `/config` | Presentación y catálogo de preguntas del widget |
 | `POST /ask` | Consulta con `question` y `session_id`; fuentes o mensaje conversacional |
 | `/health`, `/ready` | Vida y preparación del servicio |
 

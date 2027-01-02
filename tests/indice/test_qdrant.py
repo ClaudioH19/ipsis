@@ -55,7 +55,7 @@ def test_consulta_con_terminos_fuera_del_corpus_no_falla():
 
 
 def test_la_consulta_usa_el_stemmer_con_que_se_indexo():
-    es = cargar_paquete("es")
+    es = cargar_paquete()
     est = EstadisticasLexicas.construir(["Los documentos vigentes"], es)
     assert terminos("documento", paquete_del_indice(est)) == terminos("documentos", es)
 

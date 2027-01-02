@@ -16,12 +16,10 @@ DATO = "La {0} dura {1} horas cronológicas."
 
 @pytest.fixture(autouse=True)
 def _proyecto(monkeypatch, tmp_path):
-    """Consola en inglés y proyecto en español: cada texto va en el idioma que le toca."""
     (tmp_path / "config").mkdir()
     (tmp_path / "config/assistant.yaml").write_text(
-        "assistant_name: Folio\nlanguage: es\ndocument_images: true\n", encoding="utf-8")
+        "assistant_name: Folio\ndocument_images: true\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("IPSIS_LANG", "en")
 
 
 def fuente(nombre, horas, *, base=0, seccion="Artículo 1", **extra):
@@ -220,8 +218,8 @@ def test_un_numero_o_open_abren_otra_fuente_sin_volver_a_buscar(monkeypatch, cap
     salida, _ = conversar(monkeypatch, capsys, ["¿cuánto dura?", "2", "/open 3", "/open 9", "/open"])
     primera, segunda, tercera = salida.split("160 horas")[0], salida.split("160 horas")[1], salida.split("320 horas")[1]
     assert "Práctica II" in primera + segunda and "80 horas" in tercera
-    assert salida.count("Type a number from 1 to 3") == 2
-    assert "A number from 1 to 3 opens that source · /context reads around it · /more finds others" in salida
+    assert salida.count("Escribe un número del 1 al 3") == 2
+    assert "Un número del 1 al 3 abre esa fuente · /context lee alrededor · /more busca otras" in salida
 
 
 def test_more_agrega_fuentes_con_numeros_nuevos_y_conserva_las_anteriores(monkeypatch, capsys):
@@ -241,12 +239,12 @@ def test_more_vencido_lo_explica(monkeypatch, capsys):
 def test_context_lee_la_seccion_y_avanza_por_el_documento(monkeypatch, capsys):
     salida, _ = conversar(monkeypatch, capsys, ["¿cuánto dura?", "/context", "/context next", "/context next", "/context x"])
     assert salida.index("Texto completo 1.") < salida.index("Texto completo 2.") and salida.count("Texto completo") == 2
-    assert "/context next goes on" in salida and textos()["reader_end"] in salida and "Use /context," in salida
+    assert "/context next avanza" in salida and textos()["reader_end"] in salida and "Usa /context," in salida
 
 
 def test_sin_una_pregunta_previa_se_explica_que_falta(monkeypatch, capsys):
     salida, _ = conversar(monkeypatch, capsys, ["/open 1", "/more", "/context"])
-    assert salida.count("Ask a question first.") == 3
+    assert salida.count("Primero haz una pregunta.") == 3
 
 
 def test_un_numero_sin_fuentes_es_una_pregunta(monkeypatch, capsys):
@@ -264,7 +262,7 @@ def test_un_motor_que_no_abre_no_cierra_la_conversacion(monkeypatch, capsys):
             raise RuntimeError("índice ocupado") from None
 
     salida, _ = conversar(monkeypatch, capsys, ["¿cuánto dura?", "/reload", "/context", "/help"], construir=construir)
-    assert "índice ocupado" in salida and "/doctor" in salida and salida.count("Commands:") == 1
+    assert "índice ocupado" in salida and "/doctor" in salida and salida.count("Comandos:") == 1
 
 
 def _con_casos(primero, segundo, **corte):

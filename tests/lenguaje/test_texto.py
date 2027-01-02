@@ -44,7 +44,7 @@ def test_tokenizar_quita_tildes_solo_en_escritura_latina():
 
 
 def test_terminos_con_stemmer_unifican_plurales_y_tildes():
-    es = cargar_paquete("es")
+    es = cargar_paquete()
     assert terminos("documentos", es) == terminos("documento", es)
     assert terminos("garantía", es) == terminos("garantias", es)
 

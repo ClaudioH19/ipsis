@@ -1,6 +1,6 @@
 # Banco de validación
 
-99 preguntas por idioma (es/en/pt) sobre seis documentos nuevos (política de
+99 preguntas sobre seis documentos nuevos (política de
 equipos, reglamento de casino, manual de proyector, reglamento de capacitación,
 seguro de salud y reglamento de gimnasio). Los nueve documentos del
 [banco de consultas](../banco_consultas/) quedan como distractores.
@@ -16,7 +16,7 @@ no se miró para diseñarlas; se mide una vez antes y otra después. Si una
 corrección futura se diseña mirando sus fallos, deja de ser retenido y hace
 falta otro. Como todo banco sintético, no certifica un cliente.
 
-Medido (medium, agregados): antes 146 correctas y 9 errores en 155 directas
+Medido en 2026-10 (medium, en los tres idiomas que tenía entonces): antes 146 correctas y 9 errores en 155 directas
 (94,2 %, garantía ≥ 90,1 %); después 146 y 4 en 150 (97,3 %, ≥ 94,0 %).
 
-Fuentes: `<idioma>/casos.yaml`. Derivados: `python tests/datos/banco_validacion/construir.py`.
+Fuentes: `es/casos.yaml`. Derivados: `python tests/datos/banco_validacion/construir.py`.

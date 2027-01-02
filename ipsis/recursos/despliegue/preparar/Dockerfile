@@ -24,7 +24,7 @@ RUN if ls /paquete/*.whl >/dev/null 2>&1; then uv pip install --system --no-cach
 
 ENV IPSIS_MODELS_DIR=/opt/ipsis/modelos
 WORKDIR /app
-# La descarga lee el idioma y profile_overrides.models del proyecto preparado.
+# La descarga lee profile_overrides.models del proyecto preparado.
 COPY config/ /app/config/
 RUN ipsis models download && chmod -R a+rX /opt/ipsis
 RUN chown ipsis:ipsis /app

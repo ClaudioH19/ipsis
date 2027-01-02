@@ -5,7 +5,6 @@ uv run --extra browser python herramientas/capturas_widget.py
 from __future__ import annotations
 
 import base64
-import os
 from pathlib import Path
 import sys
 
@@ -59,8 +58,8 @@ def vista_social(browser, temporal, activos):
               "align-items:center;justify-content:space-between}svg{width:104px;height:104px}h1{font-size:104px;letter-spacing:-4px;color:#0f172a;"
               "line-height:1.15}p{font-size:31px;color:#475569;line-height:1.45}b{color:#2563eb}code{display:block;margin-top:22px;font-size:20px;"
               "color:#475569}img{width:348px;height:560px;object-fit:cover;object-position:top;border-radius:18px;box-shadow:0 18px 50px rgba(15,23,42,.18)}</style>"
-              f"<main><div>{logo}<h1>ipsis</h1><p>Find sources in your documents.<br><b>Review their context.</b></p>"
-              f"<code>no LLM · CPU · self-hosted · en · es · pt</code></div><img src='{panel}'></main>",
+              f"<main><div>{logo}<h1>ipsis</h1><p>Encuentra fuentes en tus documentos.<br><b>Revisa su contexto.</b></p>"
+              f"<code>sin LLM · CPU · en tu servidor</code></div><img src='{panel}'></main>",
               1280, 640, activos / "social-preview.png")
 
 
@@ -73,36 +72,33 @@ def capturar():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
         try:
-            for idioma in ("en", "es"):
-                os.environ["IPSIS_LANG"] = idioma
-                ruta = str(temporal / (idioma + ".yaml"))
-                aplicar_preset("ocean", ruta)
-                vista = generar_vista_previa(str(temporal / (idioma + ".html")), ruta)
-                for nombre, ancho, alto, esquema in (
-                    ("sources", 1100, 1000, "light"),
-                    ("sources-dark", 1100, 1000, "dark"),
-                    ("mobile", 375, 1000, "light"),
-                    ("faq", 1100, 1000, "light"),
-                ):
-                    page = browser.new_page(viewport={"width": ancho, "height": alto},
-                                            color_scheme=esquema, reduced_motion="reduce", device_scale_factor=1)
-                    errores = []
-                    page.on("pageerror", lambda e: errores.append(str(e)))
-                    page.add_init_script("Math.random = function () { return 0; };")
-                    page.goto(vista.as_uri())
-                    page.locator(".rw-faq summary").wait_for()
-                    if nombre == "faq":
-                        page.locator(".rw-faq summary").click()
-                    else:
-                        page.locator("#mostrar").click()
-                        page.locator(".rw-resultado strong").first.wait_for()
-                    if errores:
-                        raise RuntimeError(errores)
-                    destino = activos / f"widget-{nombre}-{idioma}.png"
-                    page.locator(".rw-panel").screenshot(path=str(destino), animations="disabled")
-                    print(destino.relative_to(RAIZ))
-                    page.close()
-            os.environ["IPSIS_LANG"] = "en"
+            ruta = str(temporal / "fuentes.yaml")
+            aplicar_preset("ocean", ruta)
+            vista = generar_vista_previa(str(temporal / "fuentes.html"), ruta)
+            for nombre, ancho, alto, esquema in (
+                ("sources", 1100, 1000, "light"),
+                ("sources-dark", 1100, 1000, "dark"),
+                ("mobile", 375, 1000, "light"),
+                ("faq", 1100, 1000, "light"),
+            ):
+                page = browser.new_page(viewport={"width": ancho, "height": alto},
+                                        color_scheme=esquema, reduced_motion="reduce", device_scale_factor=1)
+                errores = []
+                page.on("pageerror", lambda e: errores.append(str(e)))
+                page.add_init_script("Math.random = function () { return 0; };")
+                page.goto(vista.as_uri())
+                page.locator(".rw-faq summary").wait_for()
+                if nombre == "faq":
+                    page.locator(".rw-faq summary").click()
+                else:
+                    page.locator("#mostrar").click()
+                    page.locator(".rw-resultado strong").first.wait_for()
+                if errores:
+                    raise RuntimeError(errores)
+                destino = activos / f"widget-{nombre}-es.png"
+                page.locator(".rw-panel").screenshot(path=str(destino), animations="disabled")
+                print(destino.relative_to(RAIZ))
+                page.close()
             temas(browser, temporal, activos)
             vista_social(browser, temporal, activos)
         finally:

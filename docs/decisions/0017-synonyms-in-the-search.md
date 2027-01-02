@@ -1,6 +1,8 @@
 # ADR 0017: synonyms are searched again, with less weight than the word that was written
 
 Status: implemented (2026-12-29). On by default; `v2.synonym_expansion: false` turns it off.
+Since 2027-01-02 only the Spanish data is packaged ([ADR 0022](0022-spanish-only.md)); the figures below are from when there were three
+languages.
 
 ## Context
 

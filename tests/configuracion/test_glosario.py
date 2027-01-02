@@ -46,8 +46,8 @@ def test_traduce_claves_anidadas_listas_y_valores():
 
 def test_un_archivo_en_espanol_se_sigue_leyendo():
     """Las claves desconocidas pasan tal cual: un proyecto sin migrar se interpreta igual."""
-    assert a_interno({"nombre_asistente": "Demo", "idioma": "es"}, "asistente") == \
-        {"nombre_asistente": "Demo", "idioma": "es"}
+    assert a_interno({"nombre_asistente": "Demo", "perfil": "medium"}, "asistente") == \
+        {"nombre_asistente": "Demo", "perfil": "medium"}
 
 
 def test_nombres_externos_en_mensajes():

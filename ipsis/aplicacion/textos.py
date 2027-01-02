@@ -1,4 +1,4 @@
-"""Lo que dice el asistente en la terminal, en el idioma del proyecto: las mismas frases fijas del widget."""
+"""Lo que dice el asistente en la terminal: las mismas frases fijas del widget."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,20 +6,17 @@ from pathlib import Path
 from ipsis.configuracion import rutas
 from ipsis.configuracion.carga import cargar_dominio
 from ipsis.indice.lectura_documento import plegar
-from ipsis.recursos.mensajes import idioma_interfaz
 
 
 class Textos:
-    """La interfaz y los bancos de frases del idioma del proyecto. Las ayudas de la terminal van aparte, en el idioma de
-    la consola (``IPSIS_LANG``)."""
+    """La interfaz y los bancos de frases del asistente. Las ayudas de la terminal van aparte, en el catálogo de mensajes."""
 
     def __init__(self) -> None:
         from ipsis.lenguaje.paquete import cargar_paquete
         from ipsis.lenguaje.voz import voz_del_widget
 
-        idioma = proyecto_actual().get("idioma") or idioma_interfaz()
-        self.interfaz = dict(cargar_paquete(idioma, proyecto=Path.cwd()).interfaz)
-        self._bancos = voz_del_widget(idioma)["messages"]
+        self.interfaz = dict(cargar_paquete(proyecto=Path.cwd()).interfaz)
+        self._bancos = voz_del_widget()["messages"]
 
     def frase(self, banco: str, turno: int = 0, **valores) -> str:
         frases = self._bancos[banco]

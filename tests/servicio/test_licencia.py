@@ -62,8 +62,7 @@ def test_el_widget_enlaza_al_codigo_fuente():
     assert 'API_BASE + "/source"' in codigo and 'texto("source_code")' in codigo
     from ipsis.lenguaje.paquete import cargar_paquete
 
-    for idioma in ("es", "en", "pt"):
-        assert cargar_paquete(idioma).interfaz["source_code"]
+    assert cargar_paquete().interfaz["source_code"]
 
 
 def test_el_wheel_incluye_las_licencias(tmp_path: Path):

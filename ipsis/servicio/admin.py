@@ -310,7 +310,7 @@ CSP_VISTA_PREVIA = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-
                     "form-action 'none'")
 
 
-def _panel_en_el_idioma(ruta) -> str:
+def _panel_con_textos(ruta) -> str:
     """``panel.html`` con cada ``{{clave}}`` reemplazada por ``panel.clave`` del catálogo (escapada)."""
     import html
     import re
@@ -336,7 +336,7 @@ def crear_router_panel(modo: ModoServicio, carpeta) -> APIRouter:
             import html
             from ipsis.recursos.mensajes import t
 
-            contenido = _panel_en_el_idioma(carpeta / DIR_PANEL / nombre)
+            contenido = _panel_con_textos(carpeta / DIR_PANEL / nombre)
             enlace = f'<a href="/widget/demo.html" target="_blank" rel="noopener">{html.escape(t("demo.open"))}</a>' if modo.demo_activa else ""
             respuesta = Response(content=contenido.replace("[[DEMO_LINK]]", enlace),
                                  media_type=ARCHIVOS_PANEL[nombre])

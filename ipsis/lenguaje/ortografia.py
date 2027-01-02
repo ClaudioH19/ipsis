@@ -12,8 +12,7 @@ auditable (el diagnóstico la muestra):
 - nunca una palabra que se reconoce: stopwords, genéricas, palabras del corpus, de los
   grupos de sinónimos del paquete («compu») o del léxico del idioma (WordNet).
   «feriados» u «orina» son palabras reales que el corpus no trae, y corregirlas
-  buscaría otra cosa que la que se preguntó. Sin léxico (paquete de
-  respaldo), no se corrige nada;
+  buscaría otra cosa que la que se preguntó. Sin léxico, no se corrige nada;
 - nunca un nombre propio ni una sigla: una mayúscula fuera del inicio («Atacama»,
   «Copa», «HDMI») se deja como está;
 - edición: distancia 1 (2 desde 8 letras, con transposiciones) a una forma del corpus,
@@ -52,9 +51,9 @@ _PALABRA = re.compile(r"[^\W\d_]+")
 
 
 @functools.lru_cache(maxsize=16)
-def raices_lexico(codigo: str, stemmer: str | None) -> frozenset[str]:
+def raices_lexico(stemmer: str | None) -> frozenset[str]:
     """Raíces de todos los lemas de una palabra del léxico maestro del idioma."""
-    recurso = files("ipsis.recursos").joinpath("sinonimos", f"{codigo}.lexicon.tsv")
+    recurso = files("ipsis.recursos").joinpath("sinonimos", "es.lexicon.tsv")
     if not recurso.is_file():
         return frozenset()
     paquete = SimpleNamespace(stemmer=stemmer)
@@ -112,7 +111,7 @@ class Corrector:
         self.superficie = {r: f for r, f in superficie.items() if self.df.get(r, 0) > 0 and f.isalpha()}
         self.formas = {r: plano(f) for r, f in self.superficie.items()}
         self.por_forma = {f: r for r, f in self.formas.items() if len(f) >= LARGO_MINIMO}
-        self.lexico = raices_lexico(paquete.codigo.split("-")[0], paquete.stemmer)
+        self.lexico = raices_lexico(paquete.stemmer)
         self.stop = {plano(s) for s in paquete.stopwords}
         self.genericos = terminos_genericos(paquete)
         self.de_grupos = set(grupos_por_raiz(paquete))
@@ -272,7 +271,7 @@ def autoprueba_contexto(textos, paquete, estadisticas, pares: list[str]) -> bool
     equivoca a lo sumo una vez por cada cuatro aciertos. No detecta el riesgo de cambiar
     una palabra real que el corpus no trae (eso lo cuida la regla de las dos vecinas):
     solo decide si el corpus tiene pares suficientes para que valga la pena."""
-    if not pares or not raices_lexico(paquete.codigo.split("-")[0], paquete.stemmer):
+    if not pares or not raices_lexico(paquete.stemmer):
         return False
     conjunto = frozenset(tuple(p.split(" ", 1)) for p in pares)
     base = Corrector(paquete, estadisticas, pares=frozenset())
@@ -311,9 +310,9 @@ _CORRECTORES: dict[tuple[int, int], tuple[object, object, Corrector]] = {}
 def correcciones(pregunta: str, paquete, estadisticas) -> dict[str, str]:
     """Texto de la pregunta → su corrección (vacío si ninguna). La clave puede ser dos
     palabras («estacio namiento») y el valor, dos palabras («abre el»)."""
-    if paquete is None or getattr(paquete, "respaldo", False) or not getattr(estadisticas, "df", None):
+    if paquete is None or not getattr(estadisticas, "df", None):
         return {}
-    if not raices_lexico(paquete.codigo.split("-")[0], paquete.stemmer):
+    if not raices_lexico(paquete.stemmer):
         return {}
     clave = (id(estadisticas), id(paquete))
     guardado = _CORRECTORES.get(clave)

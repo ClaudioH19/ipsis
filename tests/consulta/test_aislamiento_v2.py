@@ -49,7 +49,7 @@ print(json.dumps(sorted(m for m in sys.modules if m.startswith("ipsis."))))
 def test_servir_v2_no_carga_ningun_modulo_del_motor_v1():
     proceso = subprocess.run(
         [sys.executable, "-I", "-c", RECORRIDO, str(TESTS)], cwd=os.getcwd(),
-        capture_output=True, text=True, timeout=180, env={**os.environ, "IPSIS_LANG": "es"})
+        capture_output=True, text=True, timeout=180)
     assert proceso.returncode == 0, f"STDOUT:{proceso.stdout}\nSTDERR:{proceso.stderr}"
     cargados = json.loads(proceso.stdout.strip().splitlines()[-1])
     assert "ipsis.consulta.v2.motor" in cargados, "el recorrido no pasó por MotorV2"
@@ -79,7 +79,7 @@ resultado = construir_motor_en_memoria().consultar('¿Cada cuánto se cambia el 
 assert resultado.contrato_http['fragmentos'], resultado.contrato_http
 """
     proceso = subprocess.run([sys.executable, "-I", "-c", codigo, str(TESTS)], cwd=os.getcwd(),
-                             capture_output=True, text=True, timeout=120, env={**os.environ, "IPSIS_LANG": "es"})
+                             capture_output=True, text=True, timeout=120)
     assert proceso.returncode == 0, proceso.stdout + proceso.stderr
 
 

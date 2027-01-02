@@ -14,7 +14,7 @@ measurement that supports it, with its date and its bank.
 | [Reranker](reranker.md) | The model that orders the candidates |
 | [Structural preparation](preparacion-estructural.md) (es) | How a document is cut into sections, tables and small pieces |
 | [Precision from the ingestion](precision-ingesta.md) (es) | Measurements behind the preparation and the rerankers |
-| [Language packs](multilingual.md) | What depends on the language |
+| [The Spanish pack](spanish-pack.md) | The words, entities and texts of Spanish, outside the code |
 | [Banks and metrics](evaluation.md) | How to measure a change |
 | [Media threshold](umbral-multimedia.md) (es) | When a video or audio record is shown |
 

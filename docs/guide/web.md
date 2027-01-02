@@ -10,7 +10,7 @@ For a complete setup with HTML, Astro, Svelte, React, Angular or Python,
 see [framework integrations](integrations.md): runnable examples, CORS,
 configuration and how to keep the widget mounted when navigating.
 
-![The widget with one source open and the others behind it](../assets/widget-sources-en.png)
+![The widget with one source open and the others behind it](../assets/widget-sources-es.png)
 
 ## Try the widget and configure the project
 
@@ -29,28 +29,26 @@ a token is configured. The API and widget assets remain available. Run
 ## Guidance separate from search results
 
 With engine v2, a guidance section sits above the ranked sources. It uses a
-fixed catalog of 142 messages for each of Spanish, English and Portuguese,
-selected using the project's document language. Other languages use English
-guidance as a fallback. The seventeen categories are `welcome`, `greeting`, `thanks`,
+fixed catalog of 142 messages. The seventeen categories are `welcome`, `greeting`, `thanks`,
 `farewell`, `capability`, `tips`, `searching`, `results`, `results_variants`,
-`results_documents`, `results_retry`, `continuation`, `no_results`, `about`, `limits` and `examples`. The YAML catalogs live in `ipsis/recursos/voz/`, independently
+`results_documents`, `results_retry`, `continuation`, `no_results`, `about`, `limits` and `examples`. The catalog is `ipsis/recursos/voz/es.yaml`, independent
 of the existing tones and source templates. This is interface text, never
 documentary evidence or generated answers.
 
-The `results` and `continuation` templates can use `{count}` (the number with its noun, already singular or plural in the
-language: "3 resultados", "1 result"), `{n}` (the bare number) and `{query}` (what was searched). The
-"N results for …" heading reaches only screen readers. `results_variants` ("it may depend on your case") and `results_documents` ("I found it in several documents") replace `results` on the first page when the API reports `result_shape: variants` or `documents` (see the `/ask` table below, and `v2.presentation.enabled`); they describe the page and never say which source answers. `results_documents` can also use `{n_docs}`, the number of distinct documents among the sources shown. With a `neutral` shape, or an assistant-messages bank without these two categories, `results` is used as always. "None of these is mine" uses `results_retry`. The included phrases have 70 characters at most, because they are the title of the page. The help menu is a "?" icon in the assistant's header.
+The `results` and `continuation` templates can use `{count}` (the number with its noun, already singular or
+plural: «3 resultados», «1 resultado»), `{n}` (the bare number) and `{query}` (what was searched). The
+«N resultados para …» heading reaches only screen readers. `results_variants` («puede depender de tu caso») and `results_documents` («lo encontré en varios documentos») replace `results` on the first page when the API reports `result_shape: variants` or `documents` (see the `/ask` table below, and `v2.presentation.enabled`); they describe the page and never say which source answers. `results_documents` can also use `{n_docs}`, the number of distinct documents among the sources shown. With a `neutral` shape, or an assistant-messages bank without these two categories, `results` is used as always. «Ninguna es la mía» uses `results_retry`. The included phrases have 70 characters at most, because they are the title of the page. The help menu is a "?" icon in the assistant's header.
 
-**Search tips**, **What I can do**, **About the assistant**, **Scope** and
-**Examples** rotate through their messages locally,
+**Cómo buscar**, **Qué puedo hacer**, **Sobre el asistente**, **Alcance** and
+**Ejemplos** rotate through their messages locally,
 without sending a search request. Typed greetings, thanks and farewells go to
 this section too, preserving expanded sources and the continuation button.
 Only complete courtesy expressions bypass document retrieval; a mixed query
-such as “hello, what is the stock of product A?” still searches the corpus.
+such as «hola, ¿cuál es el stock del producto A?» still searches the corpus.
 
 **Several questions in one message.** When the message holds more than one question, the widget shows one section per
 question, with a fixed index from three on: each section has the question as its title, its own pile of sheets (in the order
-of that question's ranking), its own **None of these is mine** and, if nothing was found, its own notice. A source that is
+of that question's ranking), its own **Ninguna es la mía** and, if nothing was found, its own notice. A source that is
 the best for two questions appears under both. Questions beyond the limit (`v2.multi_question.max_questions`) are listed as
 buttons that search each one alone. A message with one question looks exactly as before.
 
@@ -156,7 +154,7 @@ without it, or if it expired, another conversation starts. If the question inher
 questions in one message, in each group): **always show them** and offer to remove them, by repeating the question with
 `inherit: false`. `context_source` is optional: the `chunk_id` of the source the person opened, to recognize better what they are still
 talking about. With the option off, the three fields are ignored and the answer does not carry them. The widget already does all
-this; reloading the page or pressing "New conversation" starts another one, and closing and reopening the panel keeps it.
+this; reloading the page or pressing «Nueva conversación» starts another one, and closing and reopening the panel keeps it.
 
 The widget uses three public endpoints; you can call them too:
 
@@ -209,7 +207,7 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
 - **Loading:** while a search runs the assistant stays alone in the center; when the sources arrive it moves up to its place.
   Folio flies off as a paper plane and comes back with the answer. It respects `prefers-reduced-motion` and
   `animations.enabled: false`.
-- **One open sheet, the rest behind it:** the first source comes open and marked "Closest" (never as the answer); the others
+- **One open sheet, the rest behind it:** the first source comes open and marked «La más cercana» (never as the answer); the others
   peek out behind it with their full name. Touching one brings it to the front. The open sheet shows the literal passage
   with the words that match underlined and, above it, one line that says why it appeared: "Matches: hours, internship · Does not
   mention: online" ([ADR 0021](../decisions/0021-say-why-a-source-appeared.md)). It names its document only when the sources come from
@@ -223,7 +221,7 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
   [ADR 0015](../decisions/0015-read-around-a-source.md)): touching the open sheet, anywhere, opens its document at that
   passage, marked. Scrolling goes through the whole document: the previous and next sections are added on reaching an edge, and also
   with "↑" and "↓". The box below searches words in that document, ignoring
-  accents and case; each submit goes to the next match. "Back to the answers" or Escape return. **Anyone who can use the
+  accents and case; each submit goes to the next match. «Volver a las respuestas» or Escape return. **Anyone who can use the
   widget will be able to read the full text of the indexed documents.** New projects come with it on and existing ones with it
   off: `ipsis configure document_reading=true` and restart the service. When off, touching the sheet shows the whole section
   that came with the source, in the same sheet.
@@ -239,16 +237,16 @@ With engine v2 (`response_mode: ranked_sources` in `GET /config`) the widget use
   it as `scope`, and the terms that tell similar units apart as `distinctive_terms`.
 - **Page shape** (`v2.presentation.enabled`, on by default, makes the API return `result_shape`;
   [ADR 0010](../decisions/0010-presentation-by-result-shape.md)): it changes what the assistant says, depending on whether the
-  sources are `variants` of the same thing ("Which one is yours?") or come from several `documents`. Two sections are cases of
-  the same thing if their titles change only in one or two words: "Internship I", "Internship II". A single source can also tell
-  its cases apart, in sentences, paragraphs or rows that start alike: "The industrial internship must…", "The professional
-  internship must…". If the first one is close, the excerpt starts there. Each case goes in its own paragraph with its name in bold; when
+  sources are `variants` of the same thing («¿Cuál es el tuyo?») or come from several `documents`. Two sections are cases of
+  the same thing if their titles change only in one or two words: «Práctica Profesional I», «Práctica Inicial». A single source can also tell
+  its cases apart, in sentences, paragraphs or rows that start alike: «La práctica industrial deberá…», «La práctica
+  profesional deberá…». If the first one is close, the excerpt starts there. Each case goes in its own paragraph with its name in bold; when
   they do not all fit, the sheet shows how each one starts, and touching one opens the document at it. In a table only the names are
   marked. Neither the sources nor their order change, and no text is added.
-- **"None of these is mine":** under the sheets, it asks for the next page and opens its first source. The earlier ones fold
-  into a single sheet, "Back to the N previous": none is lost. It does not appear when there are no more results.
-- **Multimedia lane** (only with `media.enabled`): after the sources, a separate block "There is also a video about this" shows the
-  record's own text (type, duration, chapter and minute, description, "According to the video description") and a button that opens
+- **«Ninguna es la mía»:** under the sheets, it asks for the next page and opens its first source. The earlier ones fold
+  into a single sheet, «Volver a las N anteriores»: none is lost. It does not appear when there are no more results.
+- **Multimedia lane** (only with `media.enabled`): after the sources, a separate block «También hay un video sobre esto» shows the
+  record's own text (type, duration, chapter and minute, description, «Según la descripción del video») and a button that opens
   the link in a new tab. For YouTube and Vimeo the link includes the chapter's minute. There is no embedded player (no iframe), and
   links that are not `http`/`https` are never shown.
 - **Test page:** `/widget/demo.html` takes the whole screen on phones (no page header; the access-key
@@ -265,10 +263,10 @@ context, with the file, the version and the position in characters.
 - **From the active tone** (see [personality.md](personality.md)): the
   welcome, "searching…" and the error
   messages come from `/config` in 7 variants, and the widget rotates them.
-- **v2 guidance:** its separate fixed catalog has 142 messages per supported
-  language, with examples and information about the assistant and its scope.
-- **Interface texts** (button labels, placeholder…) come from the language
-  pack of the project.
+- **v2 guidance:** its separate fixed catalog has 142 messages,
+  with examples and information about the assistant and its scope.
+- **Interface texts** (button labels, placeholder…) come from the Spanish
+  pack, and `config/language.yaml` changes them.
 - **Accessibility:** "searching…" and the errors are announced to screen
   readers with an `aria-live` region.
 - **Security:** no text from the API is inserted as HTML; everything uses
@@ -301,7 +299,7 @@ backgrounds and dividers can be adjusted independently of button colors:
 ipsis widget theme apply forest
 ipsis widget style set presentation.result_layout=cards colors.heading="#14532d" typography.heading_family="Georgia, serif" typography.heading_size=20px
 ipsis widget style set shape.result_radius=12px shape.result_gap=18px
-ipsis widget style set content.title="Help center" content.welcome_title="What would you like to review?"
+ipsis widget style set content.title="Centro de ayuda" content.welcome_title="¿Qué quieres revisar?"
 ipsis widget theme preview --output preview.html
 ```
 
@@ -314,25 +312,25 @@ ipsis widget theme preview --output preview.html
 | `presentation.show_result_numbers`, `show_section_path` | Numbering and section paths |
 | `presentation.expand_context` | Opens full contexts by default |
 | `presentation.show_suggestions` | Displays example questions |
-| `content.title`, `subtitle`, `welcome_title`, `welcome_text` | Header and welcome text; empty uses the project language |
+| `content.title`, `subtitle`, `welcome_title`, `welcome_text` | Header and welcome text; empty uses the texts of the pack |
 
-These settings are also available in **Widget → Full style** in
+These settings are also available in **Widget → Estilo completo** in
 `/admin/panel`. Changing presets preserves `content` text and custom CSS.
 The standalone preview uses the real widget with sample sources and works
 without a service or index.
 
-In Spanish, English and Portuguese, six example questions fill the input
-without submitting it. **About the assistant**, **Scope** and **Examples**
+Six example questions fill the input
+without submitting it. **Sobre el asistente**, **Alcance** and **Ejemplos**
 offer additional fixed messages. These interface messages are separate from
 document sources and do not execute searches.
 
-**Frequently asked questions** exposes at least 100 complete questions per
-language across ten topics. `/config::default_questions` publishes questions
+**Preguntas frecuentes** exposes at least 100 complete questions
+across ten topics. `/config::default_questions` publishes questions
 and topics; the service resolves each fixed answer. Queries with added document
 information still search the index. The 142 message variants form a separate
 catalog from the recognized questions.
 
-The **Help** menu (the "?" icon in the header) opens over the results without
+The **Ayuda** menu (the "?" icon in the header) opens over the results without
 changing their height. Every animation respects `animations.enabled` and
 reduced motion preferences.
 
@@ -345,7 +343,7 @@ the service:
   typography.family="Inter, sans-serif"`. Sections: `colors`,
   `dark_colors`, `typography`, `shape`, `shadows`, `animations`,
   `placement` and `presentation`.
-- **No terminal needed:** the `/admin/panel`, Widget tab, "Full style" (see
+- **No terminal needed:** the `/admin/panel`, Widget tab, «Estilo completo» (see
   [personality.md](personality.md#admin-panel-adminpanel)).
 - **Preview without the service:** `ipsis widget theme preview`.
 

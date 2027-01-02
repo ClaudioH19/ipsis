@@ -9,7 +9,7 @@ Determinista: la semilla sale del id del caso. Dos conjuntos con el mismo métod
 - ``diseno``: desde ``banco_garantias`` (para diseñar la capa de normalización);
 - ``validacion``: desde ``banco_validacion`` (se mide una vez antes y otra después).
 
-    python tests/datos/banco_erratas/generar.py   # escribe <conjunto>/<idioma>/casos.yaml
+    python tests/datos/banco_erratas/generar.py   # escribe <conjunto>/es/casos.yaml
     python tests/datos/banco_erratas/construir.py # deriva banco.jsonl y manifiesto.json
 """
 from __future__ import annotations
@@ -24,7 +24,6 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parent
 DATOS = RAIZ.parent
-IDIOMAS = ("es", "en", "pt")
 CONJUNTOS = {"diseno": "banco_garantias", "validacion": "banco_validacion"}
 CLASES = ("exacta", "parafrasis", "trampa")
 
@@ -36,21 +35,11 @@ VECINAS = {
     "n": "bmh", "m": "nj", "ñ": "lp",
 }
 # Confusiones por sonido, de la forma correcta a la errada.
-FONETICAS = {
-    "es": [("ll", "y"), ("y", "ll"), ("v", "b"), ("b", "v"), ("ce", "se"), ("ci", "si"), ("z", "s"),
-           ("s", "z"), ("ge", "je"), ("gi", "ji"), ("qu", "k"), ("cc", "c"), ("x", "s")],
-    "pt": [("ç", "ss"), ("ç", "s"), ("ss", "s"), ("ch", "x"), ("x", "ch"), ("s", "z"), ("z", "s"),
-           ("lh", "li"), ("nh", "ni"), ("ce", "se"), ("qu", "k")],
-    "en": [("ie", "ei"), ("ei", "ie"), ("ph", "f"), ("ss", "s"), ("ll", "l"), ("mm", "m"), ("rr", "r"),
-           ("ence", "ance"), ("ance", "ence"), ("tion", "sion"), ("ou", "o")],
-}
-STOP = {"es": {"para", "como", "cada", "cual", "cuál", "cuando", "cuándo", "donde", "dónde", "quien", "quién",
-               "hasta", "desde", "entre", "sobre", "tiene", "puedo", "puede", "hace", "cuánto", "cuanto",
-               "cuántos", "cuantos", "cuántas", "cuantas", "qué", "que"},
-        "en": {"what", "when", "where", "which", "does", "have", "with", "from", "that", "this", "much",
-               "many", "long", "after", "into", "your", "their", "there", "they"},
-        "pt": {"para", "como", "cada", "qual", "quando", "onde", "quem", "quanto", "quanta", "quantos",
-               "quantas", "entre", "sobre", "pode", "posso", "tenho", "depois", "antes"}}
+FONETICAS = [("ll", "y"), ("y", "ll"), ("v", "b"), ("b", "v"), ("ce", "se"), ("ci", "si"), ("z", "s"),
+             ("s", "z"), ("ge", "je"), ("gi", "ji"), ("qu", "k"), ("cc", "c"), ("x", "s")]
+STOP = {"para", "como", "cada", "cual", "cuál", "cuando", "cuándo", "donde", "dónde", "quien", "quién",
+        "hasta", "desde", "entre", "sobre", "tiene", "puedo", "puede", "hace", "cuánto", "cuanto",
+        "cuántos", "cuantos", "cuántas", "cuantas", "qué", "que"}
 
 
 def _rng(caso_id: str) -> random.Random:
@@ -71,7 +60,7 @@ def _plano(texto: str) -> str:
     return unicodedata.normalize("NFC", "".join(salida))
 
 
-def _errata(palabra: str, idioma: str, rng: random.Random) -> tuple[str, str]:
+def _errata(palabra: str, rng: random.Random) -> tuple[str, str]:
     """Una errata de un tipo al azar que cambie la palabra; ``(nueva, tipo)``."""
     tipos = ["omision", "duplicacion", "transposicion", "vecina", "fonetica", "fonetica"]
     rng.shuffle(tipos)
@@ -94,7 +83,7 @@ def _errata(palabra: str, idioma: str, rng: random.Random) -> tuple[str, str]:
             i = rng.choice(posibles)
             nueva = p[:i] + rng.choice(VECINAS[p[i].lower()]) + p[i + 1:]
         elif tipo == "fonetica":
-            reglas = [(a, b) for a, b in FONETICAS[idioma] if a in p.lower()]
+            reglas = [(a, b) for a, b in FONETICAS if a in p.lower()]
             if not reglas:
                 continue
             a, b = rng.choice(reglas)
@@ -107,14 +96,14 @@ def _errata(palabra: str, idioma: str, rng: random.Random) -> tuple[str, str]:
     return palabra, ""
 
 
-def errar(pregunta: str, idioma: str, caso_id: str) -> tuple[str, list[str]]:
+def errar(pregunta: str, caso_id: str) -> tuple[str, list[str]]:
     """La pregunta con 1 o 2 erratas en palabras de contenido; a veces sin tildes ni
     signos (como se escribe apurado), a veces con dos palabras pegadas o una separada."""
     rng = _rng(caso_id)
     palabras = pregunta.split(" ")
     candidatas = [i for i, w in enumerate(palabras)
                   if len(w.strip("¿?¡!,.;:")) >= 4 and w.strip("¿?¡!,.;:").isalpha()
-                  and w.strip("¿?¡!,.;:").lower() not in STOP[idioma] and not w[:1].isupper()]
+                  and w.strip("¿?¡!,.;:").lower() not in STOP and not w[:1].isupper()]
     tipos: list[str] = []
     if not candidatas:
         return pregunta, tipos
@@ -138,7 +127,7 @@ def errar(pregunta: str, idioma: str, caso_id: str) -> tuple[str, list[str]]:
         for i in rng.sample(candidatas, n):
             w = palabras[i]
             nucleo = w.strip("¿?¡!,.;:")
-            nueva, tipo = _errata(nucleo, idioma, rng)
+            nueva, tipo = _errata(nucleo, rng)
             if tipo:
                 palabras[i] = w.replace(nucleo, nueva)
                 tipos.append(tipo)
@@ -150,28 +139,27 @@ def errar(pregunta: str, idioma: str, caso_id: str) -> tuple[str, list[str]]:
 
 def generar() -> None:
     for conjunto, fuente in CONJUNTOS.items():
-        for idioma in IDIOMAS:
-            origen = DATOS / fuente / idioma
-            destino = RAIZ / conjunto / idioma
-            (destino / "corpus").mkdir(parents=True, exist_ok=True)
-            for archivo in (origen / "corpus").glob("*.md"):
-                shutil.copyfile(archivo, destino / "corpus" / archivo.name)
-            casos = yaml.safe_load((origen / "casos.yaml").read_text(encoding="utf-8"))
-            salida = []
-            for caso in casos:
-                if caso["id"].split("-")[1] not in CLASES:
-                    continue
-                nueva, tipos = errar(caso["pregunta"], idioma, f"{conjunto}:{caso['id']}")
-                if not tipos:
-                    continue
-                if "par" in caso and caso["par"] not in {c["id"] for c in salida}:
-                    continue  # la trampa necesita a su par en el banco
-                salida.append({**caso, "pregunta": nueva, "original": caso["pregunta"], "erratas": tipos})
-            cabecera = (f"# Banco de erratas ({conjunto}), generado por generar.py desde {fuente}. "
-                        "No editar a mano.\n")
-            (destino / "casos.yaml").write_text(
-                cabecera + yaml.safe_dump(salida, allow_unicode=True, sort_keys=False, width=200),
-                encoding="utf-8", newline="\n")
+        origen = DATOS / fuente / "es"
+        destino = RAIZ / conjunto / "es"
+        (destino / "corpus").mkdir(parents=True, exist_ok=True)
+        for archivo in (origen / "corpus").glob("*.md"):
+            shutil.copyfile(archivo, destino / "corpus" / archivo.name)
+        casos = yaml.safe_load((origen / "casos.yaml").read_text(encoding="utf-8"))
+        salida = []
+        for caso in casos:
+            if caso["id"].split("-")[1] not in CLASES:
+                continue
+            nueva, tipos = errar(caso["pregunta"], f"{conjunto}:{caso['id']}")
+            if not tipos:
+                continue
+            if "par" in caso and caso["par"] not in {c["id"] for c in salida}:
+                continue  # la trampa necesita a su par en el banco
+            salida.append({**caso, "pregunta": nueva, "original": caso["pregunta"], "erratas": tipos})
+        cabecera = (f"# Banco de erratas ({conjunto}), generado por generar.py desde {fuente}. "
+                    "No editar a mano.\n")
+        (destino / "casos.yaml").write_text(
+            cabecera + yaml.safe_dump(salida, allow_unicode=True, sort_keys=False, width=200),
+            encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

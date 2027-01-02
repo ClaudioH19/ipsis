@@ -40,8 +40,8 @@ avatar:
   events: {}               # evento → animación o expresión
 ```
 
-Los nombres de claves, tonos, situaciones y eventos están en inglés en todos
-los idiomas; el texto de las plantillas sí está en el idioma del proyecto.
+Los nombres de claves, tonos, situaciones y eventos están en inglés; el texto
+de las plantillas, en español.
 
 ## Avatar
 
@@ -236,9 +236,7 @@ reducido; no alteran el estado del chat ni producen mensajes.
 
 ## Tonos incluidos
 
-En español, inglés y portugués:
-
-| Tono | Carácter | Ejemplo para `no_answer` (es) |
+| Tono | Carácter | Ejemplo para `no_answer` |
 |---|---|---|
 | `cordial` (por defecto) | amable y claro | «No encontré esa información en los documentos disponibles.» |
 | `formal` | trato de usted, sin exclamaciones | «Lamentablemente, esa información no figura en los documentos disponibles.» |
@@ -250,8 +248,7 @@ En español, inglés y portugués:
 
 Cada tono trae 19 situaciones: 12 variantes en las cuatro que se ven en
 casi toda respuesta (`opening`, `addition`, `no_answer`, `related_intro`), 7
-en las del widget y 8 en el resto. Son 162 por tono e idioma, 3.402 en
-total, y todos los idiomas tienen la misma cantidad por situación.
+en las del widget y 8 en el resto. Son 162 por tono, 1.134 en total.
 
 ## Situaciones
 
@@ -311,8 +308,8 @@ Las comprueba un linter; las mismas reglas aplican a tus sobrescrituras:
   y «Salvo:» sí pueden.
 - Cantidad: los tonos incluidos cumplen la cuenta de arriba; una
   sobrescritura del proyecto necesita al menos una variante.
-- Ninguna expresión de la lista prohibida del idioma
-  (`ipsis/recursos/tonos/<idioma>/_reglas.yaml`): insultos, culpar al
+- Ninguna expresión de la lista prohibida
+  (`ipsis/recursos/tonos/es/_reglas.yaml`): insultos, culpar al
   usuario, condescendencia.
 
 ## Configurar por HTTP (`/admin`)
@@ -348,8 +345,7 @@ Los cambios, por HTTP o por terminal, se ven sin reiniciar:
 ![Pestaña Avatar del panel: Folio, colores, eventos y vista previa](../../assets/panel-avatar.png)
 
 Es la misma API, con formularios. Abre `https://tu-dominio/admin/panel`
-(o `http://127.0.0.1:8000/admin/panel` en tu máquina) y pega el token. El
-panel habla inglés por defecto y español con `IPSIS_LANG=es` en el servicio.
+(o `http://127.0.0.1:8000/admin/panel` en tu máquina) y pega el token.
 
 | Pestaña | Qué hace |
 |---|---|
@@ -379,22 +375,19 @@ Tono, avatar y widget cambian solo la presentación. **Estado** y
 
 Los tonos que trae el paquete son neutros:
 
-- **Sin regionalismos:** nada de «pega», «chao», «e aí», «no worries».
+- **Sin regionalismos:** nada de «pega» o «chao».
 - **Sin formas con género para la persona:** «Te doy la bienvenida» en vez
-  de «Bienvenido»; nada de «o senhor».
+  de «Bienvenido».
 - **Sin saludos que dependan de la hora:** nada de «Buenos días».
-- **En portugués,** formas válidas en Brasil y en Portugal: sustantivos en
-  vez de gerundios («Busca em andamento»).
 
-La lista de cada idioma está en `_reglas.yaml` (`regionalisms`) y una
+La lista está en `_reglas.yaml` (`regionalisms`) y una
 prueba la hace cumplir.
 
 Tus textos propios (`tone.templates`) se revisan con la misma lista, pero
 como **aviso**, no como error: se guardan igual, porque un sitio local
 puede querer hablar como su público. El aviso aparece en
 `ipsis personality validate`, en `ipsis doctor` y en la pestaña Tono del
-panel. Si el idioma del proyecto no tiene paquete propio (por ejemplo, `fr`),
-no se revisa.
+panel.
 
 ## Revisión humana de un tono nuevo
 
@@ -409,5 +402,5 @@ revisa:
    documento.
 4. **El conector encaja:** `opening`, `addition`, `condition` y `exception`
    suenan bien seguidos de una cita que empieza en mayúscula.
-5. **Naturalidad en el idioma:** sin calcos ni regionalismos que confundan.
+5. **Naturalidad:** sin calcos ni regionalismos que confundan.
 6. **`direct` sin agresión:** seco, nunca hiriente.

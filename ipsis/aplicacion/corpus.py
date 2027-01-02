@@ -64,7 +64,7 @@ def indexar_proyecto(carpeta_corpus: str):
     try:
         dominio = cargar_dominio()
         configurar_perfil(cargar_perfil())
-        configurar_idioma(cargar_paquete(dominio.get("idioma", "es"), proyecto=Path.cwd()))
+        configurar_idioma(cargar_paquete(proyecto=Path.cwd()))
         cfg_rec = config_recuperacion(cargar_proyecto())
     except Exception as e:  # noqa: BLE001 -- se informa como error de configuración
         raise ErrorConfiguracion(str(e)) from e
@@ -148,7 +148,7 @@ def indice_desactualizado(carpeta_corpus: str = rutas.DOCUMENTOS) -> bool:
     if not Path(rutas.MOTOR).is_file() or not Path(rutas.CATALOGO).is_file() or not entradas_vigentes(rutas.CATALOGO):
         return False
     dominio = cargar_dominio()
-    stemmer = cargar_paquete(dominio.get("idioma", "es"), proyecto=Path.cwd()).stemmer
+    stemmer = cargar_paquete(proyecto=Path.cwd()).stemmer
     indice = estado_indice(dominio["perfil"], stemmer=stemmer)
     return indice.estado != "compatible" or corpus_cambio(indice, config_recuperacion(), carpeta_corpus)
 

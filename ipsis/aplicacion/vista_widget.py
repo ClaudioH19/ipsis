@@ -5,10 +5,10 @@ import html
 import json
 from importlib.resources import files
 
-from ipsis.aplicacion.proyecto import interfaz_del_idioma
+from ipsis.aplicacion.proyecto import interfaz_del_widget
 from ipsis.configuracion.glosario import a_externo
 from ipsis.consulta.v2.coincidencias import coincidencias, palabras_de
-from ipsis.lenguaje.paquete import cargar_paquete
+from ipsis.lenguaje.paquete import IDIOMA, cargar_paquete
 from ipsis.lenguaje.voz import voz_del_widget
 from ipsis.recursos.mensajes import t
 
@@ -19,15 +19,14 @@ def _json_seguro(valor) -> str:
 
 
 def vista_widget(tema: dict, css: str, presentacion: dict) -> str:
-    idioma = t("runtime.preview_lang")
-    voz = voz_del_widget(idioma)
+    voz = voz_del_widget()
     nombre = t("runtime.preview_header", preset=presentacion["preset"])
     cfg = {
         **presentacion,
         "assistant_name": nombre,
         "response_mode": "ranked_sources",
-        "language": idioma,
-        "interface": {**interfaz_del_idioma(idioma), **voz["interface"], "search_start": t("runtime.preview_search_heading"),
+        "language": IDIOMA,
+        "interface": {**interfaz_del_widget(), **voz["interface"], "search_start": t("runtime.preview_search_heading"),
                       "search_instruction": t("runtime.preview_search_note"),
                       "search_send": t("runtime.preview_search_button"),
                       "search_read_document": t("runtime.preview_search_read")},
@@ -39,7 +38,7 @@ def vista_widget(tema: dict, css: str, presentacion: dict) -> str:
         "animations_enabled": tema.get("animaciones", {}).get("activadas", True),
         "avatar": {"enabled": False},
     }
-    paquete, fragmentos = cargar_paquete(idioma), []
+    paquete, fragmentos = cargar_paquete(), []
     palabras = palabras_de(t("runtime.preview_question"), paquete)
     for i in range(1, 4):
         titulo = t(f"runtime.preview_search_result_{i}")
@@ -64,7 +63,7 @@ def vista_widget(tema: dict, css: str, presentacion: dict) -> str:
                                   'temaServidor.href = "data:text/css;charset=utf-8," + encodeURIComponent('
                                   + _json_seguro(css) + ');').replace("</script", "<\\/script")
     return f"""<!doctype html>
-<html lang="{html.escape(idioma, quote=True)}"><head><meta charset="utf-8">
+<html lang="{IDIOMA}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(t('runtime.preview_title', preset=presentacion['preset']))}</title>
 <style>

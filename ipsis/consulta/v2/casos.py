@@ -56,20 +56,19 @@ class _Palabras:
     enlaces: frozenset[str]     # tras ellas sigue un complemento: «presenta el», «cumple el» no acaban un nombre
     precisan: frozenset[str]    # «práctica de verano»: lo que sigue también dice cuál
     de_apoyo: frozenset[str]    # «deberá», «tiene»: lo que se dice de algo, no cómo se llama
-    cuentan: frozenset[str]     # «one», «dos», «segunda»
-    al_final: bool
+    cuentan: frozenset[str]     # «dos», «segunda»
 
     def contenido(self, palabra: str) -> bool:
         return (len(palabra) >= LETRAS_EN_COMUN and palabra.isalpha() and palabra not in self.vacias
                 and palabra not in self.no_nombran)
 
     def numera(self, palabra: str) -> bool:
-        """«2», «II», «B», «two»."""
+        """«2», «II», «B», «dos»."""
         return palabra in self.cuentan or palabra.isdigit() or _ROMANO.fullmatch(palabra) is not None or (
             len(palabra) == 1 and palabra.isalpha() and palabra not in self.vacias)
 
     def precisa(self, palabra: str) -> bool:
-        """Si, junto a un sustantivo, dice de cuál se habla: «práctica clínica», «foot care», «YOLOv10 model»."""
+        """Si, junto a un sustantivo, dice de cuál se habla: «práctica clínica»."""
         return self.numera(palabra) or any(c.isdigit() for c in palabra) or (
             self.contenido(palabra) and palabra not in self.de_apoyo)
 
@@ -82,8 +81,7 @@ def _palabras(paquete) -> _Palabras:
         vacias=planas(paquete.stopwords),
         no_nombran=planas(paquete.partes_documento, paquete.ordinales, paquete.meses, *paquete.dias_semana.values()),
         enlaces=planas(paquete.enlaces_de_nombre), precisan=planas(paquete.enlaces_que_precisan),
-        de_apoyo=planas(paquete.de_apoyo), cuentan=planas(paquete.numeros, paquete.ordinales),
-        al_final=paquete.sustantivo_al_final)
+        de_apoyo=planas(paquete.de_apoyo), cuentan=planas(paquete.numeros, paquete.ordinales))
 
 
 def _comienzos(texto: str) -> Iterator[tuple[int, int, int, str, int]]:
@@ -103,8 +101,8 @@ def _comienzos(texto: str) -> Iterator[tuple[int, int, int, str, int]]:
         inicio = fin + 1
 
 
-def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int, int, int, str, int, int] | None:
-    """``(desde, cuántas en a, cuántas en b, de qué, dónde empieza el nombre, palabras que lo cierran)`` si los dos comienzos
+def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int, int, int, str, int] | None:
+    """``(desde, cuántas en a, cuántas en b, de qué, dónde empieza el nombre)`` si los dos comienzos
     nombran casos de lo mismo."""
     igual = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y or x in _CIERRES), min(len(a), len(b)))
     comun = a[:igual]
@@ -120,20 +118,11 @@ def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int,
         cierran = despues_a[0] in _CIERRES and despues_b[0] in _CIERRES
         siguen_igual = despues_a[0] == despues_b[0] and despues_a[0] not in _CIERRES and despues_a[0] not in p.enlaces
         de_que = next((c for c in comun if c not in p.vacias), "")
-        # Donde el sustantivo va al final, lo que sigue suele ser el verbo («Party B uses»), salvo un número o una letra.
-        nombra = not p.al_final or n == m == 1 and p.numera(x[0]) and p.numera(y[0])
-        if p.contenido(de_que) and (cierran or siguen_igual and nombra) and len(comun) + max(n, m) <= PALABRAS_DEL_NOMBRE:
-            largo = 0
-        elif p.al_final and len(comun) <= 1 and not p.contenido(de_que) and siguen_igual and p.contenido(despues_a[0]) and (
-                not any(w in p.vacias or any(c.isdigit() for c in w) for w in (*x, *y))) and (
-                despues_a[1:2] == despues_b[1:2] and despues_a[1] not in p.enlaces
-                or {*despues_a[1:2], *despues_b[1:2]} <= _CIERRES):
-            de_que, largo = despues_a[0], 1  # «Contract staff», «Permanent staff»
-        else:
+        if not p.contenido(de_que) or not (cierran or siguen_igual) or len(comun) + max(n, m) > PALABRAS_DEL_NOMBRE:
             continue
-        if celda or all(len([w for w in resto[largo:] if w not in _CIERRES]) >= PALABRAS_QUE_SIGUEN
+        if celda or all(len([w for w in resto if w not in _CIERRES]) >= PALABRAS_QUE_SIGUEN
                         for resto in (despues_a, despues_b)):
-            return igual, n, m, de_que, igual if largo else igual - len(comun) + comun.index(de_que), largo
+            return igual, n, m, de_que, igual - len(comun) + comun.index(de_que)
     return None
 
 
@@ -162,20 +151,20 @@ def casos_de(texto: str, paquete) -> list[Casos]:
         palabras = [*_planas([m[0] for m in escritas]), "|"]
         nuevo = {"palabras": palabras, "escritas": escritas, "inicio": inicio, "fin": fin, "desde": desde, "columna": columna, "casos": []}
 
-        def caso(de: dict, igual: int, cuantas: int, nombre: int, cierran: int) -> Caso:
+        def caso(de: dict, igual: int, cuantas: int, nombre: int) -> Caso:
             lugares = [(de["desde"] + m.start(), de["desde"] + m.end()) for m in de["escritas"]]
             return Caso(" ".join(m[0] for m in de["escritas"][igual:igual + cuantas]), de["inicio"], de["fin"],
-                        (lugares[nombre][0], lugares[igual + cuantas + cierran - 1][1]), de["columna"] > 0)
+                        (lugares[nombre][0], lugares[igual + cuantas - 1][1]), de["columna"] > 0)
 
         for g in reversed(grupos[-GRUPOS_ABIERTOS:]):
             hallado = _cambia(g["palabras"], palabras, columna > 0, p) if g["columna"] == columna else None
             if hallado is None or g["casos"] and hallado[0::3] != g["clave"]:
                 continue
-            igual, n, m, de_que, nombre, cierran = hallado
+            igual, n, m, _, nombre = hallado
             if not g["casos"]:
                 g["clave"] = hallado[0::3]
-                g["casos"].append(caso(g, igual, n, nombre, cierran))
-            otro = caso(nuevo, igual, m, nombre, cierran)
+                g["casos"].append(caso(g, igual, n, nombre))
+            otro = caso(nuevo, igual, m, nombre)
             if plano(otro.nombre) not in {plano(c.nombre) for c in g["casos"]}:
                 g["casos"].append(otro)
             break
@@ -192,8 +181,7 @@ def _sitios(escritas: list[str], de_que: str) -> list[int]:
 def _sin_precisar(escritas: list[str], de_que: str, p: _Palabras) -> bool:
     """«La práctica», pero no «las prácticas» (todas), «la práctica clínica» ni «compras de alquiler» (otro caso)."""
     for i in _sitios(escritas, de_que):
-        junto = [escritas[i + 2 if escritas[i + 1] in p.precisan else i + 1], *([escritas[i - 1]] if p.al_final else [])]
-        if any(map(p.precisa, junto)) or escritas[i] != de_que and escritas[i].startswith(de_que):
+        if p.precisa(escritas[i + 2 if escritas[i + 1] in p.precisan else i + 1]) or escritas[i] != de_que and escritas[i].startswith(de_que):
             return False
     return True
 

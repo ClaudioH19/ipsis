@@ -28,14 +28,14 @@ Every value is literal and keeps where it came from (sheet and cell, or table an
 `ipsis load` prints what was recognized:
 
 ```text
-    What was recognized in shop:
-      products: 4 rows · key: id · name: name
-        category_id -> categories
-      customers: 2 rows · key: id · name: first_name + last_name
-      Any visitor will be able to see everything else. To remove something, repeat the command with --exclude table.column
+    Lo que se reconoció en tienda:
+      productos: 4 filas · clave: id · nombre: nombre
+        categoria_id -> categorias
+      clientes: 2 filas · clave: id · nombre: nombre + apellido
+      Todo lo demás lo podrá ver cualquier visitante. Para quitar algo, repite el comando con --exclude tabla.columna
 ```
 
-A relation marked `(inferred)` was not declared by the source: check it.
+A relation marked `(deducida)`, inferred, was not declared by the source: check it.
 
 ## Connect a database
 

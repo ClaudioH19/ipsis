@@ -78,8 +78,8 @@ def test_ejemplo_comentado_del_perfil_generico_funciona(tmp_path: Path):
     ruta.write_text("\n".join(ejemplo) + "\n", encoding="utf-8")
 
     perfil = cargar_perfil(str(ruta))
-    valores = [e.valor_norm for e in perfil.extraer_entidades_extra("with grade 3.9 the course is failed")]
-    assert valores == ["grade_3.9"]
+    valores = [e.valor_norm for e in perfil.extraer_entidades_extra("con nota 3,9 se reprueba la asignatura")]
+    assert valores == ["nota_3.9"]
 
 
 def test_entidades_del_nucleo_no_dependen_del_perfil():

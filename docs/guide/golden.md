@@ -27,7 +27,7 @@ ipsis evaluate                       # in which place the right source comes, an
    with `instructions`, `suggested_passage` and `key_terms` to help you. They
    are all for questions that the section answers, which are the ones that
    `ipsis evaluate` measures. It never overwrites an existing `golden.csv` without `--force`. A
-   `README.txt` in the project language sits next to the CSV.
+   `README.txt` with the instructions sits next to the CSV.
 2. **Fill in.** Columns:
 
    | Column | Content |
@@ -80,25 +80,25 @@ ipsis evaluate                       # in which place the right source comes, an
 the answer you marked, in the place of the document you marked.
 
 ```text
-Questions measured: 38.
+Preguntas medidas: 38.
 
-  Right source first       31 of 38 (82 %)
-  Among the first 3        36 of 38 (95 %)
-    In the words of the document: first 24 of 26 (92 %) · among the first 3 26 of 26 (100 %)
-    In other words: first 7 of 12 (58 %) · among the first 3 10 of 12 (83 %)
+  Fuente correcta primera   31 de 38 (82 %)
+  Entre las 3 primeras      36 de 38 (95 %)
+    Con las palabras del documento: primera 24 de 26 (92 %) · entre las 3 primeras 26 de 26 (100 %)
+    Con otras palabras: primera 7 de 12 (58 %) · entre las 3 primeras 10 de 12 (83 %)
 
-Questions where the right source did not come first (7):
-  missing   What happens if I miss the internship?
-  place 3   Who signs the agreement?
+Preguntas donde la fuente correcta no salió primera (7):
+  no salió  ¿Qué pasa si falto a la práctica?
+  lugar 3   ¿Quién firma el convenio?
   …
 
-Time per question: mean 62 ms, p95 118 ms.
+Tiempo por pregunta: media 62 ms, p95 118 ms.
 ```
 
 (Example figures.)
 
-- **Right source first:** the one the widget shows open.
-- **Among the first 3:** it is in sight, even if it has to be opened. If the project publishes fewer than three sources per page,
+- **Right source first** («Fuente correcta primera»): the one the widget shows open.
+- **Among the first 3** («Entre las 3 primeras»): it is in sight, even if it has to be opened. If the project publishes fewer than three sources per page,
   it counts those.
 - **The list at the end** is the most useful part: it says which questions to review. It shows up to 10; `--output` saves them all.
 - **Questions without an answer do not count.** ipsis always shows the closest it finds and does not decide whether it answers

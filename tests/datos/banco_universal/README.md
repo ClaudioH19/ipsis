@@ -16,10 +16,7 @@ línea base y se analiza con `ipsis benchmark` (ver
 
 ## Contenido
 
-Hay tres bancos: `es/`, `en/` y `pt/`. Son **multilingües, no cross-lingual**:
-cada idioma tiene sus documentos y sus preguntas en ese idioma.
-
-Cada idioma tiene 5 microdocumentos (garantía, reembolsos, riego, protocolo de
+Tiene 5 microdocumentos (garantía, reembolsos, riego, protocolo de
 laboratorio y horarios de biblioteca) y 30 casos:
 
 | Categoría (id) | Casos | Qué mide |
@@ -44,10 +41,9 @@ Ejemplo de par mínimo:
 
 | Archivo | Se edita | Qué es |
 |---|---|---|
-| `<idioma>/corpus/*.md`, `<idioma>/casos.yaml` | a mano | Fuentes |
-| `<idioma>/banco.jsonl`, `<idioma>/manifiesto.json` | `python tests/datos/banco_universal/construir.py` | Banco en el formato interno; una prueba verifica que coincide con las fuentes |
-| `linea_base.py` | a mano | Evalúa el banco en un idioma (lo usa la prueba lenta) |
+| `es/corpus/*.md`, `es/casos.yaml` | a mano | Fuentes |
+| `es/banco.jsonl`, `es/manifiesto.json` | `python tests/datos/banco_universal/construir.py` | Banco en el formato interno; una prueba verifica que coincide con las fuentes |
+| `linea_base.py` | a mano | Evalúa el banco (lo usa la prueba lenta) |
 
 La prueba lenta (`tests/evaluacion/test_banco_universal.py`, marcas `slow` y
-`modelos`) comprueba que la fuente correcta salga entre las tres primeras en cada
-idioma y perfil. Las preguntas sin respuesta no cuentan en esa medida.
+`modelos`) comprueba que la fuente correcta salga entre las tres primeras. Las preguntas sin respuesta no cuentan en esa medida.

@@ -33,7 +33,6 @@ class ModeloSpec(BaseModel):
     # Coseno típico entre textos sin relación: s_ret = (coseno - piso) / (1 - piso).
     # Los e5 dan ~0,7 aun a pares ajenos, así que su coseno crudo no sirve de señal.
     coseno_piso: float = Field(default=0.0, ge=0.0, lt=1.0)
-    idiomas: str = "multilingüe"
     revision: str | None = None
     pooling: Literal["mean", "cls", "last_token", "sentence"] = "mean"
     salida: str | None = None
@@ -148,34 +147,6 @@ CATALOGO: dict[str, ModeloSpec] = {
             tarea="reranker", licencia="Apache-2.0", parametros=140_641_921,
             revision="4fd96cc3b19fd47e790cf923879b193d3ebf0bc9",
             archivos_onnx={"*": "onnx/model_quantized.onnx"}, max_tokens=384, pad_token_id=0,
-        ),
-        ModeloSpec(
-            id_hf="cross-encoder/ms-marco-MiniLM-L6-v2",
-            tarea="reranker", licencia="Apache-2.0", parametros=22_700_000, idiomas="en",
-            revision="233902d25c440f23af6f7d6e94d2946bac0bee0a",
-            archivos_onnx={"x86_64": "onnx/model_quint8_avx2.onnx", "arm64": "onnx/model_qint8_arm64.onnx",
-                           "*": "onnx/model.onnx"},
-            max_tokens=512, pad_token_id=0,
-        ),
-        ModeloSpec(
-            id_hf="cross-encoder/ms-marco-MiniLM-L12-v2",
-            tarea="reranker", licencia="Apache-2.0", parametros=33_400_000, idiomas="en",
-            revision="7b0235231ca2674cb8ca8f022859a6eba2b1c968",
-            archivos_onnx={"x86_64": "onnx/model_quint8_avx2.onnx", "arm64": "onnx/model_qint8_arm64.onnx",
-                           "*": "onnx/model.onnx"},
-            max_tokens=512, pad_token_id=0,
-        ),
-        ModeloSpec(
-            id_hf="mixedbread-ai/mxbai-rerank-xsmall-v1",
-            tarea="reranker", licencia="Apache-2.0", parametros=70_800_000, idiomas="en",
-            revision="b5c6e9da73abc3711f593f705371cdbe9e0fe422",
-            archivos_onnx={"*": "onnx/model_quantized.onnx"}, max_tokens=512, pad_token_id=0,
-        ),
-        ModeloSpec(
-            id_hf="mixedbread-ai/mxbai-rerank-base-v1",
-            tarea="reranker", licencia="Apache-2.0", parametros=184_000_000, idiomas="en",
-            revision="800f24c113213a187e65bde9db00c15a2bb12738",
-            archivos_onnx={"*": "onnx/model_quantized.onnx"}, max_tokens=512, pad_token_id=0,
         ),
     ]
 }

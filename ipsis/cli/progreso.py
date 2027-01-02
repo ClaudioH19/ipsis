@@ -68,7 +68,7 @@ class Actividad:
 
     def actualizar(self, etapa: str, **datos) -> None:
         clave = f"progress.stage_{etapa}"
-        texto = t(clave, **datos) if clave in catalogo("en") else t("progress.stage_other", stage=etapa)
+        texto = t(clave, **datos) if clave in catalogo() else t("progress.stage_other", stage=etapa)
         if etapa != self.ultima_etapa and not self._callada():
             self._linea(f"  {texto}")
         self.ultima_etapa = etapa

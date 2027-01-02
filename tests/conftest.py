@@ -21,11 +21,7 @@ def pytest_configure(config: pytest.Config) -> None:
     bloquea el borrado entre corridas. Se usa ``%LOCALAPPDATA%``, fuera de
     ambos. ``IPSIS_PYTEST_BASETEMP`` o ``--basetemp`` tienen prioridad; en otros
     sistemas se conserva el comportamiento por defecto de pytest.
-
-    Los mensajes de la interfaz se prueban en español (``IPSIS_LANG=es``, también
-    en los subprocesos); el inglés por defecto lo cubre ``tests/cli/test_mensajes.py``.
     """
-    os.environ["IPSIS_LANG"] = "es"
     if config.option.basetemp:
         return
     elegido = os.environ.get("IPSIS_PYTEST_BASETEMP")
@@ -90,7 +86,7 @@ def _en_proyecto_suite(proyecto_suite: Path, monkeypatch: pytest.MonkeyPatch) ->
 @pytest.fixture(scope="session", autouse=True)
 def _perfil_generico_de_la_suite(proyecto_suite: Path):
     configurar_perfil(cargar_perfil(str(proyecto_suite / "config" / "domain.yaml")))
-    configurar_idioma(cargar_paquete("es"))
+    configurar_idioma(cargar_paquete())
     yield
     configurar_perfil(None)
     configurar_idioma(None)

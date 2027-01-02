@@ -1,6 +1,6 @@
 """Casos de uso de ``ipsis golden``: plantilla, importar, validar y exportar.
 
-Orquesta el proyecto activo (catálogo, documentos, idioma) y delega en
+Orquesta el proyecto activo (catálogo, documentos, paquete de idioma) y delega en
 ``ipsis.evaluacion.golden``. No usa modelos ni red: el golden solo mide.
 """
 from __future__ import annotations
@@ -33,10 +33,9 @@ class _Corpus:
 
 
 def _paquete():
-    from ipsis.configuracion.carga import cargar_dominio
     from ipsis.lenguaje.paquete import cargar_paquete
 
-    return cargar_paquete(cargar_dominio().get("idioma", "es"), proyecto=Path.cwd())
+    return cargar_paquete(proyecto=Path.cwd())
 
 
 def _corpus() -> _Corpus:

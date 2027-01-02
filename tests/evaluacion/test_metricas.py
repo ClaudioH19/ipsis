@@ -80,8 +80,8 @@ def test_cuenta_primera_entre_las_primeras_y_las_que_no_salieron():
     pares = [
         (_caso("a"), _obs("a", ORACION)),
         (_caso("b"), _obs("b", OTRA, OTRA, ORACION)),
-        (_caso("c", CategoriaPregunta.PARAFRASIS), _obs("c", OTRA, OTRA, OTRA, ORACION, idioma="pt")),
-        (_caso("d", CategoriaPregunta.PARAFRASIS), _obs("d", OTRA, idioma="pt")),
+        (_caso("c", CategoriaPregunta.PARAFRASIS), _obs("c", OTRA, OTRA, OTRA, ORACION)),
+        (_caso("d", CategoriaPregunta.PARAFRASIS), _obs("d", OTRA)),
         (_sin_respuesta("t"), _obs("t", ORACION)),
     ]
     reporte = reporte_lugares(pares, primeras=3)
@@ -89,7 +89,6 @@ def test_cuenta_primera_entre_las_primeras_y_las_que_no_salieron():
     assert reporte.por_categoria["exacta"].model_dump() == {"n": 2, "primera": 1, "entre_primeras": 2, "publicada": 2}
     assert reporte.por_categoria["parafrasis"].primera == 0
     assert set(reporte.por_categoria) == {"exacta", "parafrasis"}  # lo que no tiene respuesta no se cuenta
-    assert {i: r.n for i, r in reporte.por_idioma.items()} == {"es": 2, "pt": 2}
     assert {f.caso_id: f.lugar for f in reporte.casos} == {"a": 1, "b": 3, "c": 4, "d": None, "t": None}
 
 

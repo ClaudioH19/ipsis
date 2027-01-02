@@ -1,5 +1,5 @@
-# Paquete de idioma: español. Todo texto y patrón que depende del idioma
-# vive aquí, no en el código. Un proyecto puede sobrescribir cualquier clave
+# Paquete de español, el único idioma de ipsis (ADR 0022). Sus textos y patrones
+# viven aquí, no en el código. Un proyecto puede sobrescribir cualquier clave
 # en config/language.yaml.
 codigo: es
 nombre: Español

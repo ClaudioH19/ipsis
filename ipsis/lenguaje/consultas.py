@@ -5,8 +5,8 @@ En «¿cuándo empieza la compra?» se pregunta por el **inicio** (la relación)
 tema confunde a quien compara términos: la memoria de conversación
 (``ipsis.consulta.seguimiento``) y las equivalencias del proyecto (``ipsis.lenguaje.sinonimos``).
 
-Cada paquete de idioma declara sus intenciones (``intenciones`` en
-``ipsis/recursos/idiomas/<idioma>.yaml``): patrones que las reconocen en la pregunta. Las
+El paquete de español declara las intenciones (``intenciones`` en
+``ipsis/recursos/idiomas/es.yaml``): patrones que las reconocen en la pregunta. Las
 palabras de la relación no cuentan como contenido (``terminos_de_contenido``).
 
 No reescribe la pregunta ni inventa texto. Los patrones se escriben en minúsculas y sin

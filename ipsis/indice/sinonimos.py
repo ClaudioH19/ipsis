@@ -1,7 +1,7 @@
 """Los sinónimos de diccionario que sirven para un índice, guardados junto a él (ADR 0017).
 
 ``.ipsis/index/<colección>.synonyms.json`` es una caché: se calcula al indexar, o al abrir un índice que no la tenga, y se
-rehace si cambian los documentos, el idioma o los diccionarios. Sin ella (o sin poder escribirla) la búsqueda es la misma.
+rehace si cambian los documentos, el paquete de idioma o los diccionarios. Sin ella (o sin poder escribirla) la búsqueda es la misma.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _huella(paquete, estadisticas) -> str:
 
 
 def diccionario_del_indice(coleccion: str, paquete, estadisticas, directorio=rutas.INDICE) -> DiccionarioCorpus:
-    if paquete is None or getattr(paquete, "respaldo", False) or not getattr(estadisticas, "df", None):
+    if paquete is None or not getattr(estadisticas, "df", None):
         return DiccionarioCorpus()
     ruta, huella = ruta_sinonimos(coleccion, directorio), _huella(paquete, estadisticas)
     try:

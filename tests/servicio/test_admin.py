@@ -275,11 +275,7 @@ def test_estilo_plano_y_cambiar_por_admin(proyecto):
     assert "styles" in Path(".ipsis/logs/admin.jsonl").read_text(encoding="utf-8")
 
 
-def test_el_panel_habla_el_idioma_de_la_interfaz(proyecto, monkeypatch):
-    c = _cliente(PRODUCCION)
-    monkeypatch.setenv("IPSIS_LANG", "en")
-    ingles = c.get("/admin/panel").text
-    assert "<title>Assistant panel</title>" in ingles and 'lang="en"' in ingles and "{{" not in ingles
-    monkeypatch.setenv("IPSIS_LANG", "es")
-    espanol = c.get("/admin/panel").text
+def test_el_panel_sale_con_todos_sus_textos(proyecto):
+    espanol = _cliente(PRODUCCION).get("/admin/panel").text
+    assert "{{" not in espanol
     assert "<title>Panel del asistente</title>" in espanol and 'lang="es"' in espanol

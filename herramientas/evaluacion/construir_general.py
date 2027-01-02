@@ -163,7 +163,7 @@ def construir(destino):
                           "notas": "Regresión conocida: la pregunta independiente no tiene antecedente"})
         (carpeta / "banco.jsonl").write_text("".join(json.dumps(c, ensure_ascii=False)+"\n" for c in casos), encoding="utf-8")
         manifiesto = {"schema_version": 1, "dataset_id": f"general_{calidad}_es", "dataset_version": VERSION,
-            "tipo": "sintetico", "estado": "estable", "uso": "regresion", "idioma": "es", "casos": "banco.jsonl",
+            "tipo": "sintetico", "estado": "estable", "uso": "regresion", "casos": "banco.jsonl",
             "corpus": {"directorio": "corpus", "archivos": [a.model_dump() for a in archivos],
                        "sha256": hash_archivos_corpus(corpus, archivos)},
             "categorias_requeridas": ["exacta", "parafrasis", "sin_respuesta", "premisa_falsa", "ambigua", "conversacional"]}

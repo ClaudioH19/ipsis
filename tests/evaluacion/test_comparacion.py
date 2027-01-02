@@ -12,7 +12,7 @@ def _artefacto(backend: str, *, dataset_sha256: str = "a" * 64, primeras: int = 
     reporte = ReporteMetricas(
         dataset_id="banco", dataset_version="1.0.0", n_casos=12,
         lugares=ReporteLugares(primeras=primeras, total=ResumenLugar(n=8, primera=6, entre_primeras=7, publicada=8),
-                               por_categoria={}, por_idioma={}, casos=[]),
+                               por_categoria={}, casos=[]),
         fuentes_no_literales=0, latencia_media_ms=10.0, latencia_p95_ms=15.0,
         latencia_etapas_media_ms={"recuperacion_ms": 2.0},
     )

@@ -26,8 +26,7 @@ def _artefacto(banco, perfil: str) -> ArtefactoEvaluacion:
             falta, evidencias = False, []
         observaciones.append(ObservacionEvaluacion(
             caso_id=caso.id, backend="falso", estado="relacionado", evidencias=evidencias,
-            latencia_ms=LATENCIA[perfil], etapas_ms={"recuperacion_ms": LATENCIA[perfil] // 2, "politica_ms": 1},
-            idioma=banco.manifiesto.idioma))
+            latencia_ms=LATENCIA[perfil], etapas_ms={"recuperacion_ms": LATENCIA[perfil] // 2, "politica_ms": 1}))
     reporte = evaluar_observaciones(banco, observaciones, {})
     return ArtefactoEvaluacion(backend="falso", dataset_id=banco.manifiesto.dataset_id,
                                dataset_version=banco.manifiesto.dataset_version, dataset_sha256="0" * 64,

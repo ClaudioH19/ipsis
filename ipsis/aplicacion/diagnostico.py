@@ -200,7 +200,7 @@ def _configuracion(ctx: _Contexto) -> ChequeoDoctor:
 
 def _perfil(ctx: _Contexto) -> ChequeoDoctor:
     """Los modelos con que trabaja el proyecto: la configuración estándar y sus ``profile_overrides``."""
-    from ipsis.configuracion.perfiles import ajustes_de_idioma, perfil_efectivo
+    from ipsis.configuracion.perfiles import perfil_efectivo
 
     if ctx.dominio is None:
         return _no_evaluado("perfil", rutas.ASISTENTE)
@@ -210,8 +210,7 @@ def _perfil(ctx: _Contexto) -> ChequeoDoctor:
                         [t("check.fix_profile", path=rutas.ASISTENTE)], perfil=nombre)
     propios = (ctx.motor or {}).get("ajustes_perfil")
     try:
-        ajustes, _ = ajustes_de_idioma(nombre, propios, ctx.dominio.get("idioma"))
-        ctx.instalacion = perfil_efectivo(nombre, ajustes)
+        ctx.instalacion = perfil_efectivo(nombre, propios)
     except Exception as e:  # noqa: BLE001
         return _chequeo("perfil", Estado.ERROR,
                         t("check.invalid_overrides", path=rutas.MOTOR, error=_breve(e, "perfil")),
@@ -221,22 +220,16 @@ def _perfil(ctx: _Contexto) -> ChequeoDoctor:
 
 
 def _idioma(ctx: _Contexto) -> ChequeoDoctor:
-    from ipsis.lenguaje.paquete import IDIOMA_RESPALDO, cargar_paquete, idiomas_disponibles
+    """El paquete de español con lo que el proyecto sobrescribe en ``config/language.yaml``."""
+    from ipsis.lenguaje.paquete import cargar_paquete
 
-    if ctx.dominio is None:
-        return _no_evaluado("idioma", rutas.ASISTENTE)
-    codigo = ctx.dominio.get("idioma", "es")
     try:
-        ctx.paquete = cargar_paquete(codigo, proyecto=Path.cwd())
+        ctx.paquete = cargar_paquete(proyecto=Path.cwd())
     except Exception as e:  # noqa: BLE001
-        return _chequeo("idioma", Estado.ERROR,
-                        t("check.language_invalid", code=codigo, path=rutas.IDIOMA, error=_breve(e)),
-                        [t("check.fix_language", path=rutas.IDIOMA)], idioma=codigo)
-    if ctx.paquete.respaldo:
-        return _chequeo("idioma", Estado.AVISO,
-                        t("check.language_fallback", code=codigo, available=", ".join(idiomas_disponibles()),
-                          fallback=IDIOMA_RESPALDO, path=rutas.IDIOMA), idioma=codigo, respaldo=True)
-    return _chequeo("idioma", Estado.OK, f"{codigo} ({ctx.paquete.nombre})", idioma=codigo, respaldo=False)
+        return _chequeo("idioma", Estado.ERROR, t("check.language_invalid", path=rutas.IDIOMA, error=_breve(e)),
+                        [t("check.fix_language", path=rutas.IDIOMA)])
+    return _chequeo("idioma", Estado.OK, t("check.language_overridden", name=ctx.paquete.nombre, path=rutas.IDIOMA)
+                    if _sobrescrituras_idioma() else ctx.paquete.nombre)
 
 
 def _stemmer(ctx: _Contexto) -> ChequeoDoctor:
@@ -251,7 +244,7 @@ def _stemmer(ctx: _Contexto) -> ChequeoDoctor:
 
     disponibles = snowballstemmer.algorithms()
     origen = (rutas.IDIOMA if "stemmer" in _sobrescrituras_idioma()
-              else t("check.stemmer_origin_pack", code=ctx.paquete.codigo))
+              else t("check.dep_language_pack"))
     if nombre not in disponibles:
         return _chequeo("stemmer", Estado.ERROR, t("check.stemmer_unknown", name=nombre, origin=origen),
                         [t("check.fix_stemmer_values", path=rutas.IDIOMA, values=", ".join(sorted(disponibles)))],

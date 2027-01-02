@@ -1,4 +1,4 @@
-"""Cabecera contextual básica y extendida (F3.1): idiomas, orden fijo y texto citado intacto."""
+"""Cabecera contextual básica y extendida (F3.1): orden fijo y texto citado intacto."""
 from __future__ import annotations
 
 import pytest
@@ -12,47 +12,31 @@ from ipsis.lenguaje.paquete import cargar_paquete
 
 
 @pytest.fixture
-def idioma():
-    def usar(codigo):
-        paquete = cargar_paquete(codigo)
-        configurar_idioma(paquete)
-        return paquete
-    yield usar
-    configurar_idioma(cargar_paquete("es"))
+def paquete():
+    activo = cargar_paquete()
+    configurar_idioma(activo)
+    return activo
 
 
-ESPERADO = {
-    "es": ("Documento: Manual | Sección: A > B", "Contiene: monto, plazo | condición | excepción"),
-    "en": ("Document: Manual | Section: A > B", "Contains: amount, deadline | condition | exception"),
-    "pt": ("Documento: Manual | Seção: A > B", "Contém: prazo, valor | condição | exceção"),
-}
-
-
-@pytest.mark.parametrize("codigo", ["es", "en", "pt"])
-def test_cabecera_extendida_en_los_tres_idiomas(idioma, codigo):
-    paquete = idioma(codigo)
+def test_cabecera_extendida(paquete):
     # Repetidos y desordenados: salen una vez y en orden fijo.
     texto = construir_texto_embebido("Manual", ["A", "B"], "cuerpo", paquete,
                                      tipos_entidad=["plazo", "monto", "plazo"], condicion=True, excepcion=True)
-    primera, segunda = ESPERADO[codigo]
-    assert texto == f"{primera}\n{segunda}\ncuerpo"
+    assert texto == "Documento: Manual | Sección: A > B\nContiene: monto, plazo | condición | excepción\ncuerpo"
 
 
-def test_sin_senales_la_cabecera_extendida_es_la_basica(idioma):
-    paquete = idioma("es")
+def test_sin_senales_la_cabecera_extendida_es_la_basica(paquete):
     basica = construir_texto_embebido("Manual", ["A"], "cuerpo", paquete)
     assert construir_texto_embebido("Manual", ["A"], "cuerpo", paquete, tipos_entidad=[]) == basica
     assert basica == "Documento: Manual | Sección: A\ncuerpo"
 
 
-def test_solo_marcas_y_tipo_desconocido(idioma):
-    paquete = idioma("es")
+def test_solo_marcas_y_tipo_desconocido(paquete):
     texto = construir_texto_embebido("M", [], "x", paquete, tipos_entidad=["saber"], excepcion=True)
     assert texto.splitlines()[:2] == ["Documento: M | Sección: (sin sección)", "Contiene: saber | excepción"]
 
 
-def test_senales_de_texto_detecta_tipos_y_marcas(idioma):
-    idioma("es")
+def test_senales_de_texto_detecta_tipos_y_marcas(paquete):
     entidades, excepcion, condicion = senales_de_texto(
         "Si el cliente paga antes de 10 días hábiles, se descuenta 5 %, salvo en feriados.")
     assert {e["tipo"] for e in entidades} >= {"plazo", "porcentaje"}
@@ -70,8 +54,7 @@ def _payloads(tmp_path, monkeypatch, detalle):
     return doc, ing.construir_chunks_y_payloads([doc], "CH-SEC", True, cargar_taxonomia(), detalle)
 
 
-def test_el_texto_citado_y_los_offsets_no_cambian_con_la_cabecera_extendida(idioma, tmp_path, monkeypatch):
-    idioma("es")
+def test_el_texto_citado_y_los_offsets_no_cambian_con_la_cabecera_extendida(paquete, tmp_path, monkeypatch):
     doc, (chunks_b, basicos) = _payloads(tmp_path, monkeypatch, "basico")
     _, (chunks_e, extendidos) = _payloads(tmp_path, monkeypatch, "extendido")
     assert len(basicos) == len(extendidos) >= 2
@@ -88,15 +71,13 @@ def test_el_texto_citado_y_los_offsets_no_cambian_con_la_cabecera_extendida(idio
     assert otros["texto_embebido"] == next(p for p in basicos if "Otros" in p["seccion_path"])["texto_embebido"]
 
 
-def test_la_cabecera_extendida_es_determinista(idioma, tmp_path, monkeypatch):
-    idioma("es")
+def test_la_cabecera_extendida_es_determinista(paquete, tmp_path, monkeypatch):
     a = _payloads(tmp_path, monkeypatch, "extendido")[1][1]
     b = _payloads(tmp_path, monkeypatch, "extendido")[1][1]
     assert [p["texto_embebido"] for p in a] == [p["texto_embebido"] for p in b]
 
 
-def test_sin_cabecera_el_detalle_no_aplica(idioma, tmp_path, monkeypatch):
-    idioma("es")
+def test_sin_cabecera_el_detalle_no_aplica(paquete, tmp_path, monkeypatch):
     _, (_, payloads) = _payloads(tmp_path, monkeypatch, "extendido")
     md_sin = ing.construir_chunks_y_payloads
     # con_header=False: el texto embebido es el texto del fragmento.
@@ -122,10 +103,9 @@ def test_la_opcion_se_acepta_en_la_configuracion_con_su_nombre_publico():
     assert RecuperacionConfig(estrategia_chunking="CH-F256", coleccion_base="c").detalle_cabecera == "basico"
 
 
-def test_la_huella_del_corpus_cambia_con_la_cabecera_y_no_sin_ella(idioma, tmp_path, monkeypatch):
+def test_la_huella_del_corpus_cambia_con_la_cabecera_y_no_sin_ella(paquete, tmp_path, monkeypatch):
     from ipsis.indice.manifiesto import hash_corpus
 
-    idioma("es")
     _, (_, basicos) = _payloads(tmp_path, monkeypatch, "basico")
     _, (_, extendidos) = _payloads(tmp_path, monkeypatch, "extendido")
     doc = parsear_documento(str(tmp_path / "doc.md"), doc_id="d", doc_titulo="Manual", version="1")

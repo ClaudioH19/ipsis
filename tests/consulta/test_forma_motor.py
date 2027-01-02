@@ -84,7 +84,7 @@ def test_la_forma_sale_de_lo_publicado(candidatos, esperada):
 def test_con_el_caso_en_la_pregunta_no_se_vuelve_a_preguntar(pregunta, esperada):
     from ipsis.lenguaje.paquete import cargar_paquete
 
-    resultado = _motor(CASOS, presentacion={"activo": True}, idioma=cargar_paquete("es")).consultar(pregunta, "s")
+    resultado = _motor(CASOS, presentacion={"activo": True}, idioma=cargar_paquete()).consultar(pregunta, "s")
     assert resultado.contrato_http["forma_resultados"] == esperada
 
 
@@ -92,7 +92,7 @@ def test_las_partes_de_un_documento_no_son_casos():
     from ipsis.lenguaje.paquete import cargar_paquete
 
     articulos = [_candidato(f"c{n}", "reglamento", ["Prácticas", f"Artículo {n}"], rango=n) for n in (1, 2)]
-    resultado = _motor(articulos, presentacion={"activo": True}, idioma=cargar_paquete("es")).consultar(PREGUNTA, "s")
+    resultado = _motor(articulos, presentacion={"activo": True}, idioma=cargar_paquete()).consultar(PREGUNTA, "s")
     assert resultado.contrato_http["forma_resultados"] == "neutral"
 
 
@@ -192,7 +192,7 @@ def _con_texto(texto):
 def es():
     from ipsis.lenguaje.paquete import cargar_paquete
 
-    return cargar_paquete("es")
+    return cargar_paquete()
 
 
 DENTRO = ("La práctica industrial deberá realizarse de forma presencial.\n"

@@ -85,7 +85,6 @@ def _sin_codigo(texto: str) -> str:
 # tras la última «/», sin «-ONNX»); si la documentación lo abrevia, se declara aquí.
 ALIAS_DE_MODELOS = {
     "multilingual-e5-small": "e5-small",
-    "mmarco-mMiniLMv2-L12-H384-v1": "mMiniLM",
     "mdeberta-v3-base-squad2": "mDeBERTa",  # el sufijo -onnx se quita antes de buscar el alias
 }
 
@@ -98,11 +97,11 @@ def _nombre_en_la_documentacion(id_modelo: str) -> str:
 @pytest.mark.parametrize("archivo", [README_EN, README_ES, INSTALACION_EN, INSTALACION_ES],
                          ids=["README.md", "README.es.md", "installation.md", "instalacion.md"])
 def test_la_documentacion_nombra_los_modelos_vigentes(archivo):
-    """``models.dense``, ``models.reranker`` y los reranker por idioma. El lector no: solo se carga con ``v2.qa_highlights``."""
+    """``models.dense`` y ``models.reranker``. El lector no: solo se carga con ``v2.qa_highlights``."""
     from ipsis.configuracion.perfiles import ESTANDAR, cargar_perfil_instalacion
 
     perfil, texto = cargar_perfil_instalacion(ESTANDAR), _leer(archivo).casefold()
-    modelos = [perfil.modelos.denso, perfil.modelos.reranker, *perfil.reranker_por_idioma.values()]
+    modelos = [perfil.modelos.denso, perfil.modelos.reranker]
     faltan = [m for m in modelos if _nombre_en_la_documentacion(m).casefold() not in texto]
     assert not faltan, f"{archivo.name} no nombra {faltan}"
 

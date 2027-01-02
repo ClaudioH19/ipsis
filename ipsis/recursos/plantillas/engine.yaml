@@ -1,54 +1,54 @@
-# Engine settings. Most projects never edit this file: the models are the
-# standard ones of ipsis, for CPU. `profile_overrides.models` changes them.
+# Ajustes del motor. La mayoría de los proyectos no edita este archivo: los modelos son
+# los estándar de ipsis, para CPU. `profile_overrides.models` los cambia.
 config_version: 8
 pipeline: v2
-# The source router. The v1 engine was retired: a project that still says "pipeline: v1" loads as v2.
+# El buscador de fuentes. El motor v1 se retiró: un proyecto que aún dice "pipeline: v1" carga como v2.
 v2:
-  results_limit: 3              # ranked source dropdowns per page
-  retrieve_n: 60               # candidate pool; "Keep searching" reuses its ranking
-  rerank_candidates: 60         # 60 = the number for the project language (10 for es and pt)
-  query_budget_ms: 2500         # total work budget; running inference cannot be interrupted
+  results_limit: 3              # fuentes por página, en orden
+  retrieve_n: 60               # candidatos; «Seguir buscando» reutiliza su orden
+  rerank_candidates: 60         # 60 = el número de la configuración estándar (10)
+  query_budget_ms: 2500         # tiempo total de trabajo; una inferencia en curso no se interrumpe
   reranker_batch_size: 2
   reranker_max_tokens: 256
   qa_highlights: false
   max_result_chars: 16000
   context_neighbors: 1
-  # Page shape (ADR 0010): the API reports `result_shape` and the widget picks its messages and layout ("It depends on your
-  # case", "Found in several documents", "This isn't it"). It never changes which sources are shown or their order.
-  # On by default (these lines only make it visible); false turns it off. `clear_margin` (a "clear answer" page) stays off: it is not proven; see ADR 0010.
+  # Forma de la página (ADR 0010): la API informa `result_shape` y el widget elige sus mensajes y su diseño («Depende de
+  # tu caso», «Está en varios documentos», «No es esto»). Nunca cambia qué fuentes salen ni su orden. Viene encendida;
+  # false la apaga. `clear_margin` (una página de «respuesta clara») sigue apagada: no está probada; ver ADR 0010.
   presentation:
     enabled: true
-    # key_line: false   # experimental (ADR 0013): marks the line closest to the question; 70 % precise when measured
-# Audio and video records (media/*.yaml; docs/guide/media.md, ADR 0011), on by default: a separate card after the sources, shown only
-# when its dense cosine reaches min_score. With no media/ folder this does nothing. null min_score shows nothing at all.
+    # key_line: false   # experimental (ADR 0013): marca la línea más cercana a la pregunta; 70 % de precisión al medirla
+# Fichas de audio y video (media/*.yaml; docs/es/guia/multimedia.md, ADR 0011), encendidas: una tarjeta aparte, después de
+# las fuentes, solo si su coseno denso llega a min_score. Sin carpeta media/ no hace nada. Con min_score null no muestra nada.
 media:
   enabled: true
   min_score: 0.874
   max_results: 1
   budget_ms: 150
 retrieval:
-  # model: the standard dense model; uncomment to pin another one.
+  # model: el modelo denso estándar; quita el # para fijar otro.
   chunking_strategy: "CH-F256"
   with_header: false
-  # header_detail: extended   # with_header: true only; adds data types, condition and exception to the header
+  # header_detail: extended   # solo con with_header: true; suma tipos de dato, condición y excepción a la cabecera
   mode: "hybrid"                # hybrid | dense | sparse
   top_k: 3
   collection_base: "{coleccion_base}"
   qdrant_path: ".ipsis/index/qdrant"
   collection_version: 1
-  # Structural preparation (DOCX, PDF, Markdown, text, spreadsheets): small searchable children
-  # with title and section, expanded to the whole source unit for ranking and citation. Index
-  # names get a "_estructura1" suffix. Use `mode: legacy` (or delete this block) for fixed-size chunks.
+  # Preparación estructural (DOCX, PDF, Markdown, texto, planillas): fragmentos pequeños que se buscan
+  # con su título y sección, y se amplían a la unidad completa para ordenar y citar. El nombre del índice
+  # lleva el sufijo "_estructura1". Con `mode: legacy` (o sin este bloque) los fragmentos son de tamaño fijo.
   preparation:
     mode: structural_v1
     max_unit_words: 400
     child_words: 80
-    # Terms that tell sibling units apart (P1 vs P2 tables), added to what is indexed and shown with each result.
-    # 0 turns it off; changing it requires `ipsis index` into a new collection_version.
+    # Términos que distinguen unidades hermanas (tablas P1 y P2): se suman a lo indexado y se muestran con cada resultado.
+    # 0 los apaga; cambiarlo exige `ipsis index` en un collection_version nuevo.
     distinctive_terms: 5
-    sibling_threshold: 0.6   # TF-IDF cosine that groups sibling units
-    # sibling_similarity: tfidf    # or "vectors" (neighbours by the dense model; same result, one more encoding pass)
-    # scope: false                 # also adds "Scope: ..." to the indexed text; measured worse on real documents
+    sibling_threshold: 0.6   # coseno TF-IDF que agrupa unidades hermanas
+    # sibling_similarity: tfidf    # o "vectors" (vecinos según el modelo denso; mismo resultado, una pasada más)
+    # scope: false                 # suma además "Scope: ..." al texto indexado; midió peor con documentos reales
 
 components:
   parser: "builtin"
@@ -67,8 +67,8 @@ qdrant:
 service:
   max_concurrency: 4
 
-# Limits of the conversation memory (conversation_memory in assistant.yaml): a conversation is
-# forgotten after this many minutes without questions; at most max_sessions at a time.
+# Límites de la memoria de conversación (conversation_memory en assistant.yaml): una conversación se
+# olvida tras estos minutos sin preguntas; como máximo max_sessions a la vez.
 conversation:
   expiry_minutes: 30
   max_sessions: 1024

@@ -598,9 +598,9 @@ def parsear_pdf(ruta: str, doc_id: str, doc_titulo: str, version: str) -> Docume
     confianza_ocr: dict[int, float] = {}
     motivo_sin_ocr, motor = "", None
     if sin_texto:
-        from ipsis.ingesta.ocr import idioma_del_proyecto, leer_paginas, motor_ocr
+        from ipsis.ingesta.ocr import leer_paginas, motor_ocr
 
-        motor, motivo_sin_ocr = motor_ocr(idioma_del_proyecto())
+        motor, motivo_sin_ocr = motor_ocr()
         if motor is not None:
             for i, leida in leer_paginas(ruta, sin_texto, motor).items():
                 if len(leida.texto.strip()) >= UMBRAL_PDF_ESCANEADO_CHARS_POR_PAGINA:

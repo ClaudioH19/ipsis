@@ -15,6 +15,5 @@ de arquitectura (ADR) y la arquitectura están en inglés, en
 | [Personalidad](guia/personalidad.md) | Tonos, Folio y panel `/admin` (también estado y documentos) |
 | [Despliegue](guia/despliegue.md) | Servidor con HTTPS, Docker, modos y lista antes de lanzar |
 
-Los comandos, archivos, claves y la API están en inglés en todos los
-idiomas. Para ver los mensajes de la línea de comandos y del panel `/admin`
-en español, define `IPSIS_LANG=es`.
+ipsis trabaja solo en español: sus mensajes, el widget y el panel `/admin`.
+Los comandos, archivos, claves y la API conservan sus nombres en inglés.

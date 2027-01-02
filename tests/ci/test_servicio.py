@@ -14,11 +14,10 @@ PASO_DOCUMENTAL = _modulo.PASO_DOCUMENTAL
 validar_catalogos = _modulo.validar_catalogos
 
 
-@pytest.mark.parametrize("idioma", ["es", "en", "pt"])
-def test_comprobador_de_ci_acepta_catalogos_completos_y_rechaza_preguntas_insuficientes(idioma):
+def test_comprobador_de_ci_acepta_catalogos_completos_y_rechaza_preguntas_insuficientes():
     from ipsis.lenguaje.voz import voz_del_widget
 
-    voz = voz_del_widget(idioma)
+    voz = voz_del_widget()
     cfg = {"assistant_messages": voz["messages"], "default_questions": voz["questions"]}
     validar_catalogos(cfg)
     cfg["default_questions"] = cfg["default_questions"][:99]

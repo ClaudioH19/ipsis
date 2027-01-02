@@ -1,4 +1,4 @@
-"""Genera las fuentes del banco de pasajes (``<idioma>/corpus/*.md`` y ``<idioma>/casos.yaml``).
+"""Genera las fuentes del banco de pasajes (``es/corpus/*.md`` y ``es/casos.yaml``).
 
 El banco mide el orden de pasajes dentro de documentos largos y entre secciones
 «hermanas» (mismo tema, distinto actor, producto o cifra). Cada documento tiene
@@ -10,27 +10,24 @@ Así los hechos tardíos caen en la segunda mitad de una sección de más de 300
 palabras. Las frases de hecho son paralelas entre hermanas y solo cambian el
 actor y la cifra, que es lo que la recuperación debe distinguir.
 
-El contenido de cada idioma vive en ``contenido_<idioma>.py`` (es, en, pt): mismos documentos,
-hechos y cifras, redactados en ese idioma, con preguntas formales e informales (como las escribe
-quien chatea). Es determinista: la misma ejecución produce los mismos archivos.
+El contenido vive en ``contenido_es.py``: documentos, hechos y cifras, con preguntas formales e
+informales (como las escribe quien chatea). Es determinista: la misma ejecución produce los mismos archivos.
 
-    python tests/datos/banco_pasajes/generar_fuentes.py [es en pt]
+    python tests/datos/banco_pasajes/generar_fuentes.py
     python tests/datos/banco_pasajes/construir.py
 """
 from __future__ import annotations
 
 import importlib.util
-import sys
 from pathlib import Path
 
 import yaml
 
 RAIZ = Path(__file__).resolve().parent
-IDIOMAS = ("es", "en", "pt")
 
 
-def cargar_contenido(idioma: str):
-    spec = importlib.util.spec_from_file_location(f"contenido_{idioma}", RAIZ / f"contenido_{idioma}.py")
+def cargar_contenido():
+    spec = importlib.util.spec_from_file_location("contenido_es", RAIZ / "contenido_es.py")
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
@@ -140,9 +137,9 @@ def generar_casos(c, casos_spec) -> list[dict]:
     return casos
 
 
-def generar(idioma: str) -> None:
-    c = cargar_contenido(idioma)
-    salida = RAIZ / idioma
+def generar() -> None:
+    c = cargar_contenido()
+    salida = RAIZ / "es"
     corpus = salida / "corpus"
     corpus.mkdir(parents=True, exist_ok=True)
     casos_spec = []
@@ -168,17 +165,12 @@ def generar(idioma: str) -> None:
                 casos_spec.append((archivo, h2, S, hechos, vals, unidad))
 
     casos = generar_casos(c, casos_spec)
-    cabecera = (f"# Banco de pasajes, {idioma} (fuente generada por generar_fuentes.py). La clase sale del id: segunda,\n"
+    cabecera = ("# Banco de pasajes (fuente generada por generar_fuentes.py). La clase sale del id: segunda,\n"
                 "# hermana, parafrasis y trampa. construir.py calcula evidencias, offsets y particiones.\n")
     cuerpo = yaml.safe_dump([{k: v for k, v in caso.items() if k != "fase"} for caso in casos],
                             allow_unicode=True, sort_keys=False, width=1000)
     (salida / "casos.yaml").write_text(cabecera + cuerpo, encoding="utf-8")
 
 
-def main(argv: list[str]) -> None:
-    for idioma in argv or [i for i in IDIOMAS if (RAIZ / f"contenido_{i}.py").is_file()]:
-        generar(idioma)
-
-
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    generar()

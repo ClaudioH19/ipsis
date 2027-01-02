@@ -26,8 +26,7 @@ questions:
   answer: La información sale de las fuentes indexadas aquí; la ayuda sale de un catálogo fijo.
 - topic: Sobre el asistente
   question: ¿Qué idiomas soporta ipsis?
-  answer: Español, inglés y portugués tienen mensajes y reglas propios; otros idiomas usan reglas universales y
-    ayuda en inglés.
+  answer: Solo español. Sus mensajes, sus sinónimos y las reglas con que entiende una pregunta están hechos para ese idioma.
 - topic: Sobre el asistente
   question: ¿Por qué muestras varias fuentes?
   answer: El enrutador ofrece distintas fuentes para que puedas comparar su contenido y comprobar cuál sirve.
@@ -305,7 +304,7 @@ questions:
   answer: Compara la consulta con candidatos recuperados para ayudar a ordenar las fuentes; no redacta respuestas.
 - topic: Calidad y mantenimiento
   question: ¿Tengo que elegir los modelos de ipsis?
-  answer: No. Todos los proyectos usan los mismos; el que ordena las fuentes depende del idioma del proyecto.
+  answer: No. Todos los proyectos usan los mismos.
 - topic: Calidad y mantenimiento
   question: ¿Cambiar el tema del widget requiere reindexar?
   answer: No. Los colores, fuentes y textos de presentación se pueden cambiar sin reconstruir el índice.

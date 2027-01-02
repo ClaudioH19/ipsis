@@ -62,7 +62,7 @@ otro corpus sin tocar el congelado. Los PDF son digitales: no dice nada de escan
 después del corte del reranker.
 
 ```bash
-python herramientas/evaluacion/tokens_fragmentos.py --idioma es --salida tokens_es
+python herramientas/evaluacion/tokens_fragmentos.py --salida tokens_es
 ```
 
 ## Probar sin una etapa

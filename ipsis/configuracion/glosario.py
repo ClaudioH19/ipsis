@@ -40,14 +40,13 @@ PERFIL = {
     "perfil": _c("profile"), "descripcion": _c("description"), "presupuesto_p95_ms": _c("p95_budget_ms"),
     "modelos": _c("models", MODELOS),
     "recuperacion_modo": _c("retrieval_mode", valores=MODOS_RECUPERACION),
-    "reranker_por_idioma": _c("language_rerankers"),
-    "rerank_candidatos_por_idioma": _c("language_rerank_candidates"),
+    "rerank_candidatos": _c("rerank_candidates"),
 }
 
 # --- archivos ------------------------------------------------------------------------------------
 ASISTENTE = {
     "config_version": _c("config_version"), "nombre_asistente": _c("assistant_name"),
-    "descripcion_dominio": _c("domain_description"), "idioma": _c("language"), "perfil": _c("profile"),
+    "descripcion_dominio": _c("domain_description"), "perfil": _c("profile"),
     "cors_origenes": _c("cors_origins"), "claves_widget": _c("widget_keys"),
     "registro": _c("query_log", {"activo": _c("enabled")}),
     "lectura_documento": _c("document_reading"),

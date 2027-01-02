@@ -1,8 +1,7 @@
 """OCR de las páginas de un PDF que no traen texto (escaneos, fotos de páginas).
 
 Opcional. Requiere el extra ``ipsis[ocr]`` (``pytesseract`` y ``pypdfium2``,
-ambos Apache-2.0) y el programa Tesseract con los datos del idioma del
-documento. Sin ellos, un PDF escaneado se rechaza como siempre y el mensaje
+ambos Apache-2.0) y el programa Tesseract con los datos del español. Sin ellos, un PDF escaneado se rechaza como siempre y el mensaje
 explica cómo activarlo. ``IPSIS_OCR=off`` lo desactiva aunque esté instalado.
 
 El texto que devuelve el OCR pasa a ser el texto del documento: las citas y
@@ -13,7 +12,7 @@ así y cuáles quedaron con confianza baja.
 
 Dentro de un proyecto, lo leído se guarda en ``.ipsis/ocr``: ``ipsis index``
 reutiliza el texto de ``ipsis load`` (mismo texto, mismos offsets, sin volver a
-leer) mientras no cambien el archivo, los idiomas ni la versión de Tesseract.
+leer) mientras no cambien el archivo, los datos de idioma ni la versión de Tesseract.
 """
 from __future__ import annotations
 
@@ -29,8 +28,8 @@ from pathlib import Path
 from ipsis.configuracion import rutas
 from ipsis.recursos.mensajes import t
 
-# Código de idioma de ipsis → datos de Tesseract.
-IDIOMAS_TESSERACT = {"es": "spa", "en": "eng", "pt": "por"}
+# Datos de Tesseract para el español.
+IDIOMA_TESSERACT = "spa"
 # Resolución a la que se dibuja cada página antes de leerla: 300 ppp es la que
 # recomienda Tesseract para texto de cuerpo normal.
 RESOLUCION_PPP = 300
@@ -87,8 +86,8 @@ def _comando_tesseract() -> str | None:
     return next((str(c) for c in candidatos if c.is_file()), None)
 
 
-def motor_ocr(idioma: str | None) -> tuple[MotorOCR | None, str]:
-    """El OCR para ``idioma`` y, si no se puede usar, por qué (un texto para el usuario)."""
+def motor_ocr() -> tuple[MotorOCR | None, str]:
+    """El OCR y, si no se puede usar, por qué (un texto para el usuario)."""
     if os.environ.get("IPSIS_OCR", "").strip().lower() in {"off", "0", "no", "false"}:
         return None, t("core.ocr_off")
     try:
@@ -106,11 +105,10 @@ def motor_ocr(idioma: str | None) -> tuple[MotorOCR | None, str]:
         version = str(pytesseract.get_tesseract_version())
     except Exception:  # noqa: BLE001 -- sin el programa, pytesseract falla al invocarlo
         return None, t("core.ocr_missing_tesseract")
-    principal = IDIOMAS_TESSERACT.get((idioma or "es").split("-")[0], "eng")
-    if principal not in disponibles:
-        return None, t("core.ocr_missing_language", language=principal)
+    if IDIOMA_TESSERACT not in disponibles:
+        return None, t("core.ocr_missing_language", language=IDIOMA_TESSERACT)
     # El inglés como segundo idioma ayuda con siglas y términos técnicos.
-    idiomas = principal + ("+eng" if principal != "eng" and "eng" in disponibles else "")
+    idiomas = IDIOMA_TESSERACT + ("+eng" if "eng" in disponibles else "")
     return MotorOCR(idiomas, version), ""
 
 
@@ -177,20 +175,5 @@ def leer_paginas(ruta: str, indices: list[int], motor: MotorOCR) -> dict[int, Pa
     return salida
 
 
-def idioma_del_proyecto() -> str | None:
-    """El idioma activo o, al cargar fuera de una consulta, el de ``config/assistant.yaml``."""
-    from ipsis.lenguaje.entidades import idioma_activo
-
-    paquete = idioma_activo()
-    if paquete is not None:
-        return paquete.codigo
-    try:
-        from ipsis.configuracion.carga import cargar_dominio
-
-        return cargar_dominio().get("idioma")
-    except Exception:  # noqa: BLE001 -- sin proyecto, el idioma por defecto
-        return None
-
-
-__all__ = ["CONFIANZA_BAJA", "IDIOMAS_TESSERACT", "MotorOCR", "PaginaOCR", "con_progreso", "idioma_del_proyecto",
+__all__ = ["CONFIANZA_BAJA", "IDIOMA_TESSERACT", "MotorOCR", "PaginaOCR", "con_progreso",
            "leer_paginas", "motor_ocr"]

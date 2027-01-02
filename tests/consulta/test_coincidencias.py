@@ -6,7 +6,7 @@ import pytest
 from ipsis.consulta.v2.coincidencias import coincidencias, palabras_de
 from ipsis.lenguaje.paquete import cargar_paquete
 
-ES = cargar_paquete("es")
+ES = cargar_paquete()
 DURACION = "El período mínimo de la práctica corresponde a 180 horas de trabajo. Las prácticas se hacen en verano."
 
 
@@ -57,14 +57,6 @@ def test_un_numero_corto_no_se_da_por_ausente():
     assert explicar("ley 21369", "La ley 20370 rige la enseñanza.")[1] == ["21369"]
 
 
-@pytest.mark.parametrize("idioma, pregunta, texto, ausentes", [
-    ("en", "How long does the internship last and how much is the salary?", "The internship takes 160 hours.", ["salary"]),
-    ("pt", "Quanto tempo dura o estágio e qual é o salário?", "O estágio tem 160 horas.", ["salário"]),
-])
-def test_en_los_tres_idiomas(idioma, pregunta, texto, ausentes):
-    assert explicar(pregunta, texto, paquete=cargar_paquete(idioma))[1] == ausentes
-
-
 def test_sin_las_palabras_del_idioma_no_explica_nada():
-    """Un idioma sin paquete no distingue «qué» de «beca»: mejor callar que citar cualquier cosa."""
-    assert palabras_de("¿qué dura la beca?", cargar_paquete("xx")) == [] == palabras_de("beca", None)
+    """Sin ellas no se distingue «qué» de «beca»: mejor callar que citar cualquier cosa."""
+    assert palabras_de("¿qué dura la beca?", None) == []

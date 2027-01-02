@@ -104,10 +104,10 @@ def expandir(pregunta: str, paquete, estadisticas, diccionario: DiccionarioCorpu
     return Expansion(formas, pesos)
 
 
-def _pares_de_las_fuentes(codigo: str, raiz, df) -> Iterator[tuple[str, str, int]]:
+def _pares_de_las_fuentes(raiz, df) -> Iterator[tuple[str, str, int]]:
     """``(palabra, sinónimo, fuente)`` de cada diccionario, sin filtrar por sentido."""
     carpeta = files("ipsis.recursos").joinpath("sinonimos")
-    lexico = carpeta.joinpath(f"{codigo}.lexicon.tsv")
+    lexico = carpeta.joinpath("es.lexicon.tsv")
     if lexico.is_file():
         for linea in lexico.read_text(encoding="utf-8").split("\n"):
             formas = linea.split("\t")[2:]
@@ -116,10 +116,8 @@ def _pares_de_las_fuentes(codigo: str, raiz, df) -> Iterator[tuple[str, str, int
             presentes = [f for f in formas if raiz(f) in df]
             for forma in formas if presentes else ():
                 yield from ((forma, otra, _WORDNET) for otra in presentes)
-    tesauro = carpeta.joinpath(f"{codigo}.thesaurus.tsv")
+    tesauro = carpeta.joinpath("es.thesaurus.tsv")
     if tesauro.is_file():
-        # El tesauro inglés es otra edición de WordNet: que coincidan no es una segunda opinión.
-        fuente = _WORDNET if codigo == "en" else _TESAURO
         for linea in tesauro.read_text(encoding="utf-8").split("\n"):
             if not linea or linea.startswith("#"):
                 continue
@@ -130,9 +128,9 @@ def _pares_de_las_fuentes(codigo: str, raiz, df) -> Iterator[tuple[str, str, int
             for forma in formas:  # «(antonym)», «(generic term)»: anotaciones de otra relación
                 forma = forma.strip()
                 if not forma.endswith(")"):
-                    yield entrada, forma, fuente
-                    yield forma, entrada, fuente
-    aristas = carpeta.joinpath("diccionarios", f"{codigo}.synonym-edges.tsv.gz")
+                    yield entrada, forma, _TESAURO
+                    yield forma, entrada, _TESAURO
+    aristas = carpeta.joinpath("diccionarios", "es.synonym-edges.tsv.gz")
     if aristas.is_file():
         for linea in gzip.decompress(aristas.read_bytes()).decode("utf-8").split("\n")[1:]:
             if not linea:
@@ -148,7 +146,7 @@ def _pares_de_las_fuentes(codigo: str, raiz, df) -> Iterator[tuple[str, str, int
 def construir_diccionario(paquete, estadisticas) -> DiccionarioCorpus:
     """Recorre los diccionarios del idioma y se queda con lo que sirve para este corpus (unos segundos)."""
     df = getattr(estadisticas, "df", None) or {}
-    if paquete is None or getattr(paquete, "respaldo", False) or not df:
+    if paquete is None or not df:
         return DiccionarioCorpus()
     raices: dict[str, str] = {}
 
@@ -160,7 +158,7 @@ def construir_diccionario(paquete, estadisticas) -> DiccionarioCorpus:
         return raices[forma]
 
     apoyos: dict[str, dict[str, int]] = {}
-    for palabra, sinonimo, fuente in _pares_de_las_fuentes(paquete.codigo.split("-")[0], raiz, df):
+    for palabra, sinonimo, fuente in _pares_de_las_fuentes(raiz, df):
         ausente, presente = raiz(palabra), raiz(sinonimo)
         if ausente and presente and presente in df and ausente not in df:
             suyos = apoyos.setdefault(plano(palabra), {})
@@ -213,9 +211,8 @@ def huella_lexica(paquete) -> str:
     datos["orden_intenciones"] = list(paquete.intenciones)
     h = hashlib.sha256(f"ipsis-lexical-runtime-v7-{VERSION}\n".encode())
     h.update(json.dumps(datos, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))
-    if not paquete.respaldo:
-        codigo, carpeta = paquete.codigo.split("-")[0], files("ipsis.recursos").joinpath("sinonimos")
-        for recurso in (carpeta.joinpath(f"{codigo}.manifest.json"), carpeta.joinpath("diccionarios", f"{codigo}.manifest.json")):
-            if recurso.is_file():
-                h.update(recurso.read_bytes())
+    carpeta = files("ipsis.recursos").joinpath("sinonimos")
+    for recurso in (carpeta.joinpath("es.manifest.json"), carpeta.joinpath("diccionarios", "es.manifest.json")):
+        if recurso.is_file():
+            h.update(recurso.read_bytes())
     return "sha256:" + h.hexdigest()

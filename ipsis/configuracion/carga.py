@@ -27,7 +27,6 @@ _DOMINIO_POR_DEFECTO = {
     "config_version": CONFIG_VERSION,
     "nombre_asistente": "Asistente documental",
     "descripcion_dominio": "la información disponible",
-    "idioma": "es",
     "perfil": "medium",
     "cors_origenes": [],
     "claves_widget": [],
@@ -151,7 +150,7 @@ def config_seguridad(cfg: dict | None = None, ruta: str = RUTA_PROYECTO) -> dict
 
 # `ipsis configure clave=valor`: clave del archivo (inglés) → clave interna.
 CLAVES_DOMINIO = {
-    "assistant_name": "nombre_asistente", "domain_description": "descripcion_dominio", "language": "idioma",
+    "assistant_name": "nombre_asistente", "domain_description": "descripcion_dominio",
     "cors_origins": "cors_origenes", "widget_keys": "claves_widget",
     "query_log.enabled": "registro.activo", "document_reading": "lectura_documento",
     "document_images": "imagenes_documento", "conversation_memory": "memoria_conversacion",

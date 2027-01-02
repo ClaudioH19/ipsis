@@ -32,8 +32,8 @@ def test_la_medicion_de_conversaciones_compara_con_y_sin_memoria():
 
 def test_comparador_de_consultas_no_mezcla_criterios():
     comparar = runpy.run_path(str(DATOS / "banco_consultas/medir.py"))["comparar"]
-    anterior = {"es": {"criterio_respuesta": "respuesta_completa_v2"}}
-    nuevo = {"es": {"criterio": "lugar_de_la_fuente_v3"}}
+    anterior = {"criterio_respuesta": "respuesta_completa_v2"}
+    nuevo = {"criterio": "lugar_de_la_fuente_v3"}
     with pytest.raises(ValueError, match="distintos criterios"):
         comparar(anterior, nuevo)
 
@@ -42,8 +42,8 @@ def test_comparador_de_consultas_dice_que_casos_cambiaron_de_lugar():
     comparar = runpy.run_path(str(DATOS / "banco_consultas/medir.py"))["comparar"]
 
     def medida(lugar, primera):
-        return {"es": {"criterio": "x", "primera": primera, "entre_primeras": 1, "media_ms": 5,
-                       "casos": {"c1": {"pregunta": "¿Y?", "lugar": lugar}}}}
+        return {"criterio": "x", "primera": primera, "entre_primeras": 1, "media_ms": 5,
+                "casos": {"c1": {"pregunta": "¿Y?", "lugar": lugar}}}
 
     lineas = comparar(medida(None, 0), medida(1, 1))
     assert "primera 0 → 1" in lineas[0] and "c1: no salió → 1" in lineas[1]

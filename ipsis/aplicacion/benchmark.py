@@ -72,10 +72,7 @@ def _evaluar_en_proyecto(perfil: str, manifiesto: Path, banco, main, ajustes: di
         try:
             os.chdir(temporal)
             with contextlib.redirect_stdout(io.StringIO()):
-                init = ["init"]
-                if banco.manifiesto.idioma:
-                    init += ["--language", banco.manifiesto.idioma]
-                if main(init) != 0:
+                if main(["init"]) != 0:
                     raise RuntimeError(t("app.init_failed_for", profile=perfil))
                 fijar_perfil(perfil)
                 if ajustes:
@@ -157,7 +154,7 @@ def ejecutar_benchmark_perfiles(
         ))
 
     usados = [BancoUsado(dataset_id=b.manifiesto.dataset_id, dataset_version=b.manifiesto.dataset_version,
-                         uso=b.manifiesto.uso, idioma=b.manifiesto.idioma, n_casos=len(b.casos)) for b in bancos]
+                         uso=b.manifiesto.uso, n_casos=len(b.casos)) for b in bancos]
     return ReporteBenchmark(bancos=usados, nota=nota_de(usados), perfiles=resultados, artefactos=artefactos)
 
 

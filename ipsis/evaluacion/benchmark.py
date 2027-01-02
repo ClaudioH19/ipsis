@@ -69,12 +69,11 @@ class BancoUsado(BaseModel):
     dataset_id: str
     dataset_version: str
     uso: str
-    idioma: str | None
     n_casos: int
 
 
 class ReporteBenchmark(BaseModel):
-    schema_version: int = 4
+    schema_version: int = 5
     criterio: str = CRITERIO
     bancos: list[BancoUsado]
     nota: str
@@ -106,8 +105,8 @@ def markdown(reporte: ReporteBenchmark) -> str:
     perfil = t("evaluation.report_profile")
     lineas = [t("evaluation.report_title"), ""]
     for b in reporte.bancos:
-        lineas.append(t("evaluation.report_bank", bank=f"{b.dataset_id}@{b.dataset_version}",
-                        language=b.idioma or t("evaluation.report_project_language"), use=b.uso, cases=b.n_casos))
+        lineas.append(t("evaluation.report_bank", bank=f"{b.dataset_id}@{b.dataset_version}", use=b.uso,
+                        cases=b.n_casos))
     primeras = reporte.perfiles[0].lugares.primeras if reporte.perfiles else PRIMERAS
     lineas += ["", f"> {reporte.nota}", "",
                t("evaluation.report_quality"), "",
@@ -120,14 +119,6 @@ def markdown(reporte: ReporteBenchmark) -> str:
             f"{_de(tipos.get('exacta'), 'primera')} | {_de(tipos.get('parafrasis'), 'primera')} | "
             f"{p.latencia.p50} | {p.latencia.p95} | {p.presupuesto_p95_ms} | "
             f"{t('evaluation.report_yes') if p.cumple_presupuesto else t('evaluation.report_no')} |")
-    idiomas = sorted({i for p in reporte.perfiles for i in p.lugares.por_idioma})
-    if len(idiomas) > 1:
-        lineas += ["", t("evaluation.report_by_language", k=primeras), "",
-                   f"| {perfil} | " + " | ".join(idiomas) + " |", "|---|" + "---|" * len(idiomas)]
-        for p in reporte.perfiles:
-            celdas = [f"{_de(p.lugares.por_idioma.get(i), 'primera')} · {_de(p.lugares.por_idioma.get(i), 'entre_primeras')}"
-                      for i in idiomas]
-            lineas.append(f"| {p.nombre} | " + " | ".join(celdas) + " |")
     lineas += ["", t("evaluation.report_not_first"), ""]
     for p in reporte.perfiles:
         casos = [f for f in p.lugares.casos if f.respondible and f.lugar != 1]

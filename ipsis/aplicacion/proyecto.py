@@ -20,11 +20,6 @@ from ipsis.configuracion.perfiles import ESTANDAR
 from ipsis.recursos.mensajes import t
 
 
-def resumen_para_terminal() -> str:
-    """Idioma del proyecto, sin abrir el índice ni cargar modelos."""
-    return str(cargar_dominio().get("idioma", "-"))
-
-
 _CLAVES_BOOLEANAS = {"lectura_documento": "document_reading", "imagenes_documento": "document_images",
                      "memoria_conversacion": "conversation_memory"}
 
@@ -68,11 +63,6 @@ def actualizar_dominio(pares: dict[str, str], ruta: str = RUTA_DOMINIO) -> dict:
     if nuevo.get("perfil") == ESTANDAR:
         del nuevo["perfil"]  # no se elige: no va en el archivo
 
-    if "idioma" in pares:
-        from ipsis.lenguaje.paquete import validar_codigo_idioma
-
-        validar_codigo_idioma(nuevo["idioma"])  # sin paquete propio, rige el respaldo
-
     ruta_p.parent.mkdir(parents=True, exist_ok=True)
     # Temporal + os.replace: un fallo a mitad nunca deja assistant.yaml cortado.
     temporal = ruta_p.with_name(ruta_p.name + ".tmp")
@@ -109,13 +99,12 @@ class InicioProyecto:
 def inicializar_proyecto(
     nombre_asistente: str | None = None,
     descripcion_dominio: str | None = None,
-    idioma: str | None = None,
     forzar: bool = False,
 ) -> InicioProyecto:
     """Crea la configuración de un proyecto nuevo y su corpus vacío.
 
     Lanza ``ProyectoExistente`` si ya hay un ``assistant.yaml`` y no se pide
-    ``forzar``, y ``ValueError`` si el idioma o un valor no son válidos.
+    ``forzar``, y ``ValueError`` si un valor no es válido.
     """
     from ipsis.configuracion.carga import (
         inicializar_asistente_si_falta,
@@ -126,7 +115,6 @@ def inicializar_proyecto(
         slug_coleccion,
     )
     from ipsis.ingesta.catalogo import CATALOGO_PATH, plantilla_catalogo_vacio
-    from ipsis.lenguaje.paquete import validar_codigo_idioma
 
     ruta_dominio = Path(RUTA_DOMINIO)
     if ruta_dominio.exists() and not forzar:
@@ -135,16 +123,13 @@ def inicializar_proyecto(
         ruta_dominio.unlink()  # --force: parte de los valores por defecto, no fusiona con lo viejo
 
     from ipsis.lenguaje.paquete import cargar_paquete
-    from ipsis.recursos.mensajes import idioma_interfaz
 
-    idioma = validar_codigo_idioma(idioma or idioma_interfaz())
-    interfaz = cargar_paquete(idioma).interfaz
+    interfaz = cargar_paquete().interfaz
 
     inicializar_asistente_si_falta()
     nuevo = actualizar_dominio({
         "nombre_asistente": nombre_asistente or interfaz["default_assistant_name"],
         "descripcion_dominio": descripcion_dominio or interfaz["default_domain_description"],
-        "idioma": idioma,
     })
 
     Path(rutas.DOCUMENTOS).mkdir(parents=True, exist_ok=True)
@@ -211,7 +196,7 @@ def migrar_proyecto_activo() -> list[str]:
 # Lecturas que necesita el servicio HTTP
 # ---------------------------------------------------------------------------
 def configuracion_asistente() -> dict:
-    """``config/assistant.yaml`` validado (nombre, idioma, perfil…)."""
+    """``config/assistant.yaml`` validado (nombre, permisos del widget, perfil…)."""
     return cargar_dominio()
 
 
@@ -228,28 +213,28 @@ _MICROCOPIA = {"saludo": "welcome", "esperando": "waiting", "error_red": "networ
                "invitacion_citas": "citations_hint"}
 
 
-def microcopia_del_widget(idioma: str, nombre_asistente: str) -> dict[str, list[str]]:
+def microcopia_del_widget(nombre_asistente: str) -> dict[str, list[str]]:
     """Variantes del tono activo para los textos del widget (el widget rota entre ellas)."""
     from ipsis.configuracion.personalidad import cargar_personalidad
     from ipsis.lenguaje.paquete import cargar_paquete
     from ipsis.lenguaje.tonos import SITUACIONES, cargar_tono
 
-    paquete = cargar_paquete(idioma, proyecto=Path.cwd())
-    tono = cargar_tono(idioma, cargar_personalidad(Path.cwd()).tono.activo, proyecto=Path.cwd(),
+    paquete = cargar_paquete(proyecto=Path.cwd())
+    tono = cargar_tono(cargar_personalidad(Path.cwd()).tono.activo, proyecto=Path.cwd(),
                        sobrescrituras=paquete.plantillas_legado)
     return {s: [v.format(assistant_name=nombre_asistente) for v in tono.variantes(s)]
             for s, regla in SITUACIONES.items() if regla.origen == "widget"}
 
 
-def interfaz_del_idioma(idioma: str) -> dict:
-    """Textos de la interfaz del widget: los fijos del idioma más la microcopia del tono."""
+def interfaz_del_widget() -> dict:
+    """Textos de la interfaz del widget: los fijos del paquete de idioma más la microcopia del tono."""
     from ipsis.lenguaje.paquete import cargar_paquete
     from ipsis.lenguaje.tonos import cargar_tono
 
     from ipsis.configuracion.personalidad import cargar_personalidad
 
-    paquete = cargar_paquete(idioma, proyecto=Path.cwd())
-    tono = cargar_tono(idioma, cargar_personalidad(Path.cwd()).tono.activo, proyecto=Path.cwd(),
+    paquete = cargar_paquete(proyecto=Path.cwd())
+    tono = cargar_tono(cargar_personalidad(Path.cwd()).tono.activo, proyecto=Path.cwd(),
                        sobrescrituras=paquete.plantillas_legado)
     return {**paquete.interfaz, **{s: tono.variantes(s)[0] for s in _MICROCOPIA.values()}}
 
@@ -272,13 +257,6 @@ class EstadoIndice:
     hash_archivos: str | None = None
 
 
-def idioma_con_respaldo(codigo: str) -> bool:
-    """El idioma no tiene paquete propio: rigen las reglas universales y los textos en inglés."""
-    from ipsis.lenguaje.paquete import cargar_paquete
-
-    return cargar_paquete(codigo).respaldo
-
-
 def estado_indice(perfil: str, stemmer: str | None = None) -> EstadoIndice:
     """Si el índice del proyecto sirve para ``perfil``, mirando los manifiestos.
 
@@ -286,7 +264,7 @@ def estado_indice(perfil: str, stemmer: str | None = None) -> EstadoIndice:
     y es compatible (modelo, dimensión y versión del payload), sirve. Si no,
     pero hay un índice del proyecto construido con otro modelo, es
     incompatible. Si no hay ninguno, no hay índice todavía. Con ``stemmer``
-    también se exige el mismo stemmer (el del paquete de idioma activo).
+    también se exige el mismo stemmer (el del paquete de idioma).
     """
     import json
 
@@ -324,10 +302,8 @@ def perfil_de_instalacion(nombre: str):
     """Perfil ``nombre`` con los ``ajustes_perfil`` del proyecto (si hay uno): lo que importa para
     modelos, índice y presupuesto. Valida los ajustes (``ValueError`` si no sirven para ese perfil)."""
     from ipsis.configuracion import rutas
-    from ipsis.configuracion.carga import cargar_dominio, cargar_proyecto
-    from ipsis.configuracion.perfiles import ajustes_de_idioma, perfil_efectivo
+    from ipsis.configuracion.carga import cargar_proyecto
+    from ipsis.configuracion.perfiles import perfil_efectivo
 
     motor = cargar_proyecto() if Path(rutas.MOTOR).is_file() else {}
-    ajustes = motor.get("ajustes_perfil")
-    ajustes, _ = ajustes_de_idioma(nombre, ajustes, cargar_dominio().get("idioma"))
-    return perfil_efectivo(nombre, ajustes)
+    return perfil_efectivo(nombre, motor.get("ajustes_perfil"))

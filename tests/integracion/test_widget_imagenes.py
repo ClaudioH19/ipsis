@@ -9,7 +9,7 @@ import pytest
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
-from ipsis.aplicacion.proyecto import interfaz_del_idioma  # noqa: E402
+from ipsis.aplicacion.proyecto import interfaz_del_widget  # noqa: E402
 from tests.ingesta.test_imagenes import dibujo  # noqa: E402
 from tests.integracion.test_widget_browser import navegador, servidor_widget  # noqa: E402, F401
 
@@ -38,7 +38,7 @@ def _fuente(texto=TEXTO, imagenes=(PANEL,), **campos):
 def _abrir(navegador, base, *fuentes, falla=False, ancho=390, alto=780, lectura=False):  # noqa: F811
     page, pedidos = navegador.new_page(viewport={"width": ancho, "height": alto}, reduced_motion="reduce"), []
     page.route("**/config", lambda r: r.fulfill(json={"assistant_name": "Guía", "response_mode": "ranked_sources",
-               "document_reading": lectura, "interface": interfaz_del_idioma("es")}))
+               "document_reading": lectura, "interface": interfaz_del_widget()}))
     page.route("**/ask", lambda r: r.fulfill(json={"status": "related", "response_mode": "ranked_sources", "fragments": list(fuentes)}))
     page.route("**/reader.js", lambda r: r.fulfill(body=READER.read_text(encoding="utf-8"), content_type="text/javascript"))
 

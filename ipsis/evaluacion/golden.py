@@ -564,7 +564,7 @@ def generar_plantilla(corpus, paquete, n: int = 40) -> Plantilla:
     if textos is None:
         from ipsis.lenguaje.paquete import cargar_paquete
 
-        textos = cargar_paquete("en").golden_instrucciones
+        textos = cargar_paquete().golden_instrucciones
     secciones = [s for documento in corpus for s in secciones_de(documento)]
     if not secciones:
         raise ErrorGolden([t("bankfile.no_text")])

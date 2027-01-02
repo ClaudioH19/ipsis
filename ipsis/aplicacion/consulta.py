@@ -70,23 +70,18 @@ def construir_motor(
             registro.obtener(tipo, nombre)
 
     cfg_dominio = cfg_dominio or cargar_dominio()
-    from ipsis.configuracion.perfiles import ajustes_de_idioma
-
-    ajustes_perfil, candidatos_idioma = ajustes_de_idioma(
-        cfg_dominio.get("perfil", ESTANDAR), cfg.get("ajustes_perfil"), cfg_dominio.get("idioma"))
-    # 60 es el valor por defecto de v2: significa «el del perfil para este idioma».
-    if candidatos_idioma and opciones_v2["rerank_candidatos"] == 60:
-        opciones_v2["rerank_candidatos"] = min(candidatos_idioma, opciones_v2["recuperar_n"])
-    perfil_instalacion = perfil_efectivo(cfg_dominio.get("perfil", ESTANDAR), ajustes_perfil)
-    idioma = cargar_paquete(cfg_dominio.get("idioma", "es"), proyecto=Path.cwd())
+    perfil_instalacion = perfil_efectivo(cfg_dominio.get("perfil", ESTANDAR), cfg.get("ajustes_perfil"))
+    # 60 es el valor por defecto de v2: significa «el de la configuración estándar».
+    if perfil_instalacion.rerank_candidatos and opciones_v2["rerank_candidatos"] == 60:
+        opciones_v2["rerank_candidatos"] = min(perfil_instalacion.rerank_candidatos, opciones_v2["recuperar_n"])
+    idioma = cargar_paquete(proyecto=Path.cwd())
     from ipsis.lenguaje.sinonimos import huella_lexica
 
     hash_lexico = huella_lexica(idioma)
-    if not idioma.respaldo:
-        informar("lexico")
-        from ipsis.lenguaje.ortografia import raices_lexico
+    informar("lexico")
+    from ipsis.lenguaje.ortografia import raices_lexico
 
-        raices_lexico(idioma.codigo.split("-")[0], idioma.stemmer)  # la primera errata no espera al léxico
+    raices_lexico(idioma.stemmer)  # la primera errata no espera al léxico
     plantillas = cargar_plantillas(idioma, cfg_dominio)
     cfg_rec = config_recuperacion(cfg)
     cfg_srv = config_servicio(cfg)

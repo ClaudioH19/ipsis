@@ -64,4 +64,17 @@ class _PerfilRetirado(argparse.Action):
             print(t("cli.profile_retired", profile=values))
 
 
-__all__ = ["Comando", "Grupo", "aceptar_perfil_retirado", "registrar"]
+def aceptar_idioma_retirado(parser: argparse.ArgumentParser) -> None:
+    """ipsis trabaja solo en español (ADR 0022). ``--language`` se acepta sin efecto, fuera de la ayuda, para no romper
+    los scripts que ya lo usan; si pide otro idioma, lo dice."""
+    parser.add_argument("--language", action=_IdiomaRetirado, default=None, help=argparse.SUPPRESS)
+
+
+class _IdiomaRetirado(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        setattr(namespace, self.dest, values)
+        if values.lower().replace("_", "-").split("-")[0] != "es":
+            print(t("cli.language_retired", language=values))
+
+
+__all__ = ["Comando", "Grupo", "aceptar_idioma_retirado", "aceptar_perfil_retirado", "registrar"]

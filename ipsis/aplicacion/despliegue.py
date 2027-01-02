@@ -4,8 +4,7 @@ Reúne lo que el servicio necesita en ejecución (configuración con
 personalidad, estilos y avatares importados; documentos; índice)
 y genera desde ``ipsis/recursos/despliegue/preparar/`` el ``Dockerfile``, el
 ``docker-compose.yml`` con un Caddy opcional (perfil ``https``), el
-``Caddyfile``, un ``.env.example`` y ``DEPLOY.md`` en el idioma del
-proyecto. Nunca copia secretos ni los registros de consultas.
+``Caddyfile``, un ``.env.example`` y ``DEPLOY.md``. Nunca copia secretos ni los registros de consultas.
 """
 from __future__ import annotations
 
@@ -21,7 +20,6 @@ from ipsis.recursos.mensajes import t
 
 MARCA = ".ipsis-despliegue"  # identifica una carpeta generada (se puede regenerar con --force)
 DOMINIO_EJEMPLO = "asistente.tu-dominio.cl"
-IDIOMAS_LEEME = ("es", "en", "pt")
 # Dentro de .ipsis solo viaja el índice: registros, snapshots y vistas previas quedan fuera.
 COPIAR = (rutas.CONFIGURACION, rutas.DOCUMENTOS, rutas.INDICE)
 
@@ -52,11 +50,6 @@ def _nombre_servicio(nombre: str) -> str:
     """Nombre válido para la imagen de Docker a partir del nombre del asistente."""
     limpio = re.sub(r"[^a-z0-9]+", "-", nombre.lower()).strip("-")
     return limpio[:40] or "asistente"
-
-
-def _idioma_leeme(idioma: str) -> str:
-    base = (idioma or "").lower().split("-")[0]
-    return base if base in IDIOMAS_LEEME else "en"
 
 
 def _validar_dominio(dominio: str) -> str:
@@ -106,7 +99,6 @@ def preparar_despliegue(destino: str = "dist", *, dominio: str | None = None, wh
     # Sin --wheel, la imagen instala desde el repositorio público (rama por defecto).
     paquete = f"ipsis @ git+{modo_servicio(entorno={}).fuente}.git"
 
-    idioma = _idioma_leeme(datos.get("idioma", "es"))
     valores = {
         "dominio": dominio, "nombre": _nombre_servicio(datos.get("nombre_asistente", "")),
         "nombre_asistente": datos.get("nombre_asistente", "ipsis"), "paquete": paquete,
@@ -114,7 +106,7 @@ def preparar_despliegue(destino: str = "dist", *, dominio: str | None = None, wh
     }
     generados = {
         "Dockerfile": "Dockerfile", "docker-compose.yml": "docker-compose.yml", "Caddyfile": "Caddyfile",
-        ".env.example": f"env.example.{idioma}", "DEPLOY.md": f"DEPLOY.{idioma}.md",
+        ".env.example": "env.example", "DEPLOY.md": "DEPLOY.md",
     }
     for nombre, plantilla in generados.items():
         # Siempre LF: estos archivos se usan en un servidor Linux (un \r final rompería el token de .env).

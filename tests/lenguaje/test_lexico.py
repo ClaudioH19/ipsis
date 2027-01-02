@@ -39,8 +39,8 @@ def test_idf_de_bm25(est):
 
 
 def test_superficie_conserva_tildes():
-    est = EstadisticasLexicas.construir(DOCS, cargar_paquete("es"))
-    termino = terminos("garantía", cargar_paquete("es"))[0]
+    est = EstadisticasLexicas.construir(DOCS, cargar_paquete())
+    termino = terminos("garantía", cargar_paquete())[0]
     assert est.superficie[termino] == "garantía"
 
 
@@ -84,7 +84,7 @@ def test_s_cov_mide_cuanto_de_la_pregunta_esta_en_el_tramo():
     from apoyo import CORPUS
     from ipsis.lenguaje.lexico import s_cov, terminos_pregunta
 
-    es = cargar_paquete("es")
+    es = cargar_paquete()
     est = EstadisticasLexicas.construir([p.read_text(encoding="utf-8") for p in sorted(CORPUS.glob("*.md"))], es)
     tq = terminos_pregunta("¿Cada cuánto se cambia el filtro de sedimentos?", es)
     assert s_cov(tq, terminos("El filtro de sedimentos se cambia cada 6 meses.", es), est) == pytest.approx(1.0)
@@ -93,7 +93,7 @@ def test_s_cov_mide_cuanto_de_la_pregunta_esta_en_el_tramo():
 
 def test_un_indice_anterior_con_alias_se_sigue_leyendo(tmp_path):
     """El motor v1 guardaba los alias del corpus en las estadísticas (ADR 0012)."""
-    est = EstadisticasLexicas.construir(["La garantía cubre 24 meses."], cargar_paquete("es"))
+    est = EstadisticasLexicas.construir(["La garantía cubre 24 meses."], cargar_paquete())
     ruta = tmp_path / "stats.json"
     ruta.write_text(json.dumps({**est.model_dump(), "alias": [["P1", "Práctica I"]]}), encoding="utf-8")
     assert EstadisticasLexicas.cargar(ruta) == est

@@ -232,22 +232,20 @@ change the chat state or generate messages.
 
 ## Included tones
 
-In English, Spanish and Portuguese:
-
-| Tone | Character | Example for `no_answer` (en) |
+| Tone | Character | Example for `no_answer` |
 |---|---|---|
-| `cordial` (default) | kind and clear | "I couldn't find that information in the available documents." |
-| `formal` | polite, careful, no exclamations | "Unfortunately, that information is not included in the available documents." |
-| `serious` | sober, short sentences | "That information is not in the documents." |
-| `upbeat` | enthusiastic, without exaggerating facts | "I searched thoroughly, but that is not in the documents! Try another question." |
-| `friendly` | casual and close, still respectful | "Hmm, I can't find that in your documents." |
-| `empathetic` | acknowledges what the person needs | "I'm sorry, that information is not in the available documents." |
-| `direct` | blunt and imperative, never aggressive | "Not in the documents. Ask something else." |
+| `cordial` (default) | kind and clear | «No encontré esa información en los documentos disponibles.» |
+| `formal` | polite, careful, no exclamations | «Lamentablemente, esa información no figura en los documentos disponibles.» |
+| `serious` | sober, short sentences | «Esa información no está en los documentos.» |
+| `upbeat` | enthusiastic, without exaggerating facts | «¡Busqué a fondo, pero eso no aparece en los documentos! Prueba con otra pregunta.» |
+| `friendly` | casual and close, still respectful | «Uy, eso no lo encuentro en tus documentos.» |
+| `empathetic` | acknowledges what the person needs | «Entiendo que lo necesitas; no aparece en los documentos disponibles.» |
+| `direct` | blunt and imperative, never aggressive | «No está en los documentos. Pregunta otra cosa.» |
 
 Each tone brings 19 situations: 12 variants in the four the user sees in
 almost every answer (`opening`, `addition`, `no_answer`, `related_intro`), 7
-in the widget ones and 8 in the rest. That is 162 per tone and language,
-3,402 in total, and every language has the same count per situation.
+in the widget ones and 8 in the rest. That is 162 per tone,
+1,134 in total.
 
 ## Situations
 
@@ -261,7 +259,7 @@ in the widget ones and 8 in the rest. That is 162 per tone and language,
 | `missing_focus` | related, the main term is missing | `{term}` (required) |
 | `no_answer` | it is not in the documents | — |
 | `premise_not_found` | the question asked about something that does not exist | `{entity}` (required) |
-| `needs_clarification` | the question does not say what it is about ("¿Cuánto es?", "Who approves it?" with no conversation) | — |
+| `needs_clarification` | the question does not say what it is about («¿Cuánto es?», «¿Quién lo aprueba?» with no conversation) | — |
 | `alternatives_intro` | not used since the v1 engine was retired (it introduced the similar passages of the removed proactive posture); the tone files still define it | — |
 | `welcome`, `waiting`, `citations_hint`, `network_error`, `rate_limit_error`, `service_error` | widget texts | `welcome`: `{assistant_name}` |
 
@@ -303,12 +301,12 @@ A linter checks them; the same rules apply to your overrides:
 - Variety: the variants are different and none repeats in another
   situation of the same tone. In the bundled tones, two variants of a
   situation also cannot be near copies (nearly the same words, or one word
-  swapped in a sentence of five or more); short ones like "If:" and
-  "Unless:" are fine.
+  swapped in a sentence of five or more); short ones like «Si:» and
+  «Salvo:» are fine.
 - Quantity: the bundled tones meet the count above; a project override
   needs at least one variant.
-- None of the language's forbidden expressions
-  (`ipsis/recursos/tonos/<language>/_reglas.yaml`): insults, blaming the
+- None of the forbidden expressions
+  (`ipsis/recursos/tonos/es/_reglas.yaml`): insults, blaming the
   user, condescension.
 
 ## Configure over HTTP (`/admin`)
@@ -345,24 +343,23 @@ Changes, over HTTP or from the terminal, show without restarting:
 
 It is the same API, with forms. Open `https://your-domain/admin/panel` (or
 `http://127.0.0.1:8000/admin/panel` on your machine) and paste the token.
-The panel speaks English by default and Spanish with `IPSIS_LANG=es` on the
-service.
+The panel is in Spanish.
 
 | Tab | What it does |
 |---|---|
-| **Tone** | Chooses the tone and the variety. Per situation, it shows the variants with the project variables and lets you write your own texts. If a text fails the linter, it shows the errors and saves nothing |
+| **Tono** (tone) | Chooses the tone and the variety. Per situation, it shows the variants with the project variables and lets you write your own texts. If a text fails the linter, it shows the errors and saves nothing |
 | **Avatar** | Imports an `.avatar.json` (validated before saving), chooses the avatar, its colors, placement and size, and assigns each event to an animation. The ▶ button triggers the event in the preview |
-| **Widget** | Applies a preset and changes the accent color, position, size, launcher and how citations show. "Full style" edits every value of `styles.yaml`: light and dark colors, typography, shapes, shadows and animations |
-| **Status** | Models, index and readiness; and the `ipsis doctor` checks |
-| **Documents** | The catalog; uploads files of any format `ipsis load` reads (up to 20 MiB each) and reindexes in the background, showing the progress. It also decides whether visitors can read the full document and see its images |
+| **Widget** | Applies a preset and changes the accent color, position, size, launcher and how citations show. «Estilo completo» (full style) edits every value of `styles.yaml`: light and dark colors, typography, shapes, shadows and animations |
+| **Estado** (status) | Models, index and readiness; and the `ipsis doctor` checks |
+| **Documentos** (documents) | The catalog; uploads files of any format `ipsis load` reads (up to 20 MiB each) and reindexes in the background, showing the progress. It also decides whether visitors can read the full document and see its images |
 
-Tone, avatar and widget change only the presentation. **Status** and
-**Documents** change what the assistant answers: new documents become answerable after reindexing.
+Tone, avatar and widget change only the presentation. **Estado** and
+**Documentos** change what the assistant answers: new documents become answerable after reindexing.
 
 - **Preview:** the real widget, served by your service. It reloads by
   itself after each saved change.
 - **Token:** stored only in the browser tab (`sessionStorage`). It is
-  cleared when the tab closes or with "Sign out".
+  cleared when the tab closes or with «Salir».
 - **Security:**
   - the panel loads nothing from other domains;
   - its content policy (CSP) forbids inline scripts;
@@ -376,23 +373,19 @@ Tone, avatar and widget change only the presentation. **Status** and
 
 The tones shipped in the package are neutral:
 
-- **No regionalisms:** nothing like "no worries", «pega», «chao», «e aí».
+- **No regionalisms:** nothing like «pega» or «chao».
 - **No gendered forms for the person:** «Te doy la bienvenida» instead of
-  «Bienvenido»; nothing like «o senhor».
-- **No greetings that depend on the time of day:** nothing like "Good
-  morning".
-- **In Portuguese,** forms valid in both Brazil and Portugal: nouns instead
-  of gerunds («Busca em andamento»).
+  «Bienvenido».
+- **No greetings that depend on the time of day:** nothing like «Buenos
+  días».
 
-Each language's list is in `_reglas.yaml` (`regionalisms`) and a test
+The list is in `_reglas.yaml` (`regionalisms`) and a test
 enforces it.
 
 Your own texts (`tone.templates`) are checked against the same list, but as
 a **warning**, not an error: they are saved anyway, because a local site may
 want to speak like its audience. The warning shows in
-`ipsis personality validate`, in `ipsis doctor` and in the panel's Tone tab.
-If the project language has no pack of its own (for example `fr`), it is not
-checked.
+`ipsis personality validate`, in `ipsis doctor` and in the panel's Tono tab.
 
 ## Human review of a new tone
 
@@ -407,5 +400,5 @@ checks:
 4. **The connector fits:** `opening`, `addition`, `condition` and
    `exception` read well followed by a citation that starts with a capital
    letter.
-5. **Natural in the language:** no calques or confusing regionalisms.
+5. **Natural:** no calques or confusing regionalisms.
 6. **`direct` without aggression:** blunt, never hurtful.

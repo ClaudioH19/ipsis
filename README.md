@@ -29,8 +29,8 @@ into confidence percentages.
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-en.png">
-  <img alt="The widget with one source open, its literal passage and the other sources behind it" src="docs/assets/widget-sources-en.png" width="75%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/widget-sources-dark-es.png">
+  <img alt="The widget with one source open, its literal passage and the other sources behind it" src="docs/assets/widget-sources-es.png" width="75%">
 </picture>
 <p><sub>Real widget with sample sources from the standalone preview, ocean theme.</sub></p>
 </div>
@@ -48,8 +48,8 @@ into confidence percentages.
 - **Documents and inventories:** text PDFs, DOCX, Markdown, LaTeX, TXT, XLSX, XLS,
   CSV, TSV, JSON and SQLite, or a connected PostgreSQL or MySQL database. It finds the tables, their columns and
   their relations by itself; it does not count, sum or recalculate formulas.
-- **Spanish, English and Portuguese help:** at least 100 recognized questions
-  per language across ten topics, alongside 142 interface message variants.
+- **Spanish only:** the questions, the widget, the panel and the terminal. It comes with at least
+  100 recognized help questions across ten topics and 142 interface message variants.
   Mixed document queries still go through search.
 - **Ten visual themes:** classic, minimal, editorial, contrast, search,
   search_compact, ocean, forest, midnight and glass (frosted glass in the iOS and macOS style).
@@ -79,7 +79,7 @@ Open a new terminal and create your project:
 ```bash
 mkdir my-assistant
 cd my-assistant
-ipsis init --language en
+ipsis init
 ipsis models download
 ipsis load /path/to/documents
 ipsis index
@@ -88,18 +88,17 @@ ipsis serve --demo --open
 ```
 
 The test page is at `http://127.0.0.1:8000/widget/demo.html`.
-Enter a question, review the sources and open their context. **None of
-these is mine** adds other options from the same query. A new query replaces them;
+Enter a question, review the sources and open their context. **Ninguna es
+la mía** ("none of these is mine") adds other options from the same query. A new query replaces them;
 it does not automatically inherit the previous question's topic.
 
 When files in `documents/` are added, renamed or deleted, run `ipsis sync`: it updates the
 catalog and rebuilds the index (see [keeping the index up to date](docs/guide/usage.md#keeping-the-index-up-to-date)).
 
-Running `ipsis` without arguments opens the interactive terminal. Console
-language uses `IPSIS_LANG`; document language is configured with `--language`.
+Running `ipsis` without arguments opens the interactive terminal.
 
 There are no models to choose: ipsis searches with e5-small and BM25, and orders with a reranker
-(bge-reranker-v2-m3 for Spanish and Portuguese, mMiniLM otherwise). `ipsis models list`
+(bge-reranker-v2-m3). `ipsis models list`
 shows them. See [installation](docs/guide/installation.md)
 for OCR, offline model caches and Qdrant configuration.
 
@@ -191,7 +190,7 @@ ipsis widget theme list
 ipsis widget theme apply forest
 ipsis widget style set presentation.result_layout=cards colors.heading="#14532d"
 ipsis widget style set typography.heading_family="Georgia, serif" typography.heading_size=20px
-ipsis widget style set content.title="Help center"
+ipsis widget style set content.title="Centro de ayuda"
 ipsis widget theme preview --output preview.html
 ```
 
@@ -201,8 +200,8 @@ content text and extra CSS.
 
 <table>
 <tr>
-<td width="50%"><img alt="Mobile widget with one source open and its passage" src="docs/assets/widget-mobile-en.png"></td>
-<td width="50%"><img alt="Assistant FAQ catalog with topic selection" src="docs/assets/widget-faq-en.png"></td>
+<td width="50%"><img alt="Mobile widget with one source open and its passage" src="docs/assets/widget-mobile-es.png"></td>
+<td width="50%"><img alt="Assistant FAQ catalog with topic selection" src="docs/assets/widget-faq-es.png"></td>
 </tr>
 <tr><td align="center">Reading on mobile</td><td align="center">Questions by topic</td></tr>
 </table>
@@ -220,7 +219,7 @@ The ten themes, with the same sample sources:
 |---|---|
 | `/widget/demo.html` | Test page; enabled with `--demo` |
 | `/admin/panel` | Documents, personality, themes and configuration; requires a token |
-| `/config` | Language, presentation and the widget's question catalog |
+| `/config` | Presentation and the widget's question catalog |
 | `POST /ask` | Query with `question` and `session_id`; sources or a conversational message |
 | `/health`, `/ready` | Liveness and service readiness |
 

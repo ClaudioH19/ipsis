@@ -1,7 +1,6 @@
 """Conversión léxica reproducible: fuentes sintéticas, sin red ni modelos."""
 from __future__ import annotations
 
-import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -30,44 +29,6 @@ def test_omw_usa_solo_pertenencia_a_synsets(etiqueta):
 def test_omw_rechaza_entrada_malformada(fila):
     with pytest.raises(ValueError):
         construir.leer_omw(fila.encode(), "lemma")
-
-
-def _xml(idioma="en", version="2025", prefijo=""):
-    return gzip.compress((prefijo + f'''<LexicalResource><Lexicon language="{idioma}" version="{version}">
-      <LexicalEntry id="a"><Lemma writtenForm="accept" partOfSpeech="v"/>
-        <Sense id="a1" synset="test-1-v"><SenseRelation relType="antonym" target="r1"/></Sense>
-      </LexicalEntry>
-      <LexicalEntry id="b"><Lemma writtenForm="admit" partOfSpeech="v"/><Sense id="b1" synset="test-1-v"/></LexicalEntry>
-      <LexicalEntry id="r"><Lemma writtenForm="reject" partOfSpeech="v"/><Sense id="r1" synset="test-2-v"/></LexicalEntry>
-      <Synset id="test-1-v" partOfSpeech="v"><SynsetRelation relType="hypernym" target="test-2-v"/></Synset>
-      <Synset id="test-2-v" partOfSpeech="v"/>
-    </Lexicon></LexicalResource>''').encode(), mtime=0)
-
-
-def test_lmf_lee_synsets_sin_seguir_relaciones_ni_descargar_dtd():
-    grupos = construir.leer_lmf(_xml(prefijo='<!DOCTYPE LexicalResource SYSTEM "https://invalid.example/no.dtd">'), "en", "2025")
-    assert grupos == {("test-1-v", "v"): {"accept", "admit"}, ("test-2-v", "v"): {"reject"}}
-
-
-@pytest.mark.parametrize("idioma,version", [("pt", "2025"), ("en", "2024")])
-def test_lmf_exige_idioma_y_version_fijados(idioma, version):
-    with pytest.raises(ValueError):
-        construir.leer_lmf(_xml(idioma, version), "en", "2025")
-
-
-def test_lmf_rechaza_entidades_internas():
-    with pytest.raises(ValueError, match="entities"):
-        construir.leer_lmf(_xml(prefijo='<!DOCTYPE LexicalResource [<!ENTITY a "accept">]>'), "en", "2025")
-
-
-def test_lmf_adjetivo_satelite_conserva_la_categoria_del_synset():
-    xml = '''<LexicalResource><Lexicon language="en" version="2025">
-      <LexicalEntry><Lemma writtenForm="bright" partOfSpeech="a"/><Sense synset="test-1-s"/></LexicalEntry>
-      <LexicalEntry><Lemma writtenForm="brilliant" partOfSpeech="s"/><Sense synset="test-1-s"/></LexicalEntry>
-      <Synset id="test-1-s" partOfSpeech="s"/>
-    </Lexicon></LexicalResource>'''
-    assert construir.leer_lmf(gzip.compress(xml.encode()), "en", "2025") == {
-        ("test-1-s", "s"): {"bright", "brilliant"}}
 
 
 def test_polisemia_se_cuenta_antes_de_descartar_grupos_grandes():
@@ -182,13 +143,13 @@ def test_presupuesto_de_salida_falla_sin_publicar(fuente):
     assert not salida.exists()
 
 
-def test_manifiesto_real_tiene_fuentes_y_hashes_por_idioma():
+def test_manifiesto_real_tiene_fuentes_y_hashes():
     cfg = construir.cargar_fuentes()
-    assert set(cfg["sources"]) == {"es", "en", "pt"}
+    assert set(cfg["sources"]) == {"es"}
     assert cfg["filters"]["max_senses"] == 3
     assert cfg["approved_on"] == "2026-10-06"
-    for fuente in cfg["sources"].values():
-        assert fuente["license"] and fuente["attribution"] and fuente["notices"]
+    fuente = cfg["sources"]["es"]
+    assert fuente["license"] and fuente["attribution"] and fuente["notices"]
 
 
 @pytest.mark.slow
@@ -197,8 +158,8 @@ def test_reproducibilidad_de_fuentes_reales_solo_si_estan_en_cache(tmp_path):
         pytest.skip("Faltan las descargas completas; ver herramientas/sinonimos/README.md")
     cfg = construir.cargar_fuentes()
     cache = construir.ORIGINALES
-    construir.ejecutar(["es", "en", "pt"], cfg, cache, tmp_path, offline=True)
-    construir.ejecutar(["es", "en", "pt"], cfg, cache, tmp_path, comprobar=True)
+    construir.ejecutar(["es"], cfg, cache, tmp_path, offline=True)
+    construir.ejecutar(["es"], cfg, cache, tmp_path, comprobar=True)
 
 
 def test_archivo_original_comprimido_permite_reconstruir_sin_cache(fuente, tmp_path, monkeypatch):
@@ -247,7 +208,7 @@ def test_comando_es_offline_por_defecto(fuente, tmp_path, monkeypatch):
 
     monkeypatch.setattr(construir, "urlopen", prohibido)
     (cache / "es.tab").unlink()
-    assert construir.main(["es", "--sources", str(ruta_cfg), "--cache", str(cache), "--output", str(salida)]) == 1
+    assert construir.main(["--sources", str(ruta_cfg), "--cache", str(cache), "--output", str(salida)]) == 1
     assert not salida.exists()
 
 

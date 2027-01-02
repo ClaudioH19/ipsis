@@ -40,15 +40,14 @@ def terminal_real() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-def _resumen_proyecto() -> tuple[str, int] | None:
-    """``(idioma, documentos)`` del proyecto de esta carpeta, o ``None``."""
+def _documentos_del_proyecto() -> int | None:
+    """Cuántos documentos tiene el proyecto de esta carpeta, o ``None`` si no hay proyecto."""
     if not Path("config/assistant.yaml").is_file():
         return None
     try:
         from ipsis.aplicacion.panel import documentos
-        from ipsis.aplicacion.proyecto import resumen_para_terminal
 
-        return resumen_para_terminal(), len(documentos())
+        return len(documentos())
     except Exception:  # noqa: BLE001 -- el banner nunca impide abrir la terminal
         return None
 
@@ -57,9 +56,9 @@ def lineas_banner(ancho: int | None = None) -> list[str]:
     from ipsis import __version__
     from rich.text import Text
 
-    proyecto = _resumen_proyecto()
+    n = _documentos_del_proyecto()
     derecha = [f"ipsis {__version__} · Folio", t("terminal.subtitle"), "",
-               t("terminal.project", language=proyecto[0], n=proyecto[1]) if proyecto else t("terminal.no_project"),
+               t("terminal.project", n=n) if n is not None else t("terminal.no_project"),
                str(Path.cwd()), "", t("terminal.tips"), t("terminal.controls"), "",
                t("terminal.no_activation")]
     ancho = ancho or shutil.get_terminal_size((100, 24)).columns

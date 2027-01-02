@@ -61,7 +61,7 @@ def verificar() -> tuple[Path, Path]:
                 assert contenido is not None and contenido.read() == p.read_bytes(), f"Sdist source differs: {p.name}"
     # Esta copia no tiene .cache ni acceso automático a la red: reproduce
     # la situación de otro clon con los archivos que se van a distribuir.
-    prueba = subprocess.run([sys.executable, "-X", "utf8", "herramientas/sinonimos/construir.py", "all", "--check"],
+    prueba = subprocess.run([sys.executable, "-X", "utf8", "herramientas/sinonimos/construir.py", "--check"],
                             cwd=fuente, capture_output=True, text=True, encoding="utf-8", timeout=1200)
     assert prueba.returncode == 0, f"Offline rebuild in clean copy failed: {prueba.stdout}\n{prueba.stderr}"
     print(f"Verified {len(esperados)} synonym resources in wheel/sdist and all original sources in sdist")

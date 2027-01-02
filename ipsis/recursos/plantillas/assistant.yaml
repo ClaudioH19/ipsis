@@ -1,26 +1,25 @@
-# Assistant identity. Created by `ipsis init`; edit it here or with
-# `ipsis configure key=value`.
+# Identidad del asistente. La crea `ipsis init`; edítala aquí o con
+# `ipsis configure clave=valor`.
 config_version: 8
-assistant_name: "Assistant"
-domain_description: "the available information"
-language: en
+assistant_name: "Asistente"
+domain_description: "la información disponible"
 cors_origins: []
 widget_keys: []
-# Query log in .ipsis/logs/queries.jsonl: question, status, rule, signals and
-# evidence with offsets (no session or IP). Off by default for privacy.
-# Turn it on with `ipsis configure query_log.enabled=true` and review it with
-# `ipsis audit`.
+# Registro de consultas en .ipsis/logs/queries.jsonl: pregunta, estado, regla, señales y
+# evidencia con sus posiciones (sin sesión ni IP). Apagado por defecto, por privacidad.
+# Enciéndelo con `ipsis configure query_log.enabled=true` y revísalo con `ipsis audit`.
 query_log:
   enabled: false
-# Let people unfold a source: read the sections around it and search inside its
-# document. Anyone who can use the widget can then read the full text of every
-# indexed document, not just the published passages. false turns it off.
+# Permite desplegar una fuente: leer las secciones que la rodean y buscar dentro de su
+# documento. Quien use el widget puede entonces leer el texto completo de todos los
+# documentos indexados, no solo los pasajes publicados. false lo apaga.
 document_reading: true
-# Show the images of the documents (Word, Markdown and PDF) next to the passage
-# they go with. Anyone who can use the widget can then see them, signatures and
-# photos of people included. `ipsis index` and `ipsis sync` save them.
+# Muestra las imágenes de los documentos (Word, Markdown y PDF) junto al pasaje que
+# acompañan. Quien use el widget puede verlas, firmas y fotos de personas incluidas.
+# Las guardan `ipsis index` e `ipsis sync`.
 document_images: true
-# Follow-up questions: after "how long is internship I?", "and II?" is also
-# searched with the words of the topic, which are always shown and can be
-# removed. false searches every question on its own.
+# Preguntas de seguimiento: después de «¿cuánto dura la práctica I?», «¿y la II?» se busca
+# también con las palabras del tema, que siempre se muestran y se pueden quitar.
+# false busca cada pregunta por sí sola.
 conversation_memory: false
+

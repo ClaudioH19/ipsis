@@ -6,10 +6,9 @@ import argparse
 from ipsis.aplicacion.proyecto import (
     ProyectoExistente,
     configurar,
-    idioma_con_respaldo,
     inicializar_proyecto,
 )
-from ipsis.cli.base import Comando, aceptar_perfil_retirado
+from ipsis.cli.base import Comando, aceptar_idioma_retirado, aceptar_perfil_retirado
 from ipsis.recursos.mensajes import t
 
 
@@ -21,14 +20,13 @@ class ComandoInit(Comando):
         parser.add_argument("--assistant-name", dest="nombre_asistente", default=None, help=t("init.opt_name"))
         parser.add_argument("--domain-description", dest="descripcion_dominio", default=None,
                             help=t("init.opt_description"))
-        parser.add_argument("--language", dest="idioma", default=None, help=t("init.opt_language"))
         parser.add_argument("--force", action="store_true", help=t("init.opt_force"))
         aceptar_perfil_retirado(parser)
+        aceptar_idioma_retirado(parser)
 
     def ejecutar(self, args: argparse.Namespace) -> int:
         try:
-            inicio = inicializar_proyecto(args.nombre_asistente, args.descripcion_dominio, args.idioma,
-                                          forzar=args.force)
+            inicio = inicializar_proyecto(args.nombre_asistente, args.descripcion_dominio, forzar=args.force)
         except ProyectoExistente as e:
             print(t("init.exists", path=e))
             return 1
@@ -42,9 +40,6 @@ class ComandoInit(Comando):
         print(t("init.done", path=inicio.ruta_asistente))
         print(t("init.name", value=nuevo["nombre_asistente"]))
         print(t("init.description", value=nuevo["descripcion_dominio"]))
-        print(t("init.language", value=nuevo["idioma"]))
-        if idioma_con_respaldo(nuevo["idioma"]):
-            print(t("init.fallback_note", language=nuevo["idioma"]))
         print(t("init.visitors"))
         print(t("init.corpus_ready", path=inicio.ruta_catalogo))
         print(t("init.engine_created" if inicio.creo_motor else "init.engine_kept"))
@@ -81,8 +76,6 @@ class ComandoConfigurar(Comando):
             for parte in clave.split("."):  # claves anidadas: query_log.enabled
                 valor = valor[parte]
             print(t("configure.value", key=clave, value=valor))
-        if "language" in pares and idioma_con_respaldo(nuevo["language"]):
-            print(t("init.fallback_note", language=nuevo["language"]))
         return 0
 
 

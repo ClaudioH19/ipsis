@@ -7,20 +7,21 @@ software, and the [golden set](../guide/golden.md) of each project, which tests 
 
 They are in `tests/datos/`, are synthetic and hold no data from any institution. Each one is a manifest (id, version, `uso`,
 the corpus with its hash) and a JSONL of cases: question, whether it can be answered, the literal answer and its place in the
-document. Every literal and offset is checked by the fast tests.
+document. Every literal and offset is checked by the fast tests. They are all in Spanish; the versions in English and
+Portuguese were removed with those languages ([ADR 0022](../decisions/0022-spanish-only.md)).
 
 | Bank | Cases | What it looks at |
 |---|---|---|
-| `banco_pasajes` | 393 (es, en, pt) | **The order of the passages**, among many similar sections. It is the one to use for ranking |
-| `banco_consultas` | 180 (es, en, pt) | Short, natural questions on four institutional documents, with others as distractors |
-| `banco_garantias`, `banco_validacion` | 402 and 297 (es, en, pt) | The same on other documents: one to design, the other to check |
-| `banco_informal`, `banco_coloquial` | 96 and 90 (es, en, pt) | Hurried and everyday language |
-| `banco_erratas` | 615 (es, en, pt) | Existing questions with typos |
-| `banco_terminos` | 99 (es, en, pt) | A term named with other words than the document's |
-| `banco_universal` | 90 (es, en, pt) | General capabilities, in small documents |
-| `banco_general` | 84 (es) | The same facts in Markdown, PDF, Word and text, well and badly formatted |
-| `banco_multimedia` | 90 (es) | When to show a video or audio record ([threshold](umbral-multimedia.md)) |
-| `banco_conversaciones` | 60 conversations and 45 informal ones (es, en, pt) | Follow-up questions and changes of topic, for the [conversation memory](../decisions/0019-conversation-memory-in-v2.md). `medir.py` compares every turn with and without it |
+| `banco_pasajes` | 131 | **The order of the passages**, among many similar sections. It is the one to use for ranking |
+| `banco_consultas` | 60 | Short, natural questions on four institutional documents, with others as distractors |
+| `banco_garantias`, `banco_validacion` | 134 and 99 | The same on other documents: one to design, the other to check |
+| `banco_informal`, `banco_coloquial` | 32 and 30 | Hurried and everyday language |
+| `banco_erratas` | 205 | Existing questions with typos |
+| `banco_terminos` | 33 | A term named with other words than the document's |
+| `banco_universal` | 30 | General capabilities, in small documents |
+| `banco_general` | 84 | The same facts in Markdown, PDF, Word and text, well and badly formatted |
+| `banco_multimedia` | 90 | When to show a video or audio record ([threshold](umbral-multimedia.md)) |
+| `banco_conversaciones` | 20 conversations and 15 informal ones | Follow-up questions and changes of topic, for the [conversation memory](../decisions/0019-conversation-memory-in-v2.md). `medir.py` compares every turn with and without it |
 
 ## Measuring
 

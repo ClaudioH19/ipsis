@@ -4,17 +4,17 @@
 
 `ipsis init` crea la carpeta del proyecto. Todo es YAML legible y versionable,
 salvo `.ipsis/`, que es generado. Los nombres de carpetas, archivos y claves
-están en inglés en todos los idiomas.
+están en inglés; los textos, en español.
 
 ```text
 mi-asistente/
 ├── config/
-│   ├── assistant.yaml      # identidad, idioma, CORS, claves del widget y registro
+│   ├── assistant.yaml      # identidad, CORS, claves del widget y registro
 │   ├── engine.yaml         # recuperación, componentes, Qdrant, límites y ajustes de los modelos
 │   ├── styles.yaml         # tema y ubicación del widget
 │   ├── personality.yaml    # tono de las respuestas y avatar
 │   ├── domain.yaml         # opcional: reglas y categorías propias del dominio
-│   ├── language.yaml       # opcional: textos del paquete de idioma sobrescritos
+│   ├── language.yaml       # opcional: textos y palabras del paquete que quieras cambiar
 │   └── avatars/            # avatares importados (.avatar.json)
 ├── documents/              # archivos fuente + catalog.yaml
 ├── golden/                 # golden.csv, bank/ versionado y reports/
@@ -34,7 +34,6 @@ mi-asistente/
 config_version: 8
 assistant_name: "Asistente de soporte"
 domain_description: "los manuales del producto"
-language: es              # código ISO 639: es, en, pt, pt-br...
 cors_origins: []          # orígenes que pueden insertar el widget
 widget_keys: []           # claves públicas opcionales del widget
 query_log:
@@ -118,8 +117,7 @@ v2:
     split_on_interrogatives: true  # false: solo los signos de interrogación
 ```
 
-Qué es una palabra interrogativa o un enlace sale del paquete de idioma (`varias_preguntas`), no del código; para agregar
-un idioma, agrega esas dos listas a su paquete.
+Qué es una palabra interrogativa o un enlace sale del paquete de español (`varias_preguntas`), no del código.
 
 La sección `components` selecciona implementaciones por nombre:
 
@@ -169,7 +167,7 @@ indexar cuando cambia la representación persistida.
 
 ## Modelos estándar
 
-Todos los proyectos usan los mismos modelos: e5-small para buscar y un reranker para ordenar, que depende del idioma.
+Todos los proyectos usan los mismos modelos: e5-small para buscar y bge-reranker-v2-m3 para ordenar.
 No hay que elegir nada. `ipsis models list` los muestra y `profile_overrides`, en `config/engine.yaml`, los cambia.
 
 Para un servidor con poca memoria puedes quitar el reranker. En un reglamento en español bajó la memoria de unos 2,0 a
@@ -219,15 +217,16 @@ profile_overrides:
 ```
 
 `profile_overrides` reemplaza campos de los valores incluidos: `models` (`dense`,
-`reranker`, `reader`), `retrieval_mode` y los rerankers por idioma
-(`language_rerankers`, `language_rerank_candidates`). Los presupuestos de
+`reranker`, `reader`), `retrieval_mode` y `rerank_candidates`, cuántos
+candidatos ordena el reranker (10). Los presupuestos de
 lectura y ranking de v2 (candidatos, lote del reranker, contexto) están en el
 bloque `v2` del mismo archivo. Más candidatos o ventanas mayores aumentan el
 trabajo, sin garantizar más exactitud.
 
-Lo que no nombras ahí conserva su valor estándar. Un proyecto que fija
-`models.reranker` conserva el suyo y no recibe ni el reranker del idioma ni su
-cantidad de candidatos.
+Lo que no nombras ahí conserva su valor estándar. Si fijas otro
+`models.reranker`, sus candidatos son los de `v2.rerank_candidates`, salvo que
+también fijes `rerank_candidates`. Las claves `language_rerankers` y
+`language_rerank_candidates` de versiones anteriores se ignoran.
 
 Flujo de revisión antes de preparar el despliegue:
 
@@ -323,7 +322,7 @@ ipsis models export org/modelo --int8 # desarrollo: convierte a ONNX
   Todo sale del catálogo (`ipsis/modelos/catalogo.py`). El
   lector solo figura con `v2.qa_highlights`, que es cuando se carga.
 - **`download`** baja solo lo que falta. Un modelo que usan varios proyectos se descarga una sola vez.
-  Necesita el proyecto (`ipsis init`), porque los modelos dependen de su idioma y de `profile_overrides`.
+  Necesita el proyecto (`ipsis init`), porque los modelos dependen de sus `profile_overrides`.
 - **`verify`** solo revisa los modelos del proyecto y nunca descarga. Por modelo:
   - los archivos requeridos (ONNX, `tokenizer.json`, `config.json`);
   - que la sesión de onnxruntime cargue;
@@ -345,14 +344,13 @@ ipsis models export org/modelo --int8 # desarrollo: convierte a ONNX
 
 ## Idioma
 
-`assistant.yaml::language` es un código ISO 639, por ejemplo `es`, `en` o
-`pt-br`. `es`, `en` y `pt` tienen paquete propio: stemmer, stopwords,
-números, fechas, conectores, mensajes e interfaz. Una variante regional
-(`pt-br`, `es-cl`) usa el paquete de su idioma.
+ipsis trabaja solo en español ([ADR 0022](../../decisions/0022-spanish-only.md)).
+Las palabras, las fechas, los mensajes y los textos del widget salen de un
+paquete (`ipsis/recursos/idiomas/es.yaml`), y `config/language.yaml` cambia los
+que quieras en tu proyecto.
 
-Las preguntas casi nunca se escriben como los documentos. Cada paquete trata
-las abreviaturas informales y los restos de contracciones como palabras
-funcionales («q», «pa», «pra», «vc», «u», «ur», la «t» de «don't»), y el
+Las preguntas casi nunca se escriben como los documentos. El paquete trata
+las abreviaturas informales como palabras funcionales («q», «pa»), y el
 análisis corrige erratas con el vocabulario del corpus («pasword» →
 «password», «covran» → «cobra», «abreel» → «abre el», «estacio namiento» →
 «estacionamiento»; nunca una palabra real que el corpus no trae, como
@@ -360,19 +358,17 @@ análisis corrige erratas con el vocabulario del corpus («pasword» →
 `ipsis ask --diagnostics` muestra cada corrección. Ver
 [erratas](../../methodology/lexical.md#typos) (en inglés).
 
-Otro código funciona con un respaldo:
+Un documento en otro idioma se puede cargar, y los modelos son multilingües,
+pero las preguntas y las palabras se tratan como español: encontrará peor, y
+no está medido.
 
-- solo las reglas universales (fechas numéricas, montos, artículos);
-- términos sin stem;
-- la interfaz y los tonos de `en`, que se pueden traducir con
-  `config/language.yaml` (interfaz) y `config/personality.yaml` (tono).
+**Proyectos de versiones anteriores:**
 
-`ipsis init` y `ipsis configure language=` lo avisan, y `ipsis doctor` lo
-marca como aviso.
-
-El idioma de los documentos es independiente del idioma de la línea de
-comandos (`IPSIS_LANG`): un proyecto en portugués se puede administrar con
-mensajes en inglés o en español.
+- `language: es` en `assistant.yaml` ya no hace nada. `ipsis configure` quita
+  esa línea al guardar; el índice sirve.
+- Un proyecto en otro idioma se lee ahora con las reglas del español. Cada
+  comando lo avisa; quita la línea y ejecuta `ipsis sync` para rehacer el índice.
+- `ipsis init --language` e `IPSIS_LANG` no cambian nada.
 
 ## Sinónimos locales
 
@@ -387,8 +383,8 @@ texto que se muestra no cambian. Pueden cambiar qué fuentes salen y su orden
 | De dónde salen | Peso, si la palabra original vale 1 |
 |---|---|
 | Los que declaras en `config/domain.yaml` | 1 |
-| Las listas de cada idioma (es, en, pt) | 0,5 |
-| Los diccionarios incluidos (WordNet, tesauros y Wiktionary; es, en, pt) | 0,3, y solo si dos fuentes coinciden o Wiktionary lo da como sinónimo directo |
+| Las listas del paquete de español | 0,5 |
+| Los diccionarios incluidos (WordNet, tesauro de LibreOffice y Wiktionary) | 0,3, y solo si dos fuentes coinciden o Wiktionary lo da como sinónimo directo |
 
 Declara equivalencias propias en `config/domain.yaml`, sobre todo las siglas y
 los nombres internos, que ningún diccionario trae:
@@ -398,7 +394,7 @@ synonyms:
   - [OC, orden de compra]
 ```
 
-Los grupos del proyecto reemplazan los del idioma que se superponen. Las
+Los grupos del proyecto reemplazan los del paquete que se superponen. Las
 frases coinciden completas, y todas las palabras de un reemplazo deben estar en
 los documentos. No hace falta reindexar: reinicia el servicio.
 
@@ -413,7 +409,7 @@ estaba indexado se hace en el primer arranque, que tarda unos segundos más.
 ## Tono de las respuestas
 
 Lo que el asistente dice alrededor del texto del documento viene de un
-**tono**, en `ipsis/recursos/tonos/<idioma>/<tono>.yaml`: `cordial` (por
+**tono**, en `ipsis/recursos/tonos/es/<tono>.yaml`: `cordial` (por
 defecto), `formal`, `serious`, `upbeat`, `friendly`, `empathetic` y
 `direct`. Ver [personalidad.md](personalidad.md).
 
@@ -456,7 +452,7 @@ cumple, el motor no arranca y el error dice qué regla falló:
 - solo las variables de su situación (`{term}`, `{entity}`,
   `{assistant_name}`, `{domain_description}`);
 - los conectores terminan en «:»;
-- sin expresiones de la lista prohibida del idioma.
+- sin expresiones de la lista prohibida.
 
 Los textos de `config/language.yaml` anteriores a los tonos
 (`mensajes.sin_respuesta`, `mensajes.conectores.apertura`, `interfaz.saludo`…)
@@ -488,10 +484,9 @@ comando ejecutar. Solo diagnostica:
 - no descarga ni indexa;
 - no escribe nada.
 
-Revisa, en este orden: configuración, ajustes de modelos, idioma, stemmer, modelos,
+Revisa, en este orden: configuración, ajustes de modelos, textos propios (`config/language.yaml`), stemmer, modelos,
 índice, golden, CORS, visitantes, personalidad y modo. El servicio publica
-el mismo diagnóstico en `/ready`. Cada chequeo muestra una marca (con
-`IPSIS_LANG=es`):
+el mismo diagnóstico en `/ready`. Cada chequeo muestra una marca:
 
 | Marca | Significado |
 |---|---|
@@ -508,7 +503,7 @@ proyecto, pide `ipsis init`.
   `tokenizer.json`, `config.json`). Para probar la inferencia, usa
   `ipsis models verify`.
 - **Índice:** se compara su manifiesto con los modelos del proyecto (modelo, dimensión,
-  payload) y con el stemmer del idioma. Para saber si el corpus cambió,
+  payload) y con el stemmer del paquete. Para saber si el corpus cambió,
   primero compara una huella de los bytes de los documentos vigentes,
   guardada en el manifiesto: si coincide, no parsea nada. Si difiere, o el
   manifiesto es anterior y no la tiene, recalcula el hash exacto parseando y
@@ -522,9 +517,8 @@ proyecto, pide `ipsis init`.
   - Un banco de regresión sirve para evaluar.
 - **Visitantes:** dice si quien usa el widget puede leer el documento completo (`document_reading`) y ver sus imágenes
   (`document_images`), y el comando para cambiarlo. Es una elección tuya: nunca cuenta como aviso ni error.
-- **Idioma:**
-  - Un idioma sin paquete propio es un aviso: rige el respaldo (ver
-    «Idioma»).
+- **Textos propios:**
+  - Un `config/language.yaml` que no se puede leer es un error.
   - Un `stemmer` que snowballstemmer no conoce es un error.
   - `stemmer: null` es válido: los términos quedan sin stem.
 
@@ -587,8 +581,8 @@ La memoria vive en el proceso del servicio: cada worker tiene la suya y se pierd
 y, si la persona abre una fuente, las palabras de esa fuente para reconocer de qué sigue hablando; nunca respuestas.
 `ipsis ask --diagnostics` no recuerda nada, porque hace una sola pregunta; para probarla en la terminal usa `ipsis chat`.
 
-Los paquetes de idioma tienen los marcadores (`seguimiento`) y distinguen `genericas` (verbos de apoyo, unidades y
-cuantificadores de la pregunta como `tiempo/tempo/time`, `often`, `quantos`) de `genericas_memoria` (solo se ignoran en la
+El paquete de español tiene los marcadores (`seguimiento`) y distingue `genericas` (verbos de apoyo, unidades y
+cuantificadores de la pregunta como `tiempo`, `cuantos`) de `genericas_memoria` (solo se ignoran en la
 memoria). `de_apoyo` son las palabras corrientes que no se citan al decir por qué apareció una fuente («dura», «necesito»;
 [ADR 0021](../../decisions/0021-say-why-a-source-appeared.md)). Las cuatro listas se pueden sobrescribir en `config/language.yaml`.
 

@@ -101,7 +101,7 @@ Si la primera fuente distingue casos y la pregunta no dice cuál, retrocede hast
 caracteres. Si aun así no se ven todos, los 500 caracteres se reparten entre ellos, con 110 como mínimo para cada uno (`cases` en la
 API; ADR 0010).
 
-Medido el 2026-12-23 en los bancos del repositorio (es, en, pt; 1.359 preguntas con respuesta), suponiendo publicada la
+Medido el 2026-12-23 en los bancos del repositorio (entonces en español, inglés y portugués; 1.359 preguntas con respuesta), suponiendo publicada la
 sección correcta: ¿se ve entera la respuesta literal en 400 caracteres? Resultado en las 384 cuya sección no cabe:
 
 | El extracto empieza en | Todas | Paráfrasis (90) |

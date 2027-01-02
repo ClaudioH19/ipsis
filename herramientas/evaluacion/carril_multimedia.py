@@ -178,7 +178,7 @@ def medir(banco: Path = BANCO, corpus: Path = CORPUS) -> tuple[list[dict], dict]
         proyecto.mkdir()
         os.chdir(proyecto)
         try:
-            for paso in (["init", "--language", "es"], ["load", str(corpus)]):
+            for paso in (["init"], ["load", str(corpus)]):
                 if ipsis(paso) != 0:
                     raise SystemExit(f"ipsis {' '.join(paso)} falló")
             shutil.copytree(banco / "fichas", proyecto / "media")

@@ -15,7 +15,7 @@ kind: video                                      # required: video | audio
 url: https://example.org/induction               # required: an http(s) link
 description: How to sign in, enroll in courses and check your timetable.   # required
 keywords: [enrollment, timetable]                # optional
-language: en                                     # optional
+language: es                                     # optional
 version: "2026-03"                               # optional; shown next to the title
 duration: "14:32"                                # optional: MM:SS or HH:MM:SS (quote it)
 active: true                                     # optional: false keeps it out of the index
@@ -28,7 +28,7 @@ chapters:                                        # optional
 ```
 
 - The text of the record is what is searched: write the title, description and chapter titles the way people ask.
-- A **chapter** lets the card say "From 6:45" and, for YouTube and Vimeo, open the link at that minute. Whichever is
+- A **chapter** lets the card say «Desde 6:45» and, for YouTube and Vimeo, open the link at that minute. Whichever is
   closer to the question is shown: the video for a question about the whole video, a chapter for a question about it.
 - `transcript` is rejected: ipsis does not read or transcribe media.
 - `file:` (a file under `media/files/`) is accepted by the format but **is not served and not shown yet**: use `url`.
@@ -66,7 +66,7 @@ card appears when it should not, raise `min_score`; if it never appears, lower i
 
 ## What the widget shows
 
-After the sources, a separate block: "There is also a video about this", with the type, duration,
-version, title, chapter and minute, the record's description ("According to the video description") and an "Open the video"
+After the sources, a separate block: «También hay un video sobre esto», with the type, duration,
+version, title, chapter and minute, the record's description («Según la descripción del video») and an «Abrir el video»
 button that opens the link in a new tab. There is no embedded player. It never changes the document sources or their order,
 and appears only on the first page. The API returns it as `media` ([widget guide](web.md)).

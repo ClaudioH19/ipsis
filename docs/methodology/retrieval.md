@@ -31,7 +31,7 @@ Encoding and searching take 20 to 60 ms on a CPU. Everything runs on your machin
 
 ## Limits
 
-- The corpus is in one language, the project's.
+- The corpus is in Spanish; in another language it is not measured.
 - With the older fixed-size strategies (`retrieval.preparation.mode: legacy`), `CH-F256` joins blocks up to about 256 words
   and can cross sections; `CH-F256S` does not.
 - Qdrant's local mode allows one process at a time and does not use payload indexes. With a large corpus, use Qdrant as a server.

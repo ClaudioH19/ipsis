@@ -11,20 +11,19 @@ your first project. Everyday use and the command reference are in
 - Disk and memory for the models. The disk is a global per-user cache shared
   by every project; the memory is that of the service with a small project:
 
-  | Project language | Models | Approx. disk | Approx. memory |
-  |---|---|---|---|
-  | Spanish, Portuguese | e5-small + bge-reranker-v2-m3 | 1.0 GB | 2.0 GB |
-  | other languages | e5-small + mMiniLM | 0.6 GB | 1.4 GB |
+  | Models | Approx. disk | Approx. memory |
+  |---|---|---|
+  | e5-small + bge-reranker-v2-m3 | 1.0 GB | 2.0 GB |
 
-  There is nothing to choose: they depend on the project language. If your server is too small, you can
+  There is nothing to choose. If your server is too small, you can
   [work without the reranker](configuration.md#standard-models).
   Sizes are the ONNX files on disk (measured on 2026-10-16 after `ipsis models download`: e5-small
-  470 MB, bge-reranker-v2-m3 int8 571 MB, mMiniLM 119 MB). The extractive QA reader (mDeBERTa) is loaded only when the
+  470 MB, bge-reranker-v2-m3 int8 571 MB). The extractive QA reader (mDeBERTa) is loaded only when the
   optional `v2.qa_highlights` is on; otherwise neither the engine nor `ipsis models download` fetches it, and
   `ipsis models list` shows what the active configuration uses.
   Measured latency of a whole query (v2; synthetic passage bank, 116 questions, 4 CPUs of an Intel Xeon
-  2.1 GHz, 2026-10-16): Spanish with bge-reranker-v2-m3, p50 604 ms and p95 749 ms; English with mMiniLM,
-  p50 349 ms and p95 620 ms. That bank has short passages: with real Spanish documents the p95 was 1.7 s (see
+  2.1 GHz, 2026-10-16): p50 604 ms and p95 749 ms.
+  That bank has short passages: with real documents the p95 was 1.7 s (see
   [ADR 0003](../decisions/0003-onnx-and-profiles.md)).
   A query is bounded by `v2.query_budget_ms` (2500 ms).
 - Network only to download the models. Afterwards the service works offline.
@@ -119,8 +118,8 @@ index:
 
 ```bash
 mkdir my-assistant && cd my-assistant
-ipsis init --language en \
-  --assistant-name "Support assistant" --domain-description "the product manuals"
+ipsis init \
+  --assistant-name "Asistente de soporte" --domain-description "los manuales del producto"
 ipsis models download          # the project's models to the global cache (once per machine)
 ipsis models verify            # loads each model and runs a minimal inference
 ipsis load /path/to/documents  # PDF with text, Word, Markdown, TXT, Excel, CSV, JSON or SQLite
@@ -132,16 +131,13 @@ ipsis serve                    # opens the widget and enables /admin/panel with 
 In another terminal:
 
 ```bash
-ipsis ask "How often should the filter be changed?"
+ipsis ask "¿Cada cuánto se cambia el filtro?"
 ```
 
 - **Privacy:** a new project lets any visitor of the widget read the full text of the documents and see their images, signatures
   and photos of people included. To turn it off: `ipsis configure document_reading=false document_images=false`, or in
-  `/admin/panel`, Documents tab.
-- **Language:** `es`, `en` and `pt` have their own pack. A regional variant
-  (`pt-br`) uses its base language. Any other ISO code works with the
-  universal rules and English texts. Without `--language`, `ipsis init`
-  uses `en` (or `es` with `IPSIS_LANG=es`).
+  `/admin/panel`, «Documentos» tab.
+- **Language:** ipsis works in [Spanish](configuration.md#language) only.
 - **Shortcut:** `ipsis serve ./my-documents` creates a private project in
   `.ipsis-project/`, loads the files, indexes when needed and serves.
 
@@ -155,17 +151,17 @@ without it, the PDF is rejected and the rest of the folder still loads.
 uv tool install --force --python 3.12 "ipsis[ocr] @ git+https://github.com/ClaudioH19/ipsis.git"
 ```
 
-Then install the Tesseract program with the language of your documents:
+Then install the Tesseract program with the Spanish data:
 
 | System | Command |
 |---|---|
-| Debian/Ubuntu | `sudo apt install tesseract-ocr tesseract-ocr-spa tesseract-ocr-por` |
+| Debian/Ubuntu | `sudo apt install tesseract-ocr tesseract-ocr-spa` |
 | macOS | `brew install tesseract tesseract-lang` |
-| Windows | `winget install UB-Mannheim.TesseractOCR` (choose the languages in the installer) |
+| Windows | `winget install UB-Mannheim.TesseractOCR` (choose Spanish in the installer) |
 
 - Only pages without text go through OCR; digital pages are read as usual.
-- The project language picks the OCR language (`es` → `spa`, `pt` → `por`,
-  `en` → `eng`), plus English for acronyms.
+- It reads in Spanish (`spa`) and, if Tesseract has that data, also in English
+  (`eng`), for acronyms.
 - `ipsis load` and `ipsis index` show each page as it is read, with its
   **confidence** (Tesseract's average over its words, 0–100 %), and list the
   files read with OCR. Under 85 % a page is flagged as low confidence: OCR
@@ -184,8 +180,7 @@ Then install the Tesseract program with the language of your documents:
 | `HF_HUB_OFFLINE=1` | Never use the network. If a model is missing, the error says what to do |
 | `IPSIS_ONNX_THREADS` | onnxruntime threads per model |
 
-On a machine without network, create a project with the same
-language on another one, run `ipsis models download` there and copy the cache folder.
+On a machine without network, create a project on another one, run `ipsis models download` there and copy the cache folder.
 
 ## Qdrant
 

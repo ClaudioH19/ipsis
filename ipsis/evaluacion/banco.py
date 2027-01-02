@@ -128,7 +128,7 @@ class ManifiestoBanco(BaseModel):
     # «regresion»: banco universal del software (lo usan las pruebas), igual para
     # todos los clientes; mide, pero nunca calibra umbrales de un cliente.
     uso: Literal["evaluacion", "regresion"] = "evaluacion"
-    # Idioma del corpus y las preguntas (código de paquete). Si falta, el del proyecto.
+    # Informativo: ipsis trabaja en español (ADR 0022). Los bancos ya creados lo traen y cuenta en su hash.
     idioma: str | None = None
 
 

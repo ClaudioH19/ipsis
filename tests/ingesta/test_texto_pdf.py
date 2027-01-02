@@ -482,7 +482,6 @@ def test_cada_parrafo_y_cada_fila_dicen_su_pagina(tmp_path):
 # ---------------------------------------------------------------------------
 def test_un_pdf_con_contrasena_o_danado_se_explica(tmp_path, monkeypatch):
     from pypdf import PdfReader, PdfWriter
-    monkeypatch.setenv("IPSIS_LANG", "es")
     ruta = tmp_path / "d.pdf"
     ruta.write_bytes(pdf_con_letras([_hoja(LARGO)]))
     cerrado = PdfWriter()

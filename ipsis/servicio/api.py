@@ -37,7 +37,7 @@ from ipsis.nucleo.contratos import QueryEngine
 from ipsis.aplicacion.modo import ModoServicio, modo_servicio
 from ipsis.aplicacion.proyecto import (
     configuracion_asistente,
-    interfaz_del_idioma,
+    interfaz_del_widget,
     limite_de_peticiones,
     microcopia_del_widget,
 )
@@ -488,7 +488,7 @@ class ConfigWidget(BaseModel):
     widget_content: dict[str, str] = {}
     suggested_questions: list[str] = []
     default_questions: list[dict[str, str]] = []
-    language: str = "es"  # idioma del asistente: el atributo lang del widget
+    language: str = "es"  # el atributo lang del widget
     interface: dict[str, str] = {}
     # Variantes del tono para welcome, waiting, citations_hint y errores.
     microcopy: dict[str, list[str]] = {}
@@ -810,9 +810,8 @@ def crear_app(
         from ipsis.aplicacion.widget import presentacion_publica, ubicacion_publica
 
         dominio = configuracion_asistente()
-        idioma = dominio.get("idioma", "es")
-        interfaz = dict(interfaz_del_idioma(idioma))
-        microcopy = microcopia_del_widget(idioma, dominio.get("nombre_asistente") or
+        interfaz = dict(interfaz_del_widget())
+        microcopy = microcopia_del_widget(dominio.get("nombre_asistente") or
                                          interfaz.get("default_assistant_name", ""))
         interfaz["placeholder"] = interfaz["search_placeholder"]
         interfaz["subtitle"] = interfaz["search_subtitle"]
@@ -821,7 +820,7 @@ def crear_app(
         nombre = dominio.get("nombre_asistente") or interfaz.get("default_assistant_name", "")
         from ipsis.aplicacion.widget import contenido_publico, mensajes_de_orientacion
 
-        voz = mensajes_de_orientacion(idioma)
+        voz = mensajes_de_orientacion()
         interfaz = {**interfaz, **voz["interface"]}
         estilos = cargar_estilos()
         presentacion = presentacion_publica(estilos)
@@ -843,7 +842,6 @@ def crear_app(
             widget_content=contenido_publico(estilos),
             suggested_questions=voz["suggestions"],
             default_questions=voz["questions"],
-            language=idioma,
             interface=interfaz,
             microcopy=microcopy,
             assistant_messages=voz["messages"],

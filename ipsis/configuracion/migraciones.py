@@ -87,14 +87,12 @@ def _diferencias(propio, base):
     return None if propio == base else propio
 
 
-def _con_textos_del_tono(base: dict, idioma: str) -> dict:
+def _con_textos_del_tono(base: dict) -> dict:
     """El paquete de idioma con los textos que hoy viven en el tono ``cordial``,
     en su forma anterior: así se reconoce qué cambió el proyecto."""
     from importlib.resources import files
 
-    recurso = files("ipsis.recursos").joinpath("tonos", idioma, "cordial.yaml")
-    if not recurso.is_file():
-        return base
+    recurso = files("ipsis.recursos").joinpath("tonos", "es", "cordial.yaml")
     situaciones = (yaml.safe_load(recurso.read_text(encoding="utf-8")) or {}).get("situations") or {}
     # Con los nombres de variable anteriores, para comparar con textos.yaml tal como era.
     tono = {s: [_variables_anteriores(v) for v in textos] for s, textos in situaciones.items()}
@@ -131,13 +129,8 @@ def _migrar_textos(raiz: Path, cambios: list[str]) -> None:
     from importlib.resources import files
 
     textos = _leer_yaml(viejo)
-    idioma = _leer_yaml(raiz / rutas.ASISTENTE).get("idioma", "es")
-    carpeta = files("ipsis.recursos").joinpath("idiomas")
-    recurso = carpeta.joinpath(f"{idioma}.yaml")
-    if not recurso.is_file():
-        recurso = carpeta.joinpath("es.yaml")
-    base = yaml.safe_load(recurso.read_text(encoding="utf-8")) or {}
-    base = _con_textos_del_tono(base, recurso.name.removesuffix(".yaml"))
+    recurso = files("ipsis.recursos").joinpath("idiomas", "es.yaml")
+    base = _con_textos_del_tono(yaml.safe_load(recurso.read_text(encoding="utf-8")) or {})
     abstencion = textos.get("abstencion") or {}
     equivalente = {
         "mensajes": {
@@ -214,6 +207,8 @@ def _reescribir_en_ingles(raiz: Path, cambios: list[str]) -> None:
         if not datos:
             continue
         externo = a_externo(datos, archivo)
+        if archivo == "asistente" and "idioma" in externo:  # clave retirada (ADR 0022): al cargar se ignora o avisa
+            externo["language"] = externo.pop("idioma")
         version_previa = int(externo.get("config_version", 0))
         if archivo == "motor" and 7 <= version_previa < 8 and _activar_estructural_en_disco(externo):
             cambios.append(t("core.structural_migrated", path=relativa))

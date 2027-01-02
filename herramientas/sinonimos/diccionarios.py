@@ -31,7 +31,7 @@ def _json(objeto: dict) -> bytes:
 
 def cargar_fuentes(ruta: Path = FUENTES) -> dict:
     cfg = json.loads(ruta.read_text(encoding="utf-8"))
-    if cfg.get("schema_version") != 1 or set(cfg["sources"]) - {"es", "en", "pt"}:
+    if cfg.get("schema_version") != 1 or set(cfg["sources"]) != {"es"}:
         raise ValueError("Invalid dictionary manifest")
     for lang, fuente in cfg["sources"].items():
         specs = [*fuente["parts"], *fuente.get("lexical_parts", []), *fuente["notices"]]
@@ -68,7 +68,7 @@ def verificar(fuente: dict, originales: Path) -> None:
 
 def archivar(original: Path, especificacion: dict, destino: Path, idioma: str) -> list[dict]:
     """Divide un gzip verificado sin modificar un solo byte de la descarga."""
-    if idioma not in {"es", "en", "pt"}:
+    if idioma != "es":
         raise ValueError("Unsupported dictionary language")
     digest = hashlib.sha256()
     total = 0

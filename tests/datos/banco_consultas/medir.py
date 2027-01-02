@@ -1,16 +1,16 @@
 """Mide un banco caso por caso: el de consultas naturales o el universal.
 
-    python tests/datos/banco_consultas/medir.py <salida.json> [es,en,pt] [banco_consultas|banco_universal]
+    python tests/datos/banco_consultas/medir.py <salida.json> [banco_consultas|banco_universal]
     python tests/datos/banco_consultas/medir.py --comparar <antes.json> <despues.json>
 
-Cada idioma se indexa en un proyecto temporal (``ipsis init``, ``load``,
+El corpus se indexa en un proyecto temporal (``ipsis init``, ``load``,
 ``index``) y se evalúa con ``ipsis evaluate``. Por caso guarda el lugar en que
 sale la fuente correcta (``None`` si no salió).
 
 Para medir otro árbol de código (un worktree de un commit anterior, para
 comparar), ``IPSIS_CODIGO=<carpeta del worktree>``: se importa ``ipsis`` de
 ahí en vez del paquete instalado; ese árbol tiene que medir con el mismo criterio.
-``--comparar`` imprime, por idioma, cuántas salen primeras antes →
+``--comparar`` imprime cuántas salen primeras antes →
 después y los casos que cambiaron de lugar.
 """
 from __future__ import annotations
@@ -24,7 +24,6 @@ import tempfile
 from pathlib import Path
 
 DATOS = Path(__file__).resolve().parents[1]
-IDIOMAS = ("es", "en", "pt")
 
 
 def _importar_codigo() -> None:
@@ -40,22 +39,23 @@ def _importar_codigo() -> None:
     assert Path(ipsis.__file__).resolve().is_relative_to(Path(codigo).resolve()), ipsis.__file__
 
 
-def medir(idioma: str, banco: str = "banco_consultas") -> dict:
+def medir(banco: str = "banco_consultas") -> dict:
     from ipsis.aplicacion.evaluacion import evaluar_backend_activo
     from ipsis.cli import main
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil, idioma_activo, perfil_activo
 
-    raiz = DATOS / banco
+    raiz = DATOS / banco / "es"
     previo = (idioma_activo(), perfil_activo())
     anterior = Path.cwd()
-    with tempfile.TemporaryDirectory(prefix=f"{banco}_{idioma}_", ignore_cleanup_errors=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix=f"{banco}_", ignore_cleanup_errors=True) as tmp:
         try:
             os.chdir(tmp)
             with contextlib.redirect_stdout(io.StringIO()):
-                assert main(["init", "--language", idioma]) == 0
-                assert main(["load", str(raiz / idioma / "corpus")]) == 0
+                # Los árboles de código anteriores piden el idioma; el actual lo acepta sin usarlo.
+                assert main(["init", "--language", "es"]) == 0
+                assert main(["load", str(raiz / "corpus")]) == 0
                 assert main(["index"]) == 0
-                artefacto = evaluar_backend_activo(str(raiz / idioma / "manifiesto.json"))
+                artefacto = evaluar_backend_activo(str(raiz / "manifiesto.json"))
         finally:
             os.chdir(anterior)
             configurar_idioma(previo[0])
@@ -68,19 +68,14 @@ def medir(idioma: str, banco: str = "banco_consultas") -> dict:
 
 
 def comparar(antes: dict, despues: dict) -> list[str]:
-    lineas = []
-    for idioma, d in despues.items():
-        a = antes.get(idioma)
-        if a is None:
-            continue
-        if a.get("criterio") != d.get("criterio"):
-            raise ValueError("Los reportes usan distintos criterios; vuelve a medir ambas versiones.")
-        lineas.append(f"{idioma}: primera {a['primera']} → {d['primera']}, entre las primeras "
-                      f"{a['entre_primeras']} → {d['entre_primeras']}, media {a['media_ms']} → {d['media_ms']} ms")
-        for caso_id, c in d["casos"].items():
-            p = a["casos"].get(caso_id)
-            if p and p["lugar"] != c["lugar"]:
-                lineas.append(f"    {caso_id}: {p['lugar'] or 'no salió'} → {c['lugar'] or 'no salió'}  {c['pregunta']}")
+    if antes.get("criterio") != despues.get("criterio"):
+        raise ValueError("Los reportes usan distintos criterios; vuelve a medir ambas versiones.")
+    lineas = [f"primera {antes['primera']} → {despues['primera']}, entre las primeras {antes['entre_primeras']} → "
+              f"{despues['entre_primeras']}, media {antes['media_ms']} → {despues['media_ms']} ms"]
+    for caso_id, c in despues["casos"].items():
+        p = antes["casos"].get(caso_id)
+        if p and p["lugar"] != c["lugar"]:
+            lineas.append(f"    {caso_id}: {p['lugar'] or 'no salió'} → {c['lugar'] or 'no salió'}  {c['pregunta']}")
     return lineas
 
 
@@ -91,13 +86,9 @@ def main_cli(argv: list[str]) -> None:
         return
     _importar_codigo()
     salida = Path(argv[0])
-    idiomas = (argv[1] if len(argv) > 1 else ",".join(IDIOMAS)).split(",")
-    banco = argv[2] if len(argv) > 2 else "banco_consultas"
-    resultado: dict = {}
-    for idioma in idiomas:
-        r = resultado[idioma] = medir(idioma, banco)
-        print(idioma, f"primera={r['primera']}/{len(r['casos'])}", f"entre las primeras={r['entre_primeras']}",
-              f"media={r['media_ms']} ms", flush=True)
+    resultado = medir(argv[1] if len(argv) > 1 else "banco_consultas")
+    print(f"primera={resultado['primera']}/{len(resultado['casos'])}", f"entre las primeras={resultado['entre_primeras']}",
+          f"media={resultado['media_ms']} ms", flush=True)
     salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 
 

@@ -14,13 +14,13 @@ changes the order: it never changes a text, discards a source or decides whether
 
 ## Parameters
 
-| Project | Model | Candidates per page |
-|---|---|---|
-| Spanish or Portuguese | `onnx-community/bge-reranker-v2-m3-ONNX` (int8, 571 MB) | 10 |
-| Other languages | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (int8, 119 MB) | up to `v2.rerank_candidates` (60) |
+| Model | Candidates per page |
+|---|---|
+| `onnx-community/bge-reranker-v2-m3-ONNX` (int8, 571 MB) | 10 |
+| Another one, set by the project | up to `v2.rerank_candidates` (60) |
 
-`v2.reranker_max_tokens` (256) cuts long pieces. Raising it to 384 or 512 did not improve the order. The per-language models
-are in `ipsis/recursos/perfiles/medium.yaml`; `profile_overrides.models.reranker` replaces them, and with
+`v2.reranker_max_tokens` (256) cuts long pieces. Raising it to 384 or 512 did not improve the order. The standard model
+is in `ipsis/recursos/perfiles/medium.yaml`; `profile_overrides.models.reranker` replaces it, and with
 `null` the project works without a reranker.
 
 bge takes about 85 ms per passage and mMiniLM 21 ms on 4 CPUs. In 56 difficult questions on real documents, bge put the right
@@ -30,7 +30,6 @@ source first in 86 % and mMiniLM in 79 % ([measurements and discarded models](pr
 ## Limits
 
 - On a slow CPU fewer candidates fit in the budget, so the order can change with the load of the machine.
-- There are no real documents in English to choose between the two models in that language.
 
 ## Tests
 

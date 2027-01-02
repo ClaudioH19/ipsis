@@ -1,7 +1,7 @@
 # ADR 0005: deterministic query understanding
 
 - Status: accepted. What is in force is the first section; the rest was retired with the v1 engine
-  ([ADR 0012](0012-retire-the-v1-engine.md)).
+  ([ADR 0012](0012-retire-the-v1-engine.md)). Since [ADR 0022](0022-spanish-only.md) there is a single pack, `es.yaml`.
 - Date: 2026-10-06, last amended 2026-10-10.
 
 ## Context

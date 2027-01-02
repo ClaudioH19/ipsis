@@ -11,7 +11,7 @@ domain.
 
 `.github/workflows/servicio.yml` runs on pushes, pull requests and manual starts.
 Its contract job checks the engine and HTTP boundary without downloading models.
-Its container job builds a wheel from the current checkout, creates a Spanish
+Its container job builds a wheel from the current checkout, creates a
 project containing a known inventory record, downloads the
 models, loads and indexes the document, then runs `ipsis deploy prepare --wheel`.
 The generated Dockerfile installs that wheel, so the check tests the commit in
@@ -118,7 +118,7 @@ ipsis deploy prepare --domain assistant.your-domain.com
 - `Dockerfile`, `docker-compose.yml` (with an optional Caddy, `https`
   profile, already declared as a trusted proxy), `Caddyfile` and
   `.env.example`;
-- `DEPLOY.md` in the project language, with the widget snippet and how to
+- `DEPLOY.md`, with the widget snippet and how to
   enable `/admin`.
 
 The query logs and the secrets are not copied.
@@ -170,7 +170,6 @@ Variables of the mode and the `/admin` panel:
 | `IPSIS_MODE` | `production` (default) or `development`; also `ipsis serve --mode` |
 | `IPSIS_DOCS=1`, `IPSIS_DEMO=1` | `/docs` and `/widget/demo.html` also in production |
 | `IPSIS_SOURCE_URL` | URL of your source code (AGPL §13) that `GET /source` redirects to. Default: this repository |
-| `IPSIS_LANG` | `es` to serve the `/admin/panel` in Spanish |
 
 After 5 wrong tokens, the IP is blocked for 15 minutes. Every change is
 logged in `.ipsis/logs/admin.jsonl`: date, IP, action and keys, never the

@@ -10,7 +10,7 @@ JavaScript module to import. Use a **classic script**, not `type="module"`.
 In an assistant project, with ipsis already [installed](installation.md):
 
 ```bash
-ipsis init --language en
+ipsis init
 ipsis models download
 ipsis load ./documents
 ipsis index

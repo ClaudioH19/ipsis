@@ -53,7 +53,7 @@ def proyecto(tmp_path, monkeypatch, origen, capsys):
     """Un proyecto con un documento cargado e indexado."""
     (tmp_path / "p").mkdir()
     monkeypatch.chdir(tmp_path / "p")
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     assert main(["load", _documento(origen, "biblioteca")]) == 0 and main(["index"]) == 0
     assert _vigente() == (1, {"biblioteca"})
     capsys.readouterr()
@@ -100,7 +100,7 @@ def test_sync_avisa_en_la_simulacion_y_no_toca_nada(proyecto, origen, capsys):
 def test_sync_sin_indice_lo_construye(tmp_path, monkeypatch, origen):
     (tmp_path / "p").mkdir()
     monkeypatch.chdir(tmp_path / "p")
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     assert not indice_desactualizado()  # sin documentos no hay nada que indexar
     assert main(["load", _documento(origen, "biblioteca")]) == 0 and main(["sync"]) == 0
     assert _vigente() == (1, {"biblioteca"})
@@ -130,7 +130,7 @@ def test_si_falla_a_mitad_el_proyecto_sigue_con_el_indice_anterior(proyecto, ori
 def test_el_primer_indice_interrumpido_no_bloquea_los_siguientes(tmp_path, monkeypatch, origen):
     (tmp_path / "p").mkdir()
     monkeypatch.chdir(tmp_path / "p")
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     assert main(["load", _documento(origen, "biblioteca")]) == 0
     with monkeypatch.context() as m:
         m.setattr(CodificadorFalso, "codificar_documentos", lambda *_a: (_ for _ in ()).throw(KeyboardInterrupt))

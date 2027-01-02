@@ -60,7 +60,7 @@ class ComandoPersonalidadMostrar(Comando):
     def ejecutar(self, args: argparse.Namespace) -> int:
         r = resumen_personalidad()
         a, c = r.avatar, r.config.avatar
-        print(t("personality.tone", tone=r.tono, variety=r.variedad, language=r.idioma_tonos))
+        print(t("personality.tone", tone=r.tono, variety=r.variedad))
         print(t("personality.own_situations", situations=", ".join(r.sobrescritas) or t("cli.none")))
         print(t("personality.avatar_message", name=a.nombre, state=a.estado, message=a.mensaje) if a.mensaje
               else t("personality.avatar", name=a.nombre, state=a.estado))

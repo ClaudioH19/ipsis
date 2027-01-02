@@ -128,7 +128,6 @@ def estados(r) -> dict[str, str]:
 def sano() -> str:
     from ipsis.aplicacion.proyecto import perfil_de_instalacion
 
-    # Los modelos efectivos del proyecto (el reranker depende del idioma).
     instalar(*(m for m in perfil_de_instalacion("medium").modelos.model_dump().values() if m))
     cargar_manual()
     return indexar()
@@ -202,7 +201,7 @@ def test_configuracion_invalida_nombra_el_archivo_y_no_evalua_lo_que_depende_de_
     configuracion = r.chequeo("configuracion")
     assert configuracion.estado.value == "error" and "config/assistant.yaml" in configuracion.mensaje
     assert "profile" in configuracion.mensaje and configuracion.acciones
-    for clave in ("perfil", "idioma", "stemmer", "modelos", "indice", "cors"):
+    for clave in ("perfil", "modelos", "indice", "cors"):
         assert r.chequeo(clave).estado.value == "no_evaluado", clave
 
 
@@ -226,25 +225,12 @@ def test_ajustes_perfil_invalidos_son_error(proyecto):
 
 
 # --- idioma y stemmer -----------------------------------------------------------------------
-@pytest.mark.parametrize("codigo", ["en", "pt"])
-def test_idiomas_con_paquete(proyecto, codigo):
+def test_las_sobrescrituras_del_idioma_se_nombran(proyecto):
     proyecto()
-    editar("config/assistant.yaml", idioma=codigo)
-    r = reporte()
-    assert r.chequeo("idioma").estado.value == "ok" and r.chequeo("stemmer").estado.value == "ok"
-
-
-def test_idioma_sin_paquete_es_aviso_y_funciona_sin_stemmer(proyecto):
-    proyecto()
-    sano()
-    editar("config/assistant.yaml", idioma="ru")
-    instalar("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")  # el reranker de los idiomas sin uno propio
-    indexar(stemmer=None)  # reindexado con el idioma nuevo
-    r = reporte()
-    idioma = r.chequeo("idioma")
-    assert idioma.estado.value == "aviso" and "reglas universales" in idioma.mensaje and idioma.datos["respaldo"]
-    assert r.chequeo("stemmer").estado.value == "ok" and "no configurado" in r.chequeo("stemmer").mensaje
-    assert r.listo
+    assert reporte().chequeo("idioma").mensaje == "Español"
+    Path("config/language.yaml").write_text("interfaz:\n  search_send: Encontrar\n", encoding="utf-8")
+    idioma = reporte().chequeo("idioma")
+    assert idioma.estado.value == "ok" and "config/language.yaml" in idioma.mensaje
 
 
 def test_idioma_yaml_invalido_es_error(proyecto):
@@ -551,12 +537,12 @@ def test_desplegar_preparar_genera_todo(proyecto, capsys):
     assert main(["deploy", "prepare", "--target", "otro", "--domain", "https://x.cl"]) == 1
 
 
-def test_desplegar_leeme_en_el_idioma_del_proyecto(proyecto, capsys):
+def test_desplegar_genera_las_instrucciones_sin_huecos(proyecto, capsys):
     proyecto()
-    editar("config/assistant.yaml", idioma="pt-br")
     assert main(["deploy", "prepare"]) == 0
-    assert Path("dist/DEPLOY.md").read_text(encoding="utf-8").startswith("# Implantação de")
-    assert "Copie este arquivo" in Path("dist/.env.example").read_text(encoding="utf-8")
+    for nombre in ("DEPLOY.md", ".env.example", "Dockerfile", "docker-compose.yml", "Caddyfile"):
+        assert "{{" not in Path("dist", nombre).read_text(encoding="utf-8")
+    assert Path("dist/DEPLOY.md").read_text(encoding="utf-8").startswith("# ")
 
 
 def test_ready_vencido_responde_sin_esperar_y_refresca_en_segundo_plano(proyecto, monkeypatch):

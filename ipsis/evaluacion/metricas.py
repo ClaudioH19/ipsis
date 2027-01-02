@@ -24,7 +24,7 @@ PRIMERAS = 3
 class ObservacionEvaluacion(BaseModel):
     """Lo que publicó el motor para un caso: sus fuentes, en orden, y lo que tardó."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # un artefacto anterior trae además el idioma
 
     caso_id: str
     backend: str
@@ -34,7 +34,6 @@ class ObservacionEvaluacion(BaseModel):
     lugares: list[int] = Field(default_factory=list)
     latencia_ms: float = Field(default=0, ge=0)
     etapas_ms: dict[str, float] = Field(default_factory=dict)
-    idioma: str | None = None
 
 
 class ResumenLugar(BaseModel):
@@ -48,7 +47,6 @@ class ResumenLugar(BaseModel):
 
 class FilaCaso(BaseModel):
     caso_id: str
-    idioma: str | None
     split: str
     categoria: str
     pregunta: str
@@ -60,7 +58,6 @@ class ReporteLugares(BaseModel):
     primeras: int
     total: ResumenLugar
     por_categoria: dict[str, ResumenLugar]
-    por_idioma: dict[str, ResumenLugar]
     casos: list[FilaCaso]
 
 
@@ -128,20 +125,17 @@ def resumir(filas: list[FilaCaso], primeras: int = PRIMERAS) -> ResumenLugar:
 
 def reporte_lugares(pares: list[tuple[CasoEvaluacion, ObservacionEvaluacion]],
                     primeras: int = PRIMERAS) -> ReporteLugares:
-    """Acepta pares de varios bancos (p. ej. es, en y pt) a la vez."""
-    filas = [FilaCaso(caso_id=caso.id, idioma=obs.idioma, split=caso.split, categoria=caso.categoria.value,
+    """Acepta pares de varios bancos a la vez."""
+    filas = [FilaCaso(caso_id=caso.id, split=caso.split, categoria=caso.categoria.value,
                       pregunta=caso.pregunta, respondible=caso.respondible, lugar=lugar_correcto(caso, obs))
              for caso, obs in pares]
 
-    def por(campo: str) -> dict[str, ResumenLugar]:
-        grupos: dict[str, list[FilaCaso]] = defaultdict(list)
-        for fila in filas:
-            if fila.respondible and getattr(fila, campo):
-                grupos[getattr(fila, campo)].append(fila)
-        return {nombre: resumir(grupo, primeras) for nombre, grupo in sorted(grupos.items())}
-
-    return ReporteLugares(primeras=primeras, total=resumir(filas, primeras), por_categoria=por("categoria"),
-                          por_idioma=por("idioma"), casos=filas)
+    grupos: dict[str, list[FilaCaso]] = defaultdict(list)
+    for fila in filas:
+        if fila.respondible:
+            grupos[fila.categoria].append(fila)
+    return ReporteLugares(primeras=primeras, total=resumir(filas, primeras), casos=filas,
+                          por_categoria={nombre: resumir(grupo, primeras) for nombre, grupo in sorted(grupos.items())})
 
 
 def _percentil_95(valores: list[float]) -> float:

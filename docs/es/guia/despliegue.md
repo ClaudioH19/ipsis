@@ -12,7 +12,7 @@ dominio.
 `.github/workflows/servicio.yml` se ejecuta en cada push, pull request e inicio
 manual. Su job de contrato comprueba el motor y la frontera HTTP sin descargar
 modelos. Su job de contenedor construye un wheel desde el checkout actual, crea
-un proyecto en español que contiene un registro de
+un proyecto que contiene un registro de
 inventario conocido, descarga los modelos, carga e indexa el
 documento y luego ejecuta `ipsis deploy prepare --wheel`. El Dockerfile
 generado instala ese wheel, de modo que la comprobación prueba el commit en
@@ -119,7 +119,7 @@ ipsis deploy prepare --domain asistente.tu-dominio.cl
   y los avatares importados), los documentos y el índice;
 - `Dockerfile`, `docker-compose.yml` (con un Caddy opcional, perfil `https`,
   ya declarado como proxy confiable), `Caddyfile` y `.env.example`;
-- `DEPLOY.md` en el idioma del proyecto, con el snippet del widget
+- `DEPLOY.md`, con el snippet del widget
   y cómo activar `/admin`.
 
 Los registros de consultas y los secretos no se copian.
@@ -166,7 +166,6 @@ Variables del modo y del panel `/admin`:
 | `IPSIS_MODE` | `production` (por defecto) o `development`; también `ipsis serve --mode` |
 | `IPSIS_DOCS=1`, `IPSIS_DEMO=1` | `/docs` y `/widget/demo.html` también en producción |
 | `IPSIS_SOURCE_URL` | URL de tu código fuente (AGPL §13) a la que redirige `GET /source`. Por defecto, este repositorio |
-| `IPSIS_LANG` | `es` para servir el `/admin/panel` en español |
 
 Tras 5 tokens incorrectos, la IP queda bloqueada 15 minutos. Cada cambio
 queda en `.ipsis/logs/admin.jsonl` (el panel también sube documentos de hasta 20 MiB

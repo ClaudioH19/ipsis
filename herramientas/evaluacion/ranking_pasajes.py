@@ -315,7 +315,7 @@ def medir_perfil(banco, directorio_corpus: Path, perfil: str, args) -> tuple[dic
     with tempfile.TemporaryDirectory(prefix=f"ranking_pasajes_{perfil}_") as temporal:
         try:
             os.chdir(temporal)
-            if main(["init", "--language", args.idioma]) != 0:
+            if main(["init"]) != 0:
                 raise RuntimeError("ipsis init falló")
             for archivo in banco.manifiesto.corpus.archivos:
                 if main(["load", str(directorio_corpus / archivo.ruta)]) != 0:
@@ -357,7 +357,6 @@ def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("banco", help="manifiesto.json del banco")
     p.add_argument("--particion", choices=["dev", "test", "todas"], default="dev")
-    p.add_argument("--idioma", default="es")
     p.add_argument("--estrategia", help="chunking_strategy (CH-F256, CH-PAR, CH-SEC...)")
     p.add_argument("--con-cabecera", dest="con_cabecera", action="store_true", default=None)
     p.add_argument("--sin-cabecera", dest="con_cabecera", action="store_false")

@@ -1,20 +1,19 @@
-# Assistant personality: tone of the answers and widget avatar.
-# Presentation only: it never changes what the assistant answers, and it needs
-# no reindexing. Edit it here, with `ipsis personality …` or
-# in the /admin/panel.
+# Personalidad del asistente: el tono de sus mensajes y el avatar del widget.
+# Es solo presentación: nunca cambia lo que responde y no exige reindexar.
+# Edítala aquí, con `ipsis personality …` o en /admin/panel.
 #
 # tone.active: cordial | formal | serious | upbeat | friendly | empathetic | direct
-# tone.variety: rotating (no repeats in consecutive turns) | fixed (always the first)
-# tone.templates: your own texts per situation, e.g.
-#   no_answer: ["That is not in the team handbook."]
-# avatar.placement: message (beside the assistant's message, bottom right) | header | top-corner | bottom-corner
-# avatar.colors: {body: "#rrggbb", eyes: "#rrggbb"} (does not modify the avatar file)
-# avatar.events: event → animation or expression (`ipsis personality avatar events`)
-# With Folio, empty events uses the built-in defaults: float while closed,
-# wake-up on each opening, attentive while waiting, listening while typing,
-# nod on send, thinking/thinking-long during search, bounce on a found answer,
-# unsure for related answers, sorry for no answer, worried on error, goodbye
-# on close, and sleepy after inactivity. Assignments here override those defaults.
+# tone.variety: rotating (sin repetir en turnos seguidos) | fixed (siempre la primera)
+# tone.templates: tus propios textos por situación, por ejemplo
+#   no_answer: ["Eso no está en el manual del equipo."]
+# avatar.placement: message (junto al mensaje del asistente, abajo a la derecha) | header | top-corner | bottom-corner
+# avatar.colors: {body: "#rrggbb", eyes: "#rrggbb"} (no modifica el archivo del avatar)
+# avatar.events: evento → animación o expresión (`ipsis personality avatar events`)
+# Con Folio, events vacío usa los gestos incluidos: float con el panel cerrado,
+# wake-up al abrir, attentive en espera, listening al escribir, nod al enviar,
+# thinking/thinking-long al buscar, bounce al encontrar, unsure con fuentes
+# relacionadas, sorry sin respuesta, worried ante un error, goodbye al cerrar y
+# sleepy tras un rato sin uso. Lo que se asigne aquí reemplaza esos gestos.
 config_version: 1
 tone:
   active: cordial

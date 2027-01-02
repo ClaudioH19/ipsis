@@ -42,7 +42,7 @@ def test_v2_publica_banco_y_cortesia_sin_filtrar_preguntas_documentales(tmp_path
 
     monkeypatch.chdir(tmp_path)
     assert main(["init"]) == 0
-    m = motor(idioma=cargar_paquete("es"), opciones={"corregir_erratas": False})
+    m = motor(idioma=cargar_paquete(), opciones={"corregir_erratas": False})
     m.plantillas["conversacional"] = m.idioma.conversacional.model_dump()
     cliente = TestClient(crear_app(m, modo=ModoServicio(demo=True)))
     cfg = cliente.get("/config").json()

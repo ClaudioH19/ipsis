@@ -1,30 +1,30 @@
-# Widget theme. `ipsis init` copies it into each project; edit it here, with
-# `ipsis widget style set section.key=value` or in the /admin/panel.
+# Tema del widget. `ipsis init` lo copia en cada proyecto; edítalo aquí, con
+# `ipsis widget style set seccion.clave=valor` o en /admin/panel.
 preset: "classic"
-# Search layouts: search | search_compact.
+# Diseños de búsqueda: search | search_compact.
 presentation:
   density: "comfortable"       # comfortable | compact
-  text_align: "start"          # justify | start (document passages, hyphenated by language)
+  text_align: "start"          # justify | start (pasajes de los documentos, con guiones)
   result_layout: "cards"       # cards | lines | editorial
   show_result_numbers: false
   show_section_path: true
   expand_context: false
   show_suggestions: true
-# Empty text uses the assistant's language. Titles are plain text.
+# Un texto vacío usa el de ipsis. Los títulos son texto sin formato.
 content:
-  title: ""                   # overrides assistant_name in the widget header
+  title: ""                   # reemplaza a assistant_name en la cabecera del widget
   subtitle: ""
   welcome_title: ""
   welcome_text: ""
-# Where and how the widget appears on your site. Attributes on the <script> or
-# <ipsis-chat> tag (position, size, launcher…) take precedence.
+# Dónde y cómo aparece el widget en tu sitio. Los atributos de la etiqueta <script> o
+# <ipsis-chat> (position, size, launcher…) tienen prioridad.
 placement:
   position: "bottom-right"     # bottom-right | bottom-left | top-right | top-left | embedded
-  offset_x: 24                 # px from the side edge
-  offset_y: 24                 # px from the top or bottom edge
+  offset_x: 24                 # px desde el borde lateral
+  offset_y: 24                 # px desde el borde superior o inferior
   z_index: 2147483000
   size: "normal"               # compact | normal | wide
-  launcher: "bubble"           # bubble | tab | hidden (open it with window.Ipsis.open())
+  launcher: "bubble"           # bubble | tab | hidden (se abre con window.Ipsis.open())
 colors:
   accent: "#2563eb"
   accent_text: "#ffffff"
@@ -36,8 +36,8 @@ colors:
   live: "#22c55e"
   heading: "var(--rw-texto)"
   section: "var(--rw-texto-suave)"
-  result_surface: "#fffdf8"   # the sheet of paper each source is shown on
-  result_border: "#e4dac4"    # its folded corner and the edge of the sheets behind
+  result_surface: "#fffdf8"   # la hoja en que se muestra cada fuente
+  result_border: "#e4dac4"    # su esquina doblada y el borde de las hojas de atrás
 
 dark_colors:
   accent: "#93c5fd"

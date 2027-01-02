@@ -15,11 +15,11 @@ from ipsis.configuracion.archivos import escribir
 from ipsis.recursos import leer_plantilla
 
 
-def mensajes_de_orientacion(idioma: str) -> dict:
+def mensajes_de_orientacion() -> dict:
     """Presentación fija de v2: etiquetas y mensajes, independiente del corpus."""
     from ipsis.lenguaje.voz import voz_del_widget
 
-    return voz_del_widget(idioma)
+    return voz_del_widget()
 
 
 def contenido_publico(tema: dict) -> dict:
@@ -200,7 +200,7 @@ _SECCIONES = {"colores", "colores_oscuro", "tipografia", "forma", "sombras", "an
 
 
 def listar_presets() -> dict[str, str]:
-    """Nombre del preset (como en ``styles.yaml``) → su descripción en el idioma de la interfaz."""
+    """Nombre del preset (como en ``styles.yaml``) → su descripción."""
     from ipsis.configuracion.glosario import PRESETS as NOMBRES_PRESETS
 
     return {NOMBRES_PRESETS[nombre]: t(f"presets.{NOMBRES_PRESETS[nombre]}") for nombre in PRESETS}

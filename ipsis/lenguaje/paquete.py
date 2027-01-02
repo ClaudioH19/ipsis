@@ -1,13 +1,8 @@
-"""Paquetes de idioma: todo texto y patrón que depende del idioma.
+"""El paquete de idioma: todo texto y patrón del español, fuera del código.
 
-Cada idioma soportado tiene un YAML en ``ipsis/recursos/idiomas/<código>.yaml``.
-Un proyecto puede sobrescribir cualquier clave en ``config/language.yaml``;
+ipsis trabaja solo en español (ADR 0022). El paquete es ``ipsis/recursos/idiomas/es.yaml``
+y un proyecto puede sobrescribir cualquier clave en ``config/language.yaml``;
 la fusión es profunda para objetos y reemplaza listas completas.
-
-Una variante regional (``pt-br``) usa el paquete de su idioma. Un idioma sin
-paquete funciona con un respaldo: solo las reglas universales
-(sin stopwords, números, meses ni conectores propios), términos sin stem y
-los mensajes e interfaz de ``en``. ``ipsis doctor`` lo advierte.
 """
 from __future__ import annotations
 
@@ -21,7 +16,6 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from ipsis.configuracion import rutas
-from ipsis.recursos.mensajes import t
 
 
 class _Estricto(BaseModel):
@@ -87,8 +81,7 @@ class Intencion(_Estricto):
     patrones: list[str] = Field(min_length=1)
 
 
-IDIOMA_RESPALDO = "en"
-_CODIGO = r"^[a-z]{2,3}(-[a-z0-9]{2,8})*$"  # ISO 639 con subetiquetas opcionales (pt-br, zh-hant)
+IDIOMA = "es"  # ISO 639: el atributo ``lang`` del widget y del panel, y el nombre de los recursos
 
 
 class PaqueteIdioma(_Estricto):
@@ -106,11 +99,9 @@ class PaqueteIdioma(_Estricto):
     # Lo que solo cuenta partes o cita («Sección 2», «Decreto 250»): dos de ellas no son dos casos (ipsis.consulta.v2.forma).
     partes_documento: list[str] = Field(default_factory=list)
     # Dónde acaba un nombre (ipsis.consulta.v2.casos): si tras lo que cambia viene una de estas palabras, no era un nombre
-    # («el estudiante presenta el…»). Las que precisan dicen de cuál se habla («compras de alquiler»). Y si el sustantivo va al
-    # final («contract staff»).
+    # («el estudiante presenta el…»). Las que precisan dicen de cuál se habla («compras de alquiler»).
     enlaces_de_nombre: list[str] = Field(default_factory=list)
     enlaces_que_precisan: list[str] = Field(default_factory=list)
-    sustantivo_al_final: bool = False
     conectores_rango: dict[str, list[str]] = Field(default_factory=dict)  # claves: y (lista), a (rango)
     conectores_fecha: list[str] = Field(default_factory=list)
     conectores_fecha_relativa: list[str] = Field(default_factory=list)
@@ -139,27 +130,14 @@ class PaqueteIdioma(_Estricto):
     # (en español: «de el» -> «del»).
     contracciones: dict[str, str] = Field(default_factory=dict)
     golden_instrucciones: GoldenInstrucciones | None = None
-    respaldo: bool = False  # True: no hay paquete para este idioma (ver docstring del módulo)
     # Textos de config/language.yaml anteriores a los tonos, ya traducidos a
     # situaciones de tono (``ipsis.lenguaje.tonos.extraer_legado``).
     plantillas_legado: dict[str, list[str]] = Field(default_factory=dict)
 
 
-def _carpeta_paquetes():
-    return files("ipsis.recursos").joinpath("idiomas")
-
-
-def idiomas_disponibles() -> list[str]:
-    """Códigos de idioma con paquete incluido en la instalación."""
-    return sorted(
-        recurso.name.removesuffix(".yaml")
-        for recurso in _carpeta_paquetes().iterdir()
-        if recurso.name.endswith(".yaml")
-    )
-
-
-# Claves que solo leía el motor v1 (ADR 0012). Un ``config/language.yaml`` anterior puede traerlas: se ignoran.
-_RETIRADAS = ("bordes_respuesta", "respaldo_intencion", "pronombres_anaforicos", "abreviaturas_informales",
+# Claves que solo leían el motor v1 (ADR 0012) o los otros idiomas (ADR 0022). Un ``config/language.yaml`` anterior puede
+# traerlas: se ignoran.
+_RETIRADAS = ("sustantivo_al_final", "respaldo", "bordes_respuesta", "respaldo_intencion", "pronombres_anaforicos", "abreviaturas_informales",
               "patrones_definicion", "preposiciones_modificador", "modificador_antepuesto", "sufijos_derivados")
 _RETIRADAS_GOLDEN = ("nota_trampa", "conversacionales")  # la plantilla solo trae preguntas con respuesta
 _RETIRADAS_INTENCION = ("ejemplos", "respaldo_patrones", "exige_pista", "entidades_pista", "pistas")
@@ -188,35 +166,17 @@ def _fusionar(base: dict[str, Any], cambios: dict[str, Any]) -> dict[str, Any]:
     return salida
 
 
-def validar_codigo_idioma(codigo: str) -> str:
-    """El código tiene forma de idioma (``es``, ``pt-br``); no exige que haya paquete."""
-    import re
-
-    if not re.fullmatch(_CODIGO, codigo or ""):
-        raise ValueError(t("core.invalid_language_code", code=codigo))
-    return codigo
-
-
-@functools.lru_cache(maxsize=None)
-def _paquete_base(codigo: str) -> dict[str, Any]:
-    if codigo not in idiomas_disponibles():
-        validar_codigo_idioma(codigo)
-        base = codigo.split("-")[0]
-        if base in idiomas_disponibles():  # variante regional (pt-br): el paquete de su idioma
-            return {**_paquete_base(base), "codigo": codigo}
-        respaldo = _paquete_base(IDIOMA_RESPALDO)
-        return {"codigo": codigo, "nombre": codigo, "stemmer": None, "respaldo": True,
-                **{clave: respaldo[clave] for clave in ("mensajes", "interfaz", "golden_instrucciones")
-                   if clave in respaldo}}
-    texto = _carpeta_paquetes().joinpath(f"{codigo}.yaml").read_text(encoding="utf-8")
+@functools.lru_cache(maxsize=1)
+def _paquete_base() -> dict[str, Any]:
+    texto = files("ipsis.recursos").joinpath("idiomas", f"{IDIOMA}.yaml").read_text(encoding="utf-8")
     return yaml.safe_load(texto) or {}
 
 
-def cargar_paquete(codigo: str, proyecto: str | Path | None = None) -> PaqueteIdioma:
-    """Paquete del idioma ``codigo``, con las sobrescrituras del proyecto si existen."""
+def cargar_paquete(proyecto: str | Path | None = None) -> PaqueteIdioma:
+    """El paquete de español, con las sobrescrituras del proyecto si existen."""
     from ipsis.lenguaje.tonos import extraer_legado
 
-    datos = _paquete_base(codigo)
+    datos = _paquete_base()
     legado: dict[str, list[str]] = {}
     if proyecto is not None:
         ruta = Path(proyecto) / rutas.IDIOMA
@@ -238,4 +198,4 @@ def cargar_paquete(codigo: str, proyecto: str | Path | None = None) -> PaqueteId
     return paquete
 
 
-__all__ = ["IDIOMA_RESPALDO", "PaqueteIdioma", "cargar_paquete", "idiomas_disponibles", "validar_codigo_idioma"]
+__all__ = ["IDIOMA", "PaqueteIdioma", "cargar_paquete"]

@@ -15,7 +15,6 @@ import json
 import re
 import sys
 import unicodedata
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.request import urlopen
@@ -24,7 +23,6 @@ RAIZ = Path(__file__).resolve().parents[2]
 FUENTES = Path(__file__).with_name("fuentes.json")
 POS = frozenset("nvars")
 MAX_DESCARGA = 32 * 1024 * 1024
-MAX_XML = 256 * 1024 * 1024
 VERSION_CONVERSOR = 4
 ORIGINALES = RAIZ / "herramientas/sinonimos/datos/fuentes"
 SALIDA = RAIZ / "ipsis/recursos/sinonimos"
@@ -52,7 +50,7 @@ def cargar_fuentes(ruta: Path = FUENTES) -> dict:
     nombres = set()
     for idioma in datos["sources"]:
         for fuente in fuentes_idioma(datos, idioma):
-            if idioma not in {"es", "en", "pt"} or fuente["format"] not in {"omw-tab", "wn-lmf-gzip", "mythes"}:
+            if idioma != "es" or fuente["format"] not in {"omw-tab", "mythes"}:
                 raise ValueError(f"Invalid source: {idioma}")
             for archivo in [fuente["data"], *fuente["notices"]]:
                 if (not re.fullmatch(r"[\w.-]+", archivo["filename"])
@@ -166,10 +164,6 @@ def leer_omw(datos: bytes, etiqueta: str) -> dict[tuple[str, str], set[str]]:
     return dict(grupos)
 
 
-def _etiqueta(elemento) -> str:
-    return elemento.tag.rsplit("}", 1)[-1]
-
-
 def leer_mythes(datos: bytes) -> list[tuple[str, str, str, tuple[str, ...]]]:
     """Conserva entradas dirigidas y etiquetas; no convierte filas en synsets."""
     codificacion, separador, cuerpo = datos.partition(b"\n")
@@ -263,60 +257,6 @@ def construir_suplementos(idioma: str, configuracion: dict, cache: Path,
     return artefactos, reportes, resumen
 
 
-def leer_lmf(datos: bytes, idioma: str, version: str) -> dict[tuple[str, str], set[str]]:
-    miembros: dict[str, set[str]] = defaultdict(set)
-    categorias: dict[str, str] = {}
-    encontrados = 0
-    with gzip.GzipFile(fileobj=io.BytesIO(datos)) as comprimido:
-        xml = comprimido.read(MAX_XML + 1)
-    if len(xml) > MAX_XML:
-        raise ValueError("Decompressed WN-LMF exceeds size budget")
-    # ElementTree no descarga el DTD externo de WN-LMF. Rechazar entidades
-    # internas evita expansión; los escapes XML normales siguen permitidos.
-    if b"<!ENTITY" in xml:
-        raise ValueError("Internal XML entities are not supported")
-    activo = False
-    for evento, elemento in ET.iterparse(io.BytesIO(xml), events=("start", "end")):
-        nombre = _etiqueta(elemento)
-        if evento == "start" and nombre == "Lexicon":
-            activo = elemento.get("language") == idioma
-            if activo:
-                encontrados += 1
-                if elemento.get("version") != version:
-                    raise ValueError("WN-LMF lexicon version does not match pinned version")
-        if evento != "end":
-            continue
-        if nombre == "LexicalEntry":
-            if activo:
-                lemas = [h for h in elemento if _etiqueta(h) == "Lemma"]
-                if len(lemas) != 1:
-                    raise ValueError("WN-LMF entry must have exactly one lemma")
-                lema = lemas[0].get("writtenForm", "")
-                pos = lemas[0].get("partOfSpeech", "")
-                if pos in POS:
-                    for sentido in elemento:
-                        if _etiqueta(sentido) == "Sense":
-                            synset = sentido.get("synset", "")
-                            if not re.fullmatch(r"[\w.-]+", synset):
-                                raise ValueError("Missing or invalid WN-LMF synset reference")
-                            miembros[synset].add(lema)
-            elemento.clear()
-        elif nombre == "Synset":
-            if activo:
-                categorias[elemento.get("id", "")] = elemento.get("partOfSpeech", "")
-            elemento.clear()  # sus relaciones no se usan para crear grupos
-        elif nombre == "Lexicon":
-            activo = False
-            elemento.clear()
-    if encontrados != 1 or not miembros:
-        raise ValueError(f"Expected one nonempty WN-LMF lexicon in {idioma}")
-    if any(categorias.get(synset) not in POS for synset in miembros):
-        raise ValueError("WN-LMF references an undeclared synset or unsupported synset POS")
-    # Los adjetivos satélite pueden declarar `a` en Lemma y `s` en Synset.
-    # La identidad del grupo viene del synset, no se divide por esas variantes.
-    return {(synset, categorias[synset]): lemas for synset, lemas in miembros.items()}
-
-
 def normalizar(lema: str) -> str | None:
     limpio = unicodedata.normalize("NFC", lema.strip())
     # No convertir nombres propios en palabras comunes por bajar mayúsculas.
@@ -369,10 +309,7 @@ def construir_idioma(idioma: str, configuracion: dict, cache: Path, offline: boo
                      cache_suplementos: Path = SUPLEMENTOS) -> tuple[dict[str, bytes], dict]:
     fuente = configuracion["sources"][idioma]
     entrada = obtener_archivo(fuente["data"], cache, offline)
-    if fuente["format"] == "omw-tab":
-        grupos = leer_omw(entrada, fuente["lemma_tag"])
-    else:
-        grupos = leer_lmf(entrada, idioma, fuente["version"])
+    grupos = leer_omw(entrada, fuente["lemma_tag"])
     filas, resumen = filtrar(grupos, configuracion["filters"])
     lexico = serializar_lexico(grupos, idioma, fuente)
     if not filas:
@@ -494,7 +431,6 @@ def ejecutar(idiomas: list[str], configuracion: dict, cache: Path, salida: Path,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build reproducible synonym tables from pinned WordNet sources")
-    parser.add_argument("language", choices=["es", "en", "pt", "all"])
     parser.add_argument("--sources", type=Path, default=FUENTES)
     parser.add_argument("--cache", type=Path, default=ORIGINALES)
     parser.add_argument("--supplement-cache", type=Path, default=SUPLEMENTOS)
@@ -510,7 +446,6 @@ def main(argv: list[str] | None = None) -> int:
     try:
         configuracion = cargar_fuentes(args.sources)
         configuracion["_raw_dictionaries"] = args.raw_dictionaries
-        idiomas = list(configuracion["sources"]) if args.language == "all" else [args.language]
         if args.archive_sources or args.archive_supplements:
             if args.check:
                 raise ValueError("Source archiving cannot be combined with --check")
@@ -518,9 +453,9 @@ def main(argv: list[str] | None = None) -> int:
             archivar_fuentes(configuracion, args.cache, args.archive_sources)
         if args.archive_supplements:
             archivar_fuentes(configuracion, args.supplement_cache, args.archive_supplements, suplementos=True)
-        resultados = ejecutar(idiomas, configuracion, args.cache, args.output,
+        resultados = ejecutar(["es"], configuracion, args.cache, args.output,
                               offline=not args.download, comprobar=args.check, cache_suplementos=args.supplement_cache)
-    except (OSError, ValueError, ET.ParseError) as error:
+    except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     for r in resultados:

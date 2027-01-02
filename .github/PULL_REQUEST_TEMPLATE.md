@@ -22,4 +22,4 @@
 ## Principles
 
 - [ ] No model-generated text in the answers
-- [ ] No language text in Python (it goes in the language packs or the message catalog)
+- [ ] No texts in Python (they go in the Spanish pack or the message catalog)

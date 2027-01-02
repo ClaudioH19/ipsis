@@ -1,7 +1,7 @@
-"""Banco universal (tests/datos/banco_universal): regresión del software en es, en y pt.
+"""Banco universal (tests/datos/banco_universal): regresión del software.
 
-Las pruebas estructurales no usan modelos ni red. La prueba lenta evalúa cada
-perfil y comprueba que la fuente correcta salga entre las primeras.
+Las pruebas estructurales no usan modelos ni red. La prueba lenta evalúa el banco y
+comprueba que la fuente correcta salga entre las primeras.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from ipsis.evaluacion.banco import cargar_banco, validar_evidencias_contra_corpu
 from ipsis.ingesta.parsear import parsear_documento
 
 RAIZ = Path(__file__).resolve().parents[1] / "datos" / "banco_universal"
-IDIOMAS = ("es", "en", "pt")
+BANCO = RAIZ / "es"
 CAPACIDADES = {"cantidad", "duracion", "fecha", "persona", "ubicacion", "condicion", "causa", "procedimiento",
                "lista", "si_no"}
 
@@ -30,12 +30,12 @@ def _modulo(nombre: str):
 
 
 @pytest.fixture(scope="module")
-def bancos():
-    return {i: cargar_banco(RAIZ / i / "manifiesto.json") for i in IDIOMAS}
+def banco():
+    return cargar_banco(BANCO / "manifiesto.json")
 
 
-def _textos(idioma: str, banco) -> dict[str, str]:
-    carpeta = RAIZ / idioma / banco.manifiesto.corpus.directorio
+def _textos(banco) -> dict[str, str]:
+    carpeta = BANCO / banco.manifiesto.corpus.directorio
     return {a.doc_id: parsear_documento(str(carpeta / a.ruta), doc_id=a.doc_id, doc_titulo=a.doc_id,
                                         version="1").texto_completo for a in banco.manifiesto.corpus.archivos}
 
@@ -45,62 +45,50 @@ def test_se_carga_sin_red(monkeypatch):
         raise AssertionError("el banco universal no debe usar la red")
 
     monkeypatch.setattr(socket, "socket", sin_red)
-    for idioma in IDIOMAS:
-        assert cargar_banco(RAIZ / idioma / "manifiesto.json").casos
+    assert cargar_banco(BANCO / "manifiesto.json").casos
 
 
 def test_derivados_coinciden_con_las_fuentes():
-    construir = _modulo("construir")
-    for idioma in IDIOMAS:
-        manifiesto, casos = construir.construir(idioma)
-        assert (RAIZ / idioma / "manifiesto.json").read_text(encoding="utf-8") == manifiesto, idioma
-        assert (RAIZ / idioma / "banco.jsonl").read_text(encoding="utf-8") == casos, idioma
+    manifiesto, casos = _modulo("construir").construir()
+    assert (BANCO / "manifiesto.json").read_text(encoding="utf-8") == manifiesto
+    assert (BANCO / "banco.jsonl").read_text(encoding="utf-8") == casos
 
 
-def test_tamano_balance_e_ids(bancos):
-    ids = [c.id for b in bancos.values() for c in b.casos]
-    assert len(ids) == 90 and len(set(ids)) == 90
-    distribucion = {i: Counter(c.id.split("-")[1] for c in b.casos) for i, b in bancos.items()}
-    esperado = {"exacta": 10, "parafrasis": 5, "trampa": 10, "fuera": 3, "premisa": 1, "ambigua": 1}
-    assert all(d == esperado for d in distribucion.values()), distribucion
-    for idioma, banco in bancos.items():
-        assert all(c.id.startswith(f"{idioma}-") for c in banco.casos)  # sin cruce de idiomas
-        assert banco.manifiesto.dataset_id == f"universal_{idioma}"
+def test_tamano_balance_e_ids(banco):
+    assert len(banco.casos) == 30 and len({c.id for c in banco.casos}) == 30
+    assert Counter(c.id.split("-")[1] for c in banco.casos) == {
+        "exacta": 10, "parafrasis": 5, "trampa": 10, "fuera": 3, "premisa": 1, "ambigua": 1}
+    assert banco.manifiesto.dataset_id == "universal_es"
 
 
-def test_respondibles_literales_en_sus_offsets(bancos):
-    for idioma, banco in bancos.items():
-        textos = _textos(idioma, banco)
-        validar_evidencias_contra_corpus(banco, textos)
-        for caso in banco.casos:
-            if caso.respondible:
-                evidencia = caso.evidencias[0]
-                assert evidencia.doc_id in textos
-                assert caso.respuesta_literal in evidencia.texto
-                assert textos[evidencia.doc_id].count(caso.respuesta_literal) >= 1
+def test_respondibles_literales_en_sus_offsets(banco):
+    textos = _textos(banco)
+    validar_evidencias_contra_corpus(banco, textos)
+    for caso in banco.casos:
+        if caso.respondible:
+            evidencia = caso.evidencias[0]
+            assert evidencia.doc_id in textos
+            assert caso.respuesta_literal in evidencia.texto
+            assert textos[evidencia.doc_id].count(caso.respuesta_literal) >= 1
 
 
-def test_trampas_sin_respuesta_y_en_par_con_una_respondible(bancos):
-    for banco in bancos.values():
-        por_id = {c.id: c for c in banco.casos}
-        trampas = [c for c in banco.casos if c.subtipo == "trampa_mismo_tema"]
-        assert len(trampas) == 10
-        for trampa in trampas:
-            assert not trampa.respondible and trampa.respuesta_literal is None and not trampa.evidencias
-            par = por_id[trampa.par]
-            assert par.respondible and par.evidencias  # mismo documento: el de su par
-            assert par.split == trampa.split  # el par se mide en el mismo split
+def test_trampas_sin_respuesta_y_en_par_con_una_respondible(banco):
+    por_id = {c.id: c for c in banco.casos}
+    trampas = [c for c in banco.casos if c.subtipo == "trampa_mismo_tema"]
+    assert len(trampas) == 10
+    for trampa in trampas:
+        assert not trampa.respondible and trampa.respuesta_literal is None and not trampa.evidencias
+        par = por_id[trampa.par]
+        assert par.respondible and par.evidencias  # mismo documento: el de su par
+        assert par.split == trampa.split  # el par se mide en el mismo split
 
 
-def test_cubre_las_capacidades_en_cada_idioma(bancos):
-    for idioma, banco in bancos.items():
-        capacidades = {c.notas.removeprefix("capacidad: ") for c in banco.casos if c.respondible}
-        assert capacidades == CAPACIDADES, idioma
+def test_cubre_las_capacidades(banco):
+    assert {c.notas.removeprefix("capacidad: ") for c in banco.casos if c.respondible} == CAPACIDADES
 
 
-def test_el_banco_universal_es_de_regresion(bancos):
-    for banco in bancos.values():
-        assert banco.manifiesto.uso == "regresion"
+def test_el_banco_universal_es_de_regresion(banco):
+    assert banco.manifiesto.uso == "regresion"
     golden = cargar_banco(Path(__file__).resolve().parents[1] / "datos" / "banco" / "manifiesto.json")
     assert golden.manifiesto.uso == "evaluacion"
     # Ningún código del producto apunta al banco universal: no se usa por defecto.
@@ -110,17 +98,15 @@ def test_el_banco_universal_es_de_regresion(bancos):
 
 # --- lugar de la fuente correcta (lenta, requiere modelos) ----------------------
 E5 = "intfloat/multilingual-e5-small"
-RERANKERS = ("onnx-community/bge-reranker-v2-m3-ONNX", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+RERANKER = "onnx-community/bge-reranker-v2-m3-ONNX"
 
 
 @pytest.mark.slow
-@pytest.mark.modelos(E5, *RERANKERS)
-@pytest.mark.parametrize("idioma", IDIOMAS)
-def test_la_fuente_correcta_sale_entre_las_primeras(idioma):
-    """Medido: 14 o 15 de 15 en cada idioma. El piso admite una pregunta más de diferencia entre equipos."""
-    reporte = _modulo("linea_base").evaluar_artefacto(idioma).reporte
+@pytest.mark.modelos(E5, RERANKER)
+def test_la_fuente_correcta_sale_entre_las_primeras():
+    """Medido: 15 de 15. El piso admite dos de diferencia entre equipos."""
+    reporte = _modulo("linea_base").evaluar_artefacto().reporte
     assert reporte.fuentes_no_literales == 0
-    assert set(reporte.lugares.por_idioma) == {idioma}
     total = reporte.lugares.total
     assert total.n == 15
     assert total.entre_primeras >= 13, [f.caso_id for f in reporte.lugares.casos if f.respondible and not f.lugar]

@@ -1,30 +1,30 @@
-# Rules of your own domain. Optional: without them the assistant uses only the
-# core rules (decimals, percentages, deadlines, dates and articles).
+# Reglas propias de tu dominio. Son opcionales: sin ellas el asistente usa solo las
+# reglas de base (decimales, porcentajes, plazos, fechas y artículos).
 #
-# Example of your own entity: a grading scale from 1.0 to 7.0.
+# Ejemplo de una entidad propia: una escala de notas de 1,0 a 7,0.
 #
 # regex_extractors:
-#   - type: grade
-#     pattern: '\bgrade\s+(?P<whole>[1-7])\.(?P<decimal>\d)\b'
-#     normalized_value: 'grade_{whole}.{decimal}'
-#     gloss: grade on a 1.0 to 7.0 scale
+#   - type: nota
+#     pattern: '\bnota\s+(?P<entero>[1-7])[.,](?P<decimal>\d)\b'
+#     normalized_value: 'nota_{entero}.{decimal}'
+#     gloss: nota en una escala de 1,0 a 7,0
 organizations: []
 regex_extractors: []
 
-# Project-specific equivalences, matched as complete phrases. They override
-# overlapping language groups; they never provide facts for an answer.
+# Equivalencias propias del proyecto, como frases completas. Reemplazan a los grupos
+# de sinónimos de ipsis que se crucen con ellas; nunca aportan datos a una respuesta.
 # synonyms:
 #   - [OC, orden de compra]
 synonyms: []
 
-# Taxonomy of the fragments. Add your own categories and trigger words;
-# `otro` is the mandatory fallback category.
+# Categorías de los fragmentos. Agrega las tuyas con sus palabras; `otro` es
+# obligatoria y recibe lo que no encaja en ninguna.
 taxonomy:
   domain: "{descripcion_dominio}"
   categories:
     - id: contenido
-      description: "General content of the loaded sources."
+      description: "Contenido general de las fuentes cargadas."
       trigger_words: []
     - id: otro
-      description: "Does not fit any previous category."
+      description: "No encaja en ninguna categoría anterior."
   hard_filter_threshold: 0.95

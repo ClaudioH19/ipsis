@@ -11,20 +11,19 @@ crear el primer proyecto. El uso diario y la referencia de comandos están en
 - Disco y memoria para los modelos. El disco es una caché global por usuario, que
   comparten todos los proyectos; la memoria es la del servicio con un proyecto pequeño:
 
-  | Idioma del proyecto | Modelos | Disco aprox. | Memoria aprox. |
-  |---|---|---|---|
-  | español, portugués | e5-small + bge-reranker-v2-m3 | 1,0 GB | 2,0 GB |
-  | otros idiomas | e5-small + mMiniLM | 0,6 GB | 1,4 GB |
+  | Modelos | Disco aprox. | Memoria aprox. |
+  |---|---|---|
+  | e5-small + bge-reranker-v2-m3 | 1,0 GB | 2,0 GB |
 
-  No hay que elegirlos: dependen del idioma del proyecto. Si tu servidor no alcanza, puedes
+  No hay que elegirlos. Si tu servidor no alcanza, puedes
   [trabajar sin reranker](configuracion.md#modelos-estándar).
   Los tamaños son los de los archivos ONNX en disco (medidos el 2026-10-16 tras `ipsis models download`: e5-small
-  470 MB, bge-reranker-v2-m3 int8 571 MB, mMiniLM 119 MB). El lector QA extractivo (mDeBERTa) solo se carga si se activa
+  470 MB, bge-reranker-v2-m3 int8 571 MB). El lector QA extractivo (mDeBERTa) solo se carga si se activa
   el opcional `v2.qa_highlights`; si no, ni el motor ni `ipsis models download` lo traen, y `ipsis models list`
   muestra lo que usa la configuración activa.
   Latencia medida de una consulta completa (v2; banco sintético de pasajes, 116 preguntas, 4 CPU de un
-  Intel Xeon a 2,1 GHz, 2026-10-16): español con bge-reranker-v2-m3, p50 604 ms y p95 749 ms; inglés con mMiniLM,
-  p50 349 ms y p95 620 ms. Ese banco tiene pasajes cortos: con documentos reales en español el p95 fue de 1,7 s
+  Intel Xeon a 2,1 GHz, 2026-10-16): p50 604 ms y p95 749 ms.
+  Ese banco tiene pasajes cortos: con documentos reales el p95 fue de 1,7 s
   (ver el [ADR 0003](../../decisions/0003-onnx-and-profiles.md)).
   Una consulta se acota con `v2.query_budget_ms` (2500 ms).
 - Red solo para descargar los modelos. Después el servicio funciona sin red.
@@ -120,7 +119,7 @@ Cada asistente es una carpeta con su configuración, sus documentos y su
 
 ```bash
 mkdir mi-asistente && cd mi-asistente
-ipsis init --language es \
+ipsis init \
   --assistant-name "Asistente de soporte" --domain-description "los manuales del producto"
 ipsis models download          # modelos del proyecto a la caché global (una sola vez por máquina)
 ipsis models verify          # carga cada modelo y hace una inferencia mínima
@@ -139,10 +138,7 @@ ipsis ask "¿Cada cuánto se cambia el filtro?"
 - **Privacidad:** un proyecto nuevo deja que cualquier visitante del widget lea el texto completo de los documentos y vea sus
   imágenes, firmas y fotos de personas incluidas. Para apagarlo:
   `ipsis configure document_reading=false document_images=false`, o en `/admin/panel`, pestaña Documentos.
-- **Idioma:** `es`, `en` y `pt` tienen paquete propio. Una variante regional
-  (`pt-br`) usa el de su idioma. Cualquier otro código ISO funciona con
-  reglas universales y textos en inglés. Sin `--language`, `ipsis init`
-  usa `en` (o `es` con `IPSIS_LANG=es`).
+- **Idioma:** ipsis trabaja solo en [español](configuracion.md#idioma).
 - **Atajo:** `ipsis serve ./mis-documentos` crea un proyecto privado en
   `.ipsis-project/`, carga los archivos, indexa si hace falta y sirve.
 
@@ -157,17 +153,17 @@ rechaza y el resto de la carpeta se carga igual.
 uv tool install --force --python 3.12 "ipsis[ocr] @ git+https://github.com/ClaudioH19/ipsis.git"
 ```
 
-Después instala el programa Tesseract con el idioma de tus documentos:
+Después instala el programa Tesseract con los datos del español:
 
 | Sistema | Comando |
 |---|---|
-| Debian/Ubuntu | `sudo apt install tesseract-ocr tesseract-ocr-spa tesseract-ocr-por` |
+| Debian/Ubuntu | `sudo apt install tesseract-ocr tesseract-ocr-spa` |
 | macOS | `brew install tesseract tesseract-lang` |
-| Windows | `winget install UB-Mannheim.TesseractOCR` (elige los idiomas en el instalador) |
+| Windows | `winget install UB-Mannheim.TesseractOCR` (elige Spanish en el instalador) |
 
 - Solo pasan por OCR las páginas sin texto; las digitales se leen como siempre.
-- El idioma del proyecto elige el del OCR (`es` → `spa`, `pt` → `por`,
-  `en` → `eng`), más inglés para siglas.
+- Lee en español (`spa`) y, si Tesseract tiene esos datos, también en inglés
+  (`eng`), por las siglas.
 - `ipsis load` e `ipsis index` muestran cada página a medida que la leen, con
   su **confianza** (el promedio de Tesseract sobre sus palabras, de 0 a
   100 %), y listan los archivos leídos con OCR. Bajo 85 % la página se marca
@@ -186,8 +182,7 @@ Después instala el programa Tesseract con el idioma de tus documentos:
 | `HF_HUB_OFFLINE=1` | Nunca usa la red. Si falta un modelo, el error dice qué hacer |
 | `IPSIS_ONNX_THREADS` | Hilos de onnxruntime por modelo |
 
-En una máquina sin red, crea en otra un proyecto con el
-mismo idioma, ejecuta ahí `ipsis models download` y copia la carpeta de la caché.
+En una máquina sin red, crea en otra un proyecto, ejecuta ahí `ipsis models download` y copia la carpeta de la caché.
 
 ## Qdrant
 

@@ -15,13 +15,13 @@ sintéticos o de textos públicos.
 `conversation_memory` ya funciona en el motor, la API, el widget y la consola ([ADR 0019](../decisions/0019-conversation-memory-in-v2.md)).
 Viene apagada. Queda:
 
-- **Corregir los seguimientos informales** (`tests/datos/banco_conversaciones/*/informales.yaml`): los propuso el mismo asistente
+- **Corregir los seguimientos informales** (`tests/datos/banco_conversaciones/es/informales.yaml`): los propuso el mismo asistente
   que construye el sistema, así que una persona tiene que revisar si alguien preguntaría así.
 - **Decidir si se enciende en los proyectos nuevos**, con la tabla del ADR y, mejor, con conversaciones reales. Los existentes no cambian solos.
 - **Que el caso que la persona pone al frente quede en el tema.** Hoy abrir «Práctica II» solo ayuda a reconocer el seguimiento;
   no se suma a la búsqueda.
 
-Lo que no se negocia al tocarla: `herencia_indebida` = 0 en los tres idiomas; lo heredado siempre se ve y se quita; solo se suman
+Lo que no se negocia al tocarla: `herencia_indebida` = 0; lo heredado siempre se ve y se quita; solo se suman
 palabras que la persona escribió y que están en los documentos; la conversación la emite el servidor; un cambio de tema no arrastra
 el anterior.
 

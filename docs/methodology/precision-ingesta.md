@@ -74,9 +74,9 @@ o peor): **no se cambia el modelo denso**. La discriminación está en el rerank
 | gte-multilingual-base | 0,71 | 0,50 | 2 216 |
 | bge-reranker-v2-m3, 10 candidatos | **0,86** | **0,79** | 1 874 |
 
-Decisión (2026-10-15): `medium` usa `bge-reranker-v2-m3` con 10 candidatos para español y portugués;
-mMiniLM para el resto. Costo medido: 85 ms por pasaje (frente a 21 ms), 560 MB en disco y RAM. Con los
-documentos reales: hit@1 0,786 → 0,857. En inglés no hay documentos reales para decidir.
+Decisión (2026-10-15): `medium` usa `bge-reranker-v2-m3` con 10 candidatos en español, el único
+idioma desde el 2027-01-02 ([ADR 0022](../decisions/0022-spanish-only.md)). Costo medido: 85 ms por pasaje (frente a 21 ms), 560 MB en disco y RAM. Con los
+documentos reales: hit@1 0,786 → 0,857.
 
 **Candidatos descartados** (licencia, tamaño o resultado): `jina-reranker-v2/v3` (CC-BY-NC),
 `Qwen3-Reranker-4B/8B` y `bge-reranker-v2-gemma` (2 a 9 B), Horizon small y base, Vela 1.0 (no superan a

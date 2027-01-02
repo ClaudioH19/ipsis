@@ -100,7 +100,7 @@ a minor change may break compatibility and is marked as such.
   state, under a fixed index that jumps to each question. `/ask` adds
   `question_groups`, `question_index` on each fragment and `unsearched_questions` (questions beyond
   `v2.multi_question.max_questions`, which the widget offers as one-click searches). The interrogative and link words are
-  in each language pack (`varias_preguntas`, with es, en and pt), never in the code. A single question is untouched.
+  in the language pack (`varias_preguntas`), never in the code. A single question is untouched.
   `v2.multi_question.enabled: false` restores the old behavior. The widget's own size budget moved from 41 to 44 KB gzip.
 - **`glass` preset: an iOS and macOS look.** Frosted-glass panel, hairline borders, large corners, rounded chat bubbles,
   a pill-shaped field and suggestions, a round send button, system blue and springy entrances and presses, in light and
@@ -119,15 +119,26 @@ a minor change may break compatibility and is marked as such.
 
 ### Removed
 
+- **ipsis works in Spanish only** ([ADR 0022](docs/decisions/0022-spanish-only.md)). **Breaking** for projects in English, Portuguese or
+  another language. Gone: their words, tones, guidance, help questions and dictionaries, the English messages of the terminal and
+  the panel, and the fallback for other languages. `language` is no longer a key of `assistant.yaml`; `ipsis init --language` and `IPSIS_LANG` are
+  ignored. Commands, files, keys and the API keep their names.
+  **Projects in Spanish answer the same,** without reindexing. A project in another language is read with the rules of Spanish: every
+  command says so, and `ipsis sync` rebuilds its index. Documents in other languages can still be loaded.
+  The package goes from 214 to 57 MB. `ipsis benchmark` no longer writes the language in its report (`schema_version` 5).
+- **The reranker per language** (`language_rerankers` and `language_rerank_candidates` in `profile_overrides`). Every project uses
+  bge-reranker-v2-m3; `rerank_candidates` changes how many sources it orders. The rerankers that only read English are no longer in the
+  model catalog.
+- **`laboratorio_reranker/`,** an unfinished experiment that the package did not use. It is in the git history, up to commit `cb1f34f`.
 - **There is no profile to choose** ([ADR 0003](docs/decisions/0003-onnx-and-profiles.md#update-removal-of-light-2027-01-02)). `light` is gone and
   every project uses what was `medium`: the same search plus a reranker that orders the sources. `ipsis profile`, the `profile`
   key of `ipsis configure` and the `--profile` option of the help are gone too; `ipsis init` and `ipsis models download` still accept
   `--profile`, without effect, so that scripts and existing `Dockerfile` keep working.
   **If your project said `profile: light`, run `ipsis models download` once:** until then the service does not answer, and
   `ipsis doctor` and `/ready` say what is missing. There is no need to reindex. The order of its sources
-  changes, each question takes longer (about 0.65 s in Spanish and 0.4 s in English on 4 CPUs, before under 0.05 s) and the service needs more memory
-  (about 2.0 GB in Spanish, before 1.3). On a small server, `profile_overrides.models.reranker: null` in `config/engine.yaml` works as
-  `light` did; it now also applies in Spanish and Portuguese, where it used to be ignored.
+  changes, each question takes longer (about 0.65 s on 4 CPUs, before under 0.05 s) and the service needs more memory
+  (about 2.0 GB, before 1.3). On a small server, `profile_overrides.models.reranker: null` in `config/engine.yaml` works as
+  `light` did; it used to be ignored in Spanish.
 - **The v1 engine is retired** ([ADR 0012](docs/decisions/0012-retire-the-v1-engine.md)). v2 is the only engine. Gone with
   v1: the answer cascade and its stages, the proactive alternatives (`posture.*` and `profile_overrides.alternatives`),
   `ipsis calibrate`, `config/calibration.yaml` and the calibration check of `ipsis doctor` and `ipsis profile`, the
@@ -172,7 +183,7 @@ a minor change may break compatibility and is marked as such.
   change. New projects get a paper palette; an existing `config/styles.yaml` keeps its own colors.
 - The assistant-messages banks lose `opened_source`, and the included phrases are at most 70 characters.
 - **Upgrading needs no action,** except `ipsis sync` once if you index spreadsheets or PDF, and `ipsis models download` if your project said
-  `profile: light` (see above and below). A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
+  `profile: light` (see above and below). A project in another language needs `ipsis sync` too. A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
   is not rebuilt. The v1 components, the `rendering`, `abstention` and `acceptance_criteria` sections, the v1
   `profile_overrides`, `posture` in `assistant.yaml` and an old `config/calibration.yaml` are ignored; delete them when
   you can. `config_version` stays 8.
@@ -212,16 +223,14 @@ a minor change may break compatibility and is marked as such.
 - **`ipsis benchmark` hides the same tables and columns as the project of the golden set.** It showed them all, so the places of
   the marked answers were others. `ipsis evaluate` asks to import the golden set again if the text of a document changed.
 - **The times of `ipsis evaluate` and `ipsis benchmark` were lower than the real ones:** they reused the vector of the question.
-- **"Your documents changed" is recognized in English too** by `ipsis evaluate`, `ipsis golden validate` and `ipsis doctor`.
 - **`ipsis configure document_reading=true` stores a yes or no**, not the text "true", and any other value is rejected.
 - **A missing database driver says how to install it**, and the container files that `ipsis deploy prepare` writes install ipsis from the current
   repository. `DEPLOY.md` explains that a server answers from the copy of the database and needs neither its address nor its driver.
 - **The console said things that were not true**: that a follow-up question keeps the topic, that `--diagnostics` shows signals and
-  tones, and that there is a "Search tips" button in the terminal. The help now names JSON and SQLite, and the profile description
-  comes in the language of the console.
+  tones, and that there is a "Search tips" button in the terminal. The help now names JSON and SQLite.
 - **Synonyms had no effect on the search, not even the ones declared in `config/domain.yaml`.** They were disconnected when the
   v1 engine was retired. A word of the question that is not in the documents is searched again as its synonyms that are:
-  the ones of the project count like the word itself, the language lists half and the packaged dictionaries (WordNet, thesauri
+  the ones of the project count like the word itself, the lists of the pack half and the packaged dictionaries (WordNet, thesauri
   and Wiktionary) 0.3, only if two sources agree or Wiktionary gives it as a direct synonym. **This can change which sources come
   up and their order**; the text shown is still literal. In 3,731 questions not looked at before, 912 had a synonym: the right
   source went up in 18 and down in 9. `ipsis ask --diagnostics` shows what was added, and `v2.synonym_expansion: false` in

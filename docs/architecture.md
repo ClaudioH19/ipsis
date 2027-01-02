@@ -15,11 +15,10 @@ Three criteria guide the structure:
   test (`tests/test_arquitectura.py`) enforces the dependency rules.
 
 The source code (modules, functions and internal data) is written in
-Spanish, the language the project started in. Everything a user sees is in
-English, with Spanish as the second language: commands and messages
-(`IPSIS_LANG=es`), project files, the HTTP API, the widget and the admin
-panel. The translation between the two happens at the edges
-(`ipsis/configuracion/glosario.py`, `ipsis/recursos/mensajes/` and the API
+Spanish, and so is every text a user reads: messages, widget and admin panel
+([ADR 0022](decisions/0022-spanish-only.md)). The names a user types (commands,
+project files, keys and the HTTP API) are in English. The translation between
+the two happens at the edges (`ipsis/configuracion/glosario.py` and the API
 models).
 
 ## 1. Overview
@@ -99,7 +98,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `archivos.py` | Reads and writes project YAML through the glossary (atomic writes) |
 | `carga.py` | Loads and validates the configuration; copies the templates on `ipsis init` |
 | `migraciones.py` | Migrates older projects (folders, files and Spanish keys) |
-| `perfiles.py` | The standard models (`medium`) and `bm25`, used only by `ipsis benchmark` (models, budget, retrieval mode, per-language rerankers); merge with `engine.yaml` |
+| `perfiles.py` | The standard models (`medium`) and `bm25`, used only by `ipsis benchmark` (models, budget, retrieval mode, reranker candidates); merge with `engine.yaml` |
 | `personalidad.py` | `personality.yaml`: tone, avatar and the event catalog |
 | `rutas.py` | Relative paths of a project |
 | `variantes_modelos.py` | Alternative models to compare with the standard ones (development) |
@@ -108,13 +107,13 @@ Rules, checked by `tests/test_arquitectura.py`:
 
 | Module | What it does |
 |---|---|
-| `paquete.py` | Language packs (`es`, `en`, `pt`) and the universal fallback |
+| `paquete.py` | The Spanish pack and the changes of each project (`config/language.yaml`) |
 | `texto.py` | `terminos()` (the only path from text to terms) and `dividir_oraciones()` |
 | `lexico.py` | BM25, TF-IDF, MMR and the lexical coverage `s_cov` |
 | `consultas.py`, `lexico_base.py` | Content terms and generic words of a question |
 | `ortografia.py` | Typo correction towards the words of the documents ([lexical](methodology/lexical.md#typos)) |
 | `subpreguntas.py` | Splits a message with several questions ([ADR 0014](decisions/0014-several-questions-in-one-message.md)) |
-| `sinonimos.py` | Synonyms for BM25: project groups, language lists and the dictionaries cut down to a corpus ([ADR 0017](decisions/0017-synonyms-in-the-search.md)); lexical provenance hash |
+| `sinonimos.py` | Synonyms for BM25: project groups, the lists of the pack and the dictionaries cut down to a corpus ([ADR 0017](decisions/0017-synonyms-in-the-search.md)); lexical provenance hash |
 | `entidades.py` | Universal and pack entities (dates, amounts, deadlines, references) |
 | `dominio.py` | Your own domain rules (`domain.yaml`) |
 | `tonos.py` | Answer tones, their linter and neutrality |
@@ -205,8 +204,8 @@ production), `despliegue` and `publico` (public ↔ internal names).
 
 ### `recursos/` — data shipped in the package
 
-`plantillas/` (what `ipsis init` copies), `mensajes/` (the en/es message
-catalog), `idiomas/`, `tonos/<language>/`, `voz/` (interface messages),
+`plantillas/` (what `ipsis init` copies), `mensajes/` (the message
+catalog), `idiomas/es.yaml`, `tonos/es/`, `voz/` (interface messages),
 `sinonimos/`, `perfiles/`, `estilos/`, `avatares/` (Folio) and `despliegue/`
 (templates of `ipsis deploy prepare`).
 
@@ -217,7 +216,7 @@ flowchart TD
     P([Question]) --> C{courtesy}
     C -- "hello, thanks, help…" --> RF([Fixed answer])
     C -- no --> PR["preparation<br/>typo correction against<br/>the corpus vocabulary"]
-    WN[("synonyms<br/>project, language and dictionaries")] -.->|"only for a word absent from the corpus"| R
+    WN[("synonyms<br/>project, pack and dictionaries")] -.->|"only for a word absent from the corpus"| R
     PR --> R["retrieval<br/>original e5 vector + expanded BM25<br/>RRF fusion, spelling variants interleaved"]
     R --> CT["context<br/>neighboring literal passages<br/>(read from the document, not re-indexed)"]
     CT --> RR["reranking<br/>cross-encoder, progressive,<br/>inside the query budget"]
@@ -227,7 +226,7 @@ flowchart TD
     RD --> S([Ranked literal sources + diagnostics])
 ```
 
-Every project runs every stage with the same models; the reranker depends on the language ([ADR 0003](decisions/0003-onnx-and-profiles.md)).
+Every project runs every stage with the same models ([ADR 0003](decisions/0003-onnx-and-profiles.md)).
 
 v2 does not decide whether a question "has an answer": it publishes the
 ranked literal sources for a person to review, with their citations, and says
@@ -240,8 +239,8 @@ In detail: [ranked sources](methodology/fuentes-v2.md).
 
 ### Understanding the question
 
-Two small, model-free pieces prepare the question, with the language pack's
-rules (`ipsis/recursos/idiomas/<language>.yaml`) and the corpus statistics.
+Two small, model-free pieces prepare the question, with the rules of
+the Spanish pack (`ipsis/recursos/idiomas/es.yaml`) and the corpus statistics.
 Nothing is generated and the question the user wrote is the one that is
 searched:
 
@@ -275,7 +274,7 @@ flowchart LR
 
 `ipsis index` rebuilds everything beside the current index and switches to it at
 the end; `ipsis sync` does it only if something changed. `ipsis doctor` compares the manifest with
-the models and the language, and a fingerprint of the documents with the
+the models and the stemmer, and a fingerprint of the documents with the
 indexed one, to tell when reindexing is needed.
 
 ## 6. Service and widget
@@ -286,7 +285,7 @@ sequenceDiagram
     participant W as Widget (Shadow DOM)
     participant S as Service
     participant M as Engine
-    W->>S: GET /config (language texts, tone, placement, avatar)
+    W->>S: GET /config (texts, tone, placement, avatar)
     U->>W: types the question
     W->>W: avatar typing → sent → thinking
     W->>S: POST /ask {question, session_id}
@@ -303,7 +302,7 @@ sequenceDiagram
 | `POST /ask` | The question |
 | `POST /document/read` · `POST /document/find` | Read around a source and search inside its document (`document_reading`) |
 | `GET /document/image/{image_id}` | An image of a published passage (`document_images`) |
-| `GET /config` | What the widget needs: language texts, tone microcopy, styles, placement and avatar |
+| `GET /config` | What the widget needs: texts, tone microcopy, styles, placement and avatar |
 | `GET /widget.js`, `/reader.js`, `/avatar.js`, `/styles.css`, `/avatars/*.avatar.json` | Static files (long cache in production) |
 | `GET /health` · `GET /ready` | Alive · ready, with the project diagnosis (503 when something blocks) |
 | `/admin/*`, `/admin/panel` | Personality, styles, status, documents and reindexing over HTTP, with a token and HTTPS |
@@ -349,4 +348,4 @@ Step by step in the [deployment guide](guide/deployment.md).
 | Facade (use cases) | `aplicacion/*` | CLI and API share the logic |
 | Layered configuration | `configuracion/perfiles.py` | packaged values ← `engine.yaml` |
 | Value objects | `nucleo/esquemas.py` | Every piece of data crossing a boundary is strict Pydantic |
-| Glossary at the edges | `configuracion/glosario.py`, `recursos/mensajes/` | English for users, internal names for the code |
+| Glossary at the edges | `configuracion/glosario.py`, `recursos/mensajes/` | English names for users, internal names for the code |

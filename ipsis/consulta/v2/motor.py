@@ -243,13 +243,13 @@ class MotorV2:
         from ipsis.lenguaje.voz import categoria_cortesia, respuesta_fija, voz_del_widget
 
         with self._etapa("cortesia", ctx):
-            ayuda = respuesta_fija(pregunta, getattr(self.idioma, "codigo", "en"))
+            ayuda = respuesta_fija(pregunta)
             categoria = None if ayuda else categoria_cortesia(pregunta, self.plantillas)
         if categoria or ayuda:
             from ipsis.consulta.variantes import elegir
 
             if categoria:
-                banco = voz_del_widget(getattr(self.idioma, "codigo", "en"))["messages"]
+                banco = voz_del_widget()["messages"]
                 mensaje = elegir(categoria, banco[categoria], pregunta)
             else:
                 categoria, mensaje = "help", ayuda

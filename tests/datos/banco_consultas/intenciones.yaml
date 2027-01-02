@@ -1,5 +1,4 @@
 # Etiquetas semánticas de preguntas, independientes de la respuesta disponible.
-# Claves sin prefijo de idioma: es/en/pt plantean las mismas relaciones.
 # null: duración, frecuencia, horario, cantidad simple, descripción u otra
 # relación que ninguna de las siete intenciones representa suficientemente.
 # Elegir umbrales solo con dev; test se informa sin ajustarlos.

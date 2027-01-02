@@ -16,7 +16,7 @@ ASISTENTE = Path("config/assistant.yaml")
 def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("ipsis.configuracion.esquemas._AVISADO_LIGHT", False)
-    assert main(["init", "--language", "es"]) == 0
+    assert main(["init"]) == 0
     return tmp_path
 
 

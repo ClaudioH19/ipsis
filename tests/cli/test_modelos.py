@@ -15,9 +15,9 @@ from ipsis.cli import main
 from apoyo import escribir_proyecto, leer_proyecto
 
 E5_SMALL, E5_BASE = "intfloat/multilingual-e5-small", "intfloat/multilingual-e5-base"
-MMARCO, BGE = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "onnx-community/bge-reranker-v2-m3-ONNX"
+BGE = "onnx-community/bge-reranker-v2-m3-ONNX"
 LECTOR = "dewdev/mdeberta-v3-base-squad2-onnx"
-MEDIUM = [E5_SMALL, MMARCO, LECTOR]
+MEDIUM = [E5_SMALL, BGE, LECTOR]
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def _descargas(llamadas) -> list[str]:
 
 
 def _proyecto(sin_reranker: bool = False) -> None:
-    assert main(["init", "--language", "en"]) == 0
+    assert main(["init"]) == 0
     if sin_reranker:
         motor = Path("config/engine.yaml")
         escribir_proyecto(motor, {**leer_proyecto(motor), "ajustes_perfil": {"modelos": {"reranker": None}}})
@@ -80,7 +80,7 @@ def test_default_v2_descarga_solo_los_modelos_que_ejecuta(hub):
     _proyecto()
     assert leer_proyecto(Path("config/engine.yaml"))["pipeline"] == "v2"
     assert main(["models", "download"]) == 0
-    assert _descargas(hub) == [E5_SMALL, MMARCO]
+    assert _descargas(hub) == [E5_SMALL, BGE]
 
 
 def test_lista_sus_roles_con_datos_del_catalogo_y_estado_de_cache(hub, capsys, monkeypatch):
@@ -98,7 +98,6 @@ def test_lista_sus_roles_con_datos_del_catalogo_y_estado_de_cache(hub, capsys, m
         spec = obtener(id_hf)
         assert id_hf in bloques[rol] and spec.licencia in bloques[rol]
         assert spec.archivo_onnx("aarch64") in bloques[rol]  # el ONNX de la CPU actual
-    assert "onnx/model_qint8_arm64.onnx" in bloques["reranker"]
     assert "Caché:      disponible" in bloques["denso"] and "Caché:      falta" in bloques["reranker"]
     assert "Acción: ipsis models download" in salida
 
@@ -149,7 +148,7 @@ def test_los_dockerfile_ya_generados_siguen_descargando_los_modelos(hub, perfil)
     _proyecto()
     hub.clear()
     assert main(["models", "download", "--profile", perfil]) == 0
-    assert set(_descargas(hub)) <= {MMARCO}  # dentro del proyecto, los suyos: sin el lector
+    assert set(_descargas(hub)) <= {BGE}  # dentro del proyecto, los suyos: sin el lector
 
 
 def test_sin_red_falla_con_un_mensaje_accionable(hub, capsys, monkeypatch):
@@ -177,7 +176,7 @@ def test_verificar_falta_un_modelo_y_no_lo_descarga(hub, capsys, monkeypatch):
     capsys.readouterr()
     assert main(["models", "verify"]) == 1
     salida = capsys.readouterr().out
-    assert f"{E5_SMALL:45} OK" in salida and f"{MMARCO:45} FALTA" in salida
+    assert f"{E5_SMALL:45} OK" in salida and f"{BGE:45} FALTA" in salida
     assert "Acción: ipsis models download" in salida
     assert _descargas(hub) == [E5_SMALL]
 
@@ -215,7 +214,7 @@ def test_inferencia_invalida_identifica_al_modelo(hub, capsys, monkeypatch):
     capsys.readouterr()
     assert main(["models", "verify"]) == 1
     lineas = capsys.readouterr().out.splitlines()
-    fila = next(i for i, linea in enumerate(lineas) if MMARCO in linea)
+    fila = next(i for i, linea in enumerate(lineas) if BGE in linea)
     assert lineas[fila].endswith("FALLA") and "puntaje inválido" in lineas[fila + 1]
     assert sum(linea.endswith(" OK") for linea in lineas) == 1
 
