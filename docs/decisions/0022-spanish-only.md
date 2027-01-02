@@ -23,9 +23,11 @@ three quarters of the package.
   existing `engine.yaml` are ignored.
 - **What reads the structure of a document still knows other languages:** "Chapter 2" as a title, "Table 2" as a caption, columns
   such as `email` or `password`. They are not a configuration, and documents and databases in Spanish have them too.
-- **The guides in English stay.** They describe the same product.
+- **The README and the guides are in Spanish only.** The ones in English said the same twice, and the two versions had already drifted
+  apart. The ADR, the architecture, the changelog and part of the methodology notes stay in English: they are for whoever works on the code.
 
-The banks in English and Portuguese, and the measurements with them in earlier ADR, are in the git history up to commit `cb1f34f`.
+The banks in English and Portuguese, and the measurements with them in earlier ADR, are in the git history up to commit `cb1f34f`; the guides
+in English, up to `bd5201d`.
 
 ## What changes for a project
 

@@ -9,9 +9,9 @@ está en [configuracion.md](configuracion.md).
 
 ```text
 ipsis init → ipsis models download → ipsis load → ipsis index → ipsis doctor → ipsis chat / ipsis serve
-                                                    ↑                  │
-                    documentos nuevos o cambiados ──┘                  ↓
-                                         ipsis ask / widget en tu sitio
+                                         ↑                                │
+   documentos nuevos, renombrados, cambiados o borrados → ipsis sync      ↓
+                                                 ipsis ask / el widget en tu sitio
 ```
 
 Opcional, para medir y ajustar:
@@ -124,6 +124,26 @@ van a stderr y la salida de los comandos a stdout; fuera de una terminal no
 hay animaciones ni códigos de color. `ipsis --help`, `ipsis help` y `/help`
 incluyen la instalación con uv, sin crear ni activar entornos manualmente.
 
+Enter resuelve comandos incompletos únicos y errores próximos, incluidos
+subcomandos: `/ser --demo --open` pasa a `/serve --demo --open` y
+`/widg the app search`, a `/widget theme apply search`. También funciona desde
+la shell: `ipsis ser --demo`. La consola muestra la interpretación, conserva
+argumentos, rutas y opciones, y no ejecuta nombres ambiguos: muestra las
+alternativas.
+
+`ipsis help serve` y `ipsis serve --help` muestran todas las opciones y sus
+ejemplos. La ayuda anidada admite `ipsis help widget theme apply`. Dentro de
+la terminal usa `/help serve` o `/help widget theme apply`; escribe `/serve `
+y pulsa Tab para ver opciones y descripciones. La ayuda conserva el motor
+cargado y no migra la configuración del proyecto.
+
+`ipsis serve` abre el widget con el tema del proyecto en `/widget/demo.html` y
+habilita `/admin/panel`. Si no hay un token de administración configurado,
+imprime uno temporal en la terminal; el modo de producción y los controles de
+acceso del widget se conservan. `--no-open` evita que se abra el navegador,
+`--no-demo` desactiva la página de prueba y tampoco la abre, y `--no-admin`
+desactiva el panel. Ver [la guía del widget](web.md).
+
 ## Mantener el índice al día
 
 El catálogo (`documents/catalog.yaml`) es de donde se construye el índice, así que borrar o renombrar un archivo a mano hace
@@ -171,21 +191,6 @@ Las planillas, los JSON y las bases SQLite se cargan con `ipsis load` o desde el
 Cada resultado conserva una fila completa con sus columnas y coordenadas;
 ver [formatos y límites](inventarios.md).
 
-`ipsis serve --demo` sirve la página con el tema del proyecto en
-`/widget/demo.html`; `ipsis serve --open` también la abre cuando está lista.
-Añade `--mode development` para habilitar el panel con un token temporal.
-
-Enter resuelve comandos incompletos únicos y errores próximos, incluidos
-subcomandos: `/widg the app search` pasa a `/widget theme apply search`.
-También funciona desde la shell: `ipsis ser --demo`. La consola muestra la
-interpretación, conserva argumentos y opciones, y no ejecuta nombres ambiguos.
-
-`ipsis help serve` y `ipsis serve --help` muestran todas las opciones y sus
-ejemplos. La ayuda anidada admite `ipsis help widget theme apply`. Dentro de
-la terminal usa `/help serve` o `/help widget theme apply`; escribe `/serve `
-y pulsa Tab para ver opciones y descripciones. La ayuda conserva el motor
-cargado y no migra la configuración del proyecto.
-
 | Comando | Qué hace |
 |---|---|
 | `ipsis load <archivo\|carpeta> [--database VARIABLE] [--include COLUMNA] [--exclude TABLA]` | Copia los documentos (PDF con texto, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON, SQLite) a `documents/` y los cataloga. Con `--database`, copia las tablas de la base cuya dirección está en esa variable de entorno: ver [Datos](inventarios.md). Si un archivo tiene el mismo nombre que otro ya cargado y distinto contenido, se agrega aparte: para retirar el anterior, marca `active: false` en `documents/catalog.yaml` |
@@ -196,7 +201,7 @@ cargado y no migra la configuración del proyecto.
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis serve [carpeta] [--host H] [--port P] [--reindex] [--mode production\|development] [--demo] [--open]` | Levanta la API y el widget. Con una carpeta de documentos, crea y prepara un proyecto privado en `.ipsis-project/`. `--mode`: ver [despliegue.md](despliegue.md#modos-de-ejecución-desarrollo-y-producción); en desarrollo, sin `IPSIS_ADMIN_TOKEN`, imprime un token temporal |
+| `ipsis serve [carpeta] [--host H] [--port P] [--reindex] [--mode production\|development] [--demo\|--no-demo] [--open\|--no-open] [--admin\|--no-admin]` | Levanta la API, abre el widget y habilita el panel de configuración. Con una carpeta de documentos, crea y prepara un proyecto privado en `.ipsis-project/`. Reutiliza `IPSIS_ADMIN_TOKEN` o imprime un token temporal para esta ejecución; `--no-admin` desactiva el panel. `--mode`: ver [despliegue.md](despliegue.md#modos-de-ejecución-desarrollo-y-producción) |
 | `ipsis chat [--diagnostics]` | Modo interactivo: preguntas y `/comandos` (ver arriba) |
 | `ipsis ask "<pregunta>" [--url URL] [--timeout S]` | Pregunta al servicio en marcha y muestra todas las fuentes, cada una con su pasaje |
 | `ipsis ask "<pregunta>" --diagnostics` | Ejecuta el motor localmente, sin servicio, y muestra además las etapas con su latencia, las erratas y los sinónimos aplicados, las evidencias y los candidatos con su lugar en cada etapa. En modo Qdrant local, detén `ipsis serve` antes |

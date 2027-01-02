@@ -14,10 +14,9 @@
 - [ ] Changes answers (I regenerated the characterization and explain it above)
 - [ ] Requires reindexing
 - [ ] Changes the configuration (`config_version` and its migration)
-- [ ] Updated `docs/guide/` (and `docs/es/guia/`) and `CHANGELOG.md`
+- [ ] Updated the guide in `docs/es/guia/` and `CHANGELOG.md`
 - [ ] Changes a default, a model or a supported format: the consistency tests in `tests/test_documentacion.py` pass
-      (standard models, `config_version`, formats, EN/ES sections, version badge)
-- [ ] English and Spanish documentation changed in the same commit
+      (standard models, `config_version`, formats, guide indexes, version badge)
 
 ## Principles
 

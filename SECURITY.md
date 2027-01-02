@@ -32,4 +32,4 @@ You will get an initial answer within 7 days.
 
 The widget's public key identifies an integration, but it is not a secret:
 the service's protection is completed at the proxy. Details in the
-[deployment guide](docs/guide/deployment.md).
+[deployment guide](docs/es/guia/despliegue.md) (in Spanish).

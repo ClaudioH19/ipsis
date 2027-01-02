@@ -323,7 +323,7 @@ flowchart LR
     Internet((Internet)) -- "443" --> CA
 ```
 
-Step by step in the [deployment guide](guide/deployment.md).
+Step by step in the [deployment guide](es/guia/despliegue.md) (in Spanish).
 
 ## 8. Auditing
 

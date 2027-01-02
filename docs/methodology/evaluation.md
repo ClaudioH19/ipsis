@@ -1,7 +1,7 @@
 # Evaluation banks and metrics
 
 How to know whether a change improves or worsens the search. Two kinds of banks: the ones of this repository, which test the
-software, and the [golden set](../guide/golden.md) of each project, which tests an installation with its own documents.
+software, and the [golden set](../es/guia/golden.md) of each project, which tests an installation with its own documents.
 
 ## The banks of the repository
 

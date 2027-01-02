@@ -64,13 +64,13 @@ See [herramientas/avatar/LEEME.md](herramientas/avatar/LEEME.md).
 - Actionable error messages: they say which command to run.
 - A new technique needs its [methodology note](docs/methodology/README.md),
   and an architecture decision its ADR in `docs/decisions/`.
-- Update the matching guide in `docs/guide/` (and its Spanish version in
-  `docs/es/guia/`) and the `CHANGELOG.md`, in the same commit. See
+- Update the matching guide in `docs/es/guia/` and the `CHANGELOG.md`, in the
+  same commit. The README and the guides are in Spanish only. See
   [Documentation follows the code](#documentation-follows-the-code).
 
 ## Documentation follows the code
 
-Some values live in code and are copied by hand into the READMEs and guides.
+Some values live in code and are copied by hand into the README and the guides.
 When the two disagree, the documentation is corrected, not the code. The
 sources of truth are:
 
@@ -83,20 +83,20 @@ sources of truth are:
 the first drift:
 
 - `test_cada_comando_aparece_en_la_guia_de_uso` and
-  `test_la_tabla_de_comandos_no_repite_filas`: every command is in both usage
-  guides, once;
+  `test_la_tabla_de_comandos_no_repite_filas`: every command is in the usage
+  guide, once;
 - `test_los_enlaces_relativos_de_la_documentacion_existen`: no broken link;
-- `test_la_documentacion_nombra_los_modelos_vigentes`: the READMEs and the
-  installation guides name the standard models;
+- `test_la_documentacion_nombra_los_modelos_vigentes`: the README and the
+  installation guide name the standard models;
 - `test_ejemplos_usan_la_config_version_vigente` and
   `test_la_guia_de_configuracion_describe_la_version_vigente`: examples, the
   stated version and the version table reach `CONFIG_VERSION`;
-- `test_formatos_soportados_en_los_readme` and
+- `test_formatos_soportados_en_el_readme` and
   `test_la_fila_de_ipsis_load_lista_todos_los_formatos`: every supported format
   is named;
-- `test_guias_en_y_es_tienen_las_mismas_secciones`: each guide in `docs/guide/`
-  has its Spanish twin with the same `##` sections;
-- `test_badge_de_version_coincide_con_pyproject`: the README badges show the
+- `test_cada_guia_esta_en_los_indices`: the README and `docs/es/README.md` link
+  every guide;
+- `test_badge_de_version_coincide_con_pyproject`: the README badge shows the
   released version.
 
 A model or format that the tests cannot name yet is added to `ALIAS_DE_MODELOS`

@@ -22,4 +22,4 @@ texts are configured and tested templates.
 - Free summaries and open synthesis are out of scope.
 - Interaction improves with statuses (`ok`, `related`, `no_answer`) and with
   tones: fixed templates, checked by a linter, that never assert facts (see
-  [personality.md](../guide/personality.md)).
+  [the guide to personality](../es/guia/personalidad.md)).

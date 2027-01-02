@@ -119,6 +119,10 @@ a minor change may break compatibility and is marked as such.
 
 ### Removed
 
+- **The README and the guides in English** (`docs/guide/`). `README.md` is now the one in Spanish and `README.es.md` is gone; the guides
+  are in `docs/es/guia/`. The usage and deployment guides were behind: they now say that `ipsis serve` opens the browser, turns on
+  the test page and the panel, and prints a temporary token also in production, with `--no-open`, `--no-demo` and `--no-admin`. What was
+  removed is in the git history, up to commit `bd5201d`.
 - **ipsis works in Spanish only** ([ADR 0022](docs/decisions/0022-spanish-only.md)). **Breaking** for projects in English, Portuguese or
   another language. Gone: their words, tones, guidance, help questions and dictionaries, the English messages of the terminal and
   the panel, and the fallback for other languages. `language` is no longer a key of `assistant.yaml`; `ipsis init --language` and `IPSIS_LANG` are
@@ -311,7 +315,7 @@ The presentation by result shape and the audio and video lane are on by default 
   compacts the earlier cards). The assistant message catalog grows from 118 to 142 messages (17 categories).
   The "clear answer" form is not used.
 - **Audio and video records** ([ADR 0011](docs/decisions/0011-media-records-in-a-separate-lane.md),
-  [guide](docs/guide/media.md)), on by default (`media.enabled: true`, `media.min_score: 0.874` in the schema and in `ipsis init`;
+  [guide](docs/es/guia/multimedia.md)), on by default (`media.enabled: true`, `media.min_score: 0.874` in the schema and in `ipsis init`;
   existing projects receive them with no `config_version` change; with no `media/` folder it does nothing). A person writes one
   YAML record per audio or video in `media/*.yaml` (`ipsis/ingesta/fichas.py`); `ipsis index` and `ipsis sync` index them in
   their own collection, a query searches them after the document sources, and the API returns the match as `media` and the

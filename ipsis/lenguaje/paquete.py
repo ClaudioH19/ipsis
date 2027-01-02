@@ -66,7 +66,7 @@ class VariasPreguntas(_Estricto):
 
 
 class GoldenInstrucciones(_Estricto):
-    """Textos de ``ipsis golden template`` (ver docs/guide/golden.md).
+    """Textos de ``ipsis golden template`` (ver docs/es/guia/golden.md).
 
     ``nota_respondible`` admite ``{terminos}`` (términos clave de la sección) y ``{documento}``."""
 

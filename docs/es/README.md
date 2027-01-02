@@ -1,7 +1,7 @@
 # Documentación en español
 
-Las guías de uso están traducidas. Las fichas metodológicas, las decisiones
-de arquitectura (ADR) y la arquitectura están en inglés, en
+Las guías de uso están solo en español. Las decisiones de arquitectura (ADR),
+la arquitectura y parte de las fichas metodológicas están en inglés, en
 [docs/](../README.md).
 
 | Guía | Contenido |
@@ -12,6 +12,8 @@ de arquitectura (ADR) y la arquitectura están en inglés, en
 | [Golden set](guia/golden.md) | Preguntas de prueba y evaluación |
 | [Web](guia/web.md) | Widget, ubicación, API JavaScript, CSP y avatar |
 | [Integraciones](guia/integraciones.md) | Ejemplos HTML, Astro, Svelte, React, Angular y Python; CORS, rutas y SSR |
+| [Datos](guia/inventarios.md) | Planillas, JSON y bases de datos: qué se reconoce, privacidad y límites |
+| [Audio y video](guia/multimedia.md) | Fichas, umbral y tarjeta del widget |
 | [Personalidad](guia/personalidad.md) | Tonos, Folio y panel `/admin` (también estado y documentos) |
 | [Despliegue](guia/despliegue.md) | Servidor con HTTPS, Docker, modos y lista antes de lanzar |
 

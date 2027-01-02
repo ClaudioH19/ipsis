@@ -198,7 +198,7 @@ costos de embeddings, búsqueda, cross-encoder y lector se miden por separado.
 | PDF: párrafos y listas | En el orden del archivo, también entre páginas. Las palabras cortadas al final del renglón se unen. El índice, los números de página y los encabezados repetidos (salvo el primero) quedan fuera del texto |
 | PDF: tablas | Las que el PDF declara, las que dibuja con líneas (celdas de varios renglones y combinadas incluidas) y las que solo separan sus columnas con espacio, fila por fila, cada cifra en su celda y con su signo. Una tabla dudosa queda como texto. Los nombres de las columnas solo se usan si se reconocen. Una tabla que cabe entera va en la misma fuente que el texto de su sección, y cada fila se busca también con el texto que la presenta y con el título que esté debajo («Tabla 2: …») |
 | PDF: páginas sin texto | Con OCR, como párrafos; sin OCR, con aviso, y un PDF escaneado entero se rechaza. Uno dañado o con contraseña, también. Parser `pdf-estructura-4` |
-| XLSX, XLS, CSV, TSV, JSON y SQLite | Registros completos con etiquetas y coordenadas, con las relaciones entre tablas resueltas; parser `tabular-2`, sin recalcular fórmulas. Ver [datos](../guide/inventories.md) |
+| XLSX, XLS, CSV, TSV, JSON y SQLite | Registros completos con etiquetas y coordenadas, con las relaciones entre tablas resueltas; parser `tabular-2`, sin recalcular fórmulas. Ver [datos](../es/guia/inventarios.md) |
 
 La tabla expresa capacidades de estructura, no comprensión de manuales,
 recetas, cuentos, leyes o diccionarios. Esos temas requieren evaluación real.

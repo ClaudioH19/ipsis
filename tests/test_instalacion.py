@@ -8,10 +8,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("ruta", [
-    "README.md", "README.es.md", "CONTRIBUTING.md",
-    "docs/es/guia/instalacion.md", "docs/guide/installation.md",
-    "docs/es/guia/despliegue.md", "docs/guide/deployment.md",
-    "docs/es/guia/configuracion.md", "docs/guide/configuration.md",
+    "README.md", "CONTRIBUTING.md",
+    "docs/es/guia/instalacion.md", "docs/es/guia/despliegue.md", "docs/es/guia/configuracion.md",
     "ipsis/recursos/mensajes/es.yaml",
     ".github/workflows/regresion-general.yml", "ipsis/recursos/despliegue/preparar/Dockerfile",
 ])

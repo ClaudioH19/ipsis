@@ -66,7 +66,7 @@ After=network.target
 User=ipsis
 WorkingDirectory=/srv/mi-asistente
 Environment=HF_HUB_OFFLINE=1
-ExecStart=/srv/venv/bin/ipsis serve --host 127.0.0.1 --port 8000
+ExecStart=/srv/venv/bin/ipsis serve --host 127.0.0.1 --port 8000 --no-open --no-demo
 Restart=on-failure
 
 [Install]
@@ -146,7 +146,7 @@ El servicio corre en uno de dos modos, con `ipsis serve --mode` o
 | Aspecto | `development` | `production` |
 |---|---|---|
 | Panel `/admin` por HTTP plano | permitido desde cualquier IP, con aviso | solo desde la propia máquina; desde fuera exige HTTPS |
-| Token de `/admin` | obligatorio; si no defines `IPSIS_ADMIN_TOKEN`, se imprime uno temporal al arrancar | obligatorio; sin `IPSIS_ADMIN_TOKEN` el panel no existe |
+| Token de `/admin` | obligatorio; si no defines `IPSIS_ADMIN_TOKEN`, `serve` imprime uno temporal | obligatorio; si no defines `IPSIS_ADMIN_TOKEN`, `serve` imprime uno temporal; `--no-admin` desactiva el panel |
 | Encabezados del proxy | se aceptan de la propia máquina | solo del proxy en `IPSIS_TRUSTED_PROXY` |
 | `/docs` (OpenAPI) | habilitado | deshabilitado salvo `IPSIS_DOCS=1` |
 | Archivos del widget | sin caché, para ver cambios al recargar | caché larga con versión |
@@ -155,6 +155,13 @@ El servicio corre en uno de dos modos, con `ipsis serve --mode` o
 Usa `development` en tu máquina o para probar en un VPS sin certificado.
 Usa `production` en cualquier servicio público. El modo no cambia las
 respuestas del asistente.
+
+`ipsis serve` habilita la página de prueba y el panel, y abre el navegador. En
+un servidor usa `--no-open --no-demo`, y añade `--no-admin` si no necesitas el
+panel. Para una credencial que no cambie, define `IPSIS_ADMIN_TOKEN`: los
+tokens temporales cambian en cada arranque y no se guardan en el proyecto. Si
+arrancas la aplicación ASGI directamente con `crear_app`, manda solo lo que
+digan las variables de entorno.
 
 Variables del modo y del panel `/admin`:
 
@@ -168,18 +175,19 @@ Variables del modo y del panel `/admin`:
 | `IPSIS_SOURCE_URL` | URL de tu código fuente (AGPL §13) a la que redirige `GET /source`. Por defecto, este repositorio |
 
 Tras 5 tokens incorrectos, la IP queda bloqueada 15 minutos. Cada cambio
-queda en `.ipsis/logs/admin.jsonl` (el panel también sube documentos de hasta 20 MiB
-y reindexa: trata el token como una credencial de despliegue; mientras se recarga el motor `/ask`
-responde 503, así que reindexa fuera de horas de uso): fecha, IP, acción y claves, nunca el
-token. `ipsis doctor` revisa el modo: avisa en desarrollo y da error con un
-token corto.
+queda en `.ipsis/logs/admin.jsonl`: fecha, IP, acción y claves, nunca el
+token. El panel también sube documentos (de hasta 20 MiB cada uno: PDF, DOCX,
+MD, TXT, XLSX, XLS, CSV, TSV, JSON o SQLite) y reindexa: trata el token como
+una credencial de despliegue. Mientras se recarga el motor, `/ask` responde
+503, así que reindexa fuera de las horas de uso. `ipsis doctor` revisa el modo:
+avisa en desarrollo y da error con un token corto.
 
 En un VPS con Caddy delante:
 
 ```bash
 export IPSIS_ADMIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export IPSIS_TRUSTED_PROXY=127.0.0.1      # Caddy en la misma máquina
-ipsis serve --mode production
+ipsis serve --mode production --no-open --no-demo
 ```
 
 Para rotar el token, cámbialo y reinicia el servicio.

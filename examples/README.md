@@ -1,9 +1,9 @@
 # Web integration examples
 
 The examples use the same Web Component and do not duplicate the interface.
-Follow the complete integration guide in [English](../docs/guide/integrations.md)
-or [Spanish](../docs/es/guia/integraciones.md) for assistant setup, CORS,
-copyable components, SSR, routing and deployment.
+Follow the complete [integration guide](../docs/es/guia/integraciones.md)
+(in Spanish) for assistant setup, CORS, copyable components, SSR, routing and
+deployment.
 
 - `html/`: a static page; change `API` in `config.js` and serve it over HTTP.
 - `react/`: a Vite app with a React adapter that listens to the component's

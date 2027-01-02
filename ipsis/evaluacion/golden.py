@@ -2,7 +2,7 @@
 
 El cliente escribe preguntas y copia la respuesta tal cual del documento; aquí
 se ubica ese texto en el corpus, se calculan los offsets y se arma el banco
-versionado (``ipsis.evaluacion.banco``). Ver docs/guide/golden.md.
+versionado (``ipsis.evaluacion.banco``). Ver docs/es/guia/golden.md.
 
 Nada de esto entrena: el golden solo mide.
 """

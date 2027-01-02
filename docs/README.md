@@ -3,11 +3,10 @@
 | Folder | Contents |
 |---|---|
 | [architecture.md](architecture.md) | Modules, flows and diagrams |
-| [guide/](guide/) | How to install, use, configure, evaluate, customize and deploy the assistant |
+| [es/](es/README.md) (es) | The guides: how to install, use, configure, evaluate, customize and deploy the assistant |
 | [methodology/](methodology/README.md) | One note per technique: what it does, how, limits and tests |
 | [decisions/](decisions/) | Numbered architecture decision records (ADR) |
 | [plan/](plan/README.md) (es) | What is still open, and nothing else |
-| [es/](es/README.md) | The guides in Spanish |
 
 ## Architecture
 

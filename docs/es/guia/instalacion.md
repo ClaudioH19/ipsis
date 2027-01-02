@@ -211,7 +211,7 @@ modos de desarrollo y producción y el panel `/admin`) está en
 ## Licencia
 
 El proyecto es AGPL-3.0 (`AGPL-3.0-only`), la misma licencia que la librería
-del avatar. Detalle en la sección Licencia del [README](../../../README.es.md):
+del avatar. Detalle en la sección Licencia del [README](../../../README.md):
 
 - instalarlo sin cambios en tu VPS no te impone obligaciones nuevas;
 - si lo modificas y lo ofreces como servicio, debes publicar tus cambios y

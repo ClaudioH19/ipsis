@@ -6,7 +6,7 @@ propio bloque y las citas van debajo. Cada tono vive en
 ``ipsis/recursos/tonos/es/<tono>.yaml`` con 18 situaciones; cada paquete
 incluido cumple ``CUOTAS_PAQUETE`` (más variantes donde más se repiten) y las
 de un proyecto, al menos una. El linter de este módulo hace cumplir las reglas del
-catálogo (``docs/guide/personality.md``).
+catálogo (``docs/es/guia/personalidad.md``).
 
 Un proyecto puede sobrescribir situaciones en
 ``config/personality.yaml::tono.plantillas``. Las sobrescrituras de
