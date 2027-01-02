@@ -1,11 +1,12 @@
-"""Casos dentro de una misma fuente: qué se reconoce, cuándo la pregunta deja abierto cuál es y cuándo se calla."""
+"""Casos dentro de una misma fuente: qué se reconoce, cuándo la pregunta deja abierto cuál es y qué se ve de cada uno."""
 from __future__ import annotations
 
 from types import SimpleNamespace
 
 import pytest
 
-from ipsis.consulta.v2.casos import MAX_RETROCESO, caso_por_decir, casos_de, habla_sin_precisar
+from ipsis.consulta.v2.casos import (CASOS_A_LA_VISTA, EXTRACTO, MAX_RETROCESO, PARA_TERMINAR, POR_CASO, caso_por_decir,
+                                     casos_a_la_vista, casos_de, habla_sin_precisar)
 from ipsis.consulta.v2.coincidencias import menciona, palabras_de
 from ipsis.lenguaje.paquete import cargar_paquete
 
@@ -28,7 +29,8 @@ def _nombres(texto, idioma="es"):
 def _por_decir(texto, pregunta, actual=0, idioma="es"):
     paquete = PAQUETES[idioma]
     palabras = palabras_de(pregunta, paquete)
-    return caso_por_decir(texto, pregunta, actual, paquete, lambda nombre: menciona(palabras, pregunta, nombre, paquete))
+    hallado = caso_por_decir(texto, pregunta, actual, paquete, lambda nombre: menciona(palabras, pregunta, nombre, paquete))
+    return hallado and hallado.desde
 
 
 # --- qué son casos ---------------------------------------------------------------
@@ -73,6 +75,19 @@ def test_lo_que_solo_empieza_parecido_no_son_casos(idioma, texto):
 def test_las_posiciones_son_las_del_texto_literal():
     casos = casos_de(FILAS, PAQUETES["es"])[0].casos
     assert [FILAS[c.inicio:c.fin].split(" | ")[0] for c in casos] == ["ME4901", "ME5901", "ME6901"]
+
+
+@pytest.mark.parametrize("idioma, texto, rotulos", [
+    ("es", PARRAFOS, ["práctica industrial", "práctica profesional"]),
+    ("es", FILAS, ["Práctica profesional I", "Práctica profesional II", "Práctica profesional III"]),
+    ("es", RECURSOS, ["recurso de reposición", "recurso contencioso-administrativo"]),
+    ("es", "Excepcionalmente, la beca interna podrá durar un año. Excepcionalmente, la beca externa podrá durar dos años.",
+     ["beca interna", "beca externa"]),
+    ("en", "Contract staff are paid monthly by transfer.\nPermanent staff are paid weekly by cheque.", ["Contract staff", "Permanent staff"]),
+    ("pt", "- O estágio  obrigatório deverá durar oito semanas.\n- O estágio opcional deverá durar dez semanas.",
+     ["estágio  obrigatório", "estágio opcional"])])
+def test_el_nombre_de_cada_caso_se_lee_con_su_sustantivo_y_tal_como_esta_escrito(idioma, texto, rotulos):
+    assert [texto[slice(*c.rotulo)] for c in casos_de(texto, PAQUETES[idioma])[0].casos] == rotulos
 
 
 @pytest.mark.parametrize("paquete", [None, SimpleNamespace(), SimpleNamespace(enlaces_de_nombre=[])])
@@ -132,3 +147,85 @@ def test_el_extracto_retrocede_al_primer_caso_solo_si_esta_cerca():
 def test_si_los_casos_quedan_lejos_de_lo_que_coincidio_no_se_anuncian():
     texto = PARRAFOS + "\n" + "El informe se entrega al terminar la práctica. " * 20
     assert _por_decir(texto, "¿Cuándo se entrega el informe de la práctica?", len(texto) - 200) is None
+
+
+# --- qué se ve de cada uno ------------------------------------------------------
+
+def _caso(nombre, largo):
+    """Un párrafo de ``largo`` caracteres sobre la práctica de ese nombre."""
+    return (f"La práctica {nombre} deberá durar " + "ocho semanas seguidas " * 60)[:largo - 1].rstrip().ljust(largo - 1, "s") + "."
+
+
+def _ver(texto, visible=None, tablas=()):
+    casos = casos_de(texto, PAQUETES["es"])[0].casos
+    return casos_a_la_vista(texto, casos, visible or (0, min(len(texto), EXTRACTO)), tablas)
+
+
+def test_si_caben_todos_solo_se_dice_donde_estan():
+    industrial, profesional = PARRAFOS.split("\n")
+    vistos = _ver(PARRAFOS)
+    assert [PARRAFOS[c["offset_start"]:c["offset_end"]] for c in vistos] == [industrial, profesional]
+    assert [PARRAFOS[c["name_start"]:c["name_end"]] for c in vistos] == ["práctica industrial", "práctica profesional"]
+    assert not any("excerpt_end" in c for c in vistos)
+
+
+def test_si_no_caben_se_ve_como_empieza_cada_uno_sin_cortar_palabras():
+    texto = "\n".join([_caso("industrial", 420), _caso("profesional", 420)])
+    vistos = _ver(texto)
+    partes = [texto[c["offset_start"]:c["excerpt_end"]] for c in vistos]
+    assert partes[0].startswith("La práctica industrial") and partes[1].startswith("La práctica profesional")
+    assert all(EXTRACTO // 2 - 40 <= len(p) <= EXTRACTO // 2 for p in partes)
+    assert all(texto[c["excerpt_end"]].isspace() and not p[-1].isspace() for c, p in zip(vistos, partes))
+
+
+def test_lo_que_no_usa_un_caso_corto_queda_para_el_largo():
+    texto = "\n".join([_caso("industrial", 90), _caso("profesional", 900)])
+    corto, largo = _ver(texto)
+    assert corto["excerpt_end"] == corto["offset_end"] and largo["excerpt_end"] - largo["offset_start"] > EXTRACTO - 90 - 40
+
+
+def test_si_a_un_caso_le_falta_poco_se_ve_entero():
+    texto = "\n".join([_caso("industrial", 400), _caso("profesional", EXTRACTO // 2 + PARA_TERMINAR)])
+    largo, casi = _ver(texto)
+    assert casi["excerpt_end"] == casi["offset_end"] and largo["excerpt_end"] < largo["offset_end"]
+
+
+def test_con_varios_casos_cada_uno_conserva_un_minimo_y_con_muchos_no_se_reparte():
+    def con(n):
+        return "\n".join(_caso(nombre, 300) for nombre in ("I", "II", "III", "IV", "V", "VI", "VII", "VIII")[:n])
+
+    vistos = _ver(con(CASOS_A_LA_VISTA))
+    assert len(vistos) == CASOS_A_LA_VISTA and all(c["excerpt_end"] - c["offset_start"] > POR_CASO - 40 for c in vistos)
+    demasiados = _ver(con(CASOS_A_LA_VISTA + 1))
+    assert len(demasiados) == CASOS_A_LA_VISTA + 1 and not any("excerpt_end" in c for c in demasiados)
+
+
+def test_repartir_nunca_esconde_lo_que_coincidio():
+    texto = "\n".join([_caso("industrial", 420), _caso("profesional", 900)])
+    segundo = texto.index("La práctica profesional")
+    assert all("excerpt_end" in c for c in _ver(texto, (segundo, segundo + EXTRACTO)))         # el segundo se ve desde su comienzo
+    hondo = _ver(texto, (segundo + 500, segundo + 1000))                                       # coincidió más adentro
+    assert len(hondo) == 2 and not any("excerpt_end" in c for c in hondo)
+
+
+def test_lejos_de_lo_que_coincidio_no_se_marca_a_medias():
+    """«Bandera Verde…» coincidió y no se reconoció como caso: marcar solo la blanca y la azul confundiría."""
+    texto = "Otra cosa que no es un caso. " * 20 + "\n" + PARRAFOS
+    assert _ver(texto, (0, EXTRACTO)) == [] and _ver(texto + "\n" + "Y el final. " * 60, (len(texto) + 50, len(texto) + 550)) == []
+    assert len(_ver(texto, (len(texto) - len(PARRAFOS) - 100, len(texto)))) == 2                # justo antes: su introducción
+
+
+def test_una_tabla_no_se_reparte():
+    filas = "\n".join(f"ME{n}901 | Práctica profesional {n} debería ser inscrita a tiempo. {'Detalle. ' * 40}| 7 créditos"
+                      for n in ("I", "II", "III"))
+    vistos = _ver(filas)
+    assert len(vistos) == 3 and not any("excerpt_end" in c for c in vistos)
+    texto = "\n".join([_caso("industrial", 420), _caso("profesional", 420)])
+    assert not any("excerpt_end" in c for c in _ver(texto, tablas=[(300, 380)]))                # o si hay una entre los casos
+
+
+def test_el_ultimo_caso_llega_al_final_de_su_linea_o_de_la_lista_que_abre():
+    cola = "\nEl informe se entrega en mayo."
+    assert _ver(PARRAFOS + cola)[-1]["offset_end"] == len(PARRAFOS)
+    abre = "La práctica industrial exige estos documentos:\n- Carta\nLa práctica profesional exige estos documentos:\n- Seguro\n- Plan"
+    assert [abre[c["offset_start"]:c["offset_end"]].count("\n- ") for c in _ver(abre)] == [1, 2]

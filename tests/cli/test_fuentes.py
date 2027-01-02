@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from ipsis.cli.comandos.chat import ComandoChat
-from ipsis.cli.fuentes import EXTRACTO, Pila, lineas_contexto, lineas_pasaje, lineas_pistas, lineas_respuesta, pintar
+from ipsis.cli.fuentes import (EXTRACTO, Pila, lineas_contexto, lineas_pasaje, lineas_pistas, lineas_respuesta, pintar,
+                               tramo_mostrado)
 
 RELLENO = "La inscripción se realiza en la secretaría durante las dos primeras semanas del semestre. " * 6
 DATO = "La {0} dura {1} horas cronológicas."
@@ -264,3 +265,30 @@ def test_un_motor_que_no_abre_no_cierra_la_conversacion(monkeypatch, capsys):
 
     salida, _ = conversar(monkeypatch, capsys, ["¿cuánto dura?", "/reload", "/context", "/help"], construir=construir)
     assert "índice ocupado" in salida and "/doctor" in salida and salida.count("Commands:") == 1
+
+
+def _con_casos(primero, segundo, **corte):
+    cuerpo = f"La práctica industrial {primero}\nLa práctica profesional {segundo}"
+    b = cuerpo.index("\n") + 1
+    lugares = [(0, b - 1, cuerpo.index("práctica industrial"), len("práctica industrial")),
+               (b, len(cuerpo), cuerpo.index("práctica profesional"), len("práctica profesional"))]
+    casos = [{"offset_start": 100 + i, "offset_end": 100 + f, "name_start": 100 + n, "name_end": 100 + n + m,
+              **({"excerpt_end": 100 + min(f, i + corte["hasta"])} if corte else {})} for i, f, n, m in lugares]
+    return {"doc_id": "d", "version": "1", "doc_titulo": "Reglamento", "seccion": "Art. 3", "texto": cuerpo, "offset_inicio": 100, "casos": casos}
+
+
+@pytest.mark.parametrize("publica", [False, True])
+def test_cada_caso_va_en_su_parrafo_con_su_nombre_en_negrita(publica):
+    f = _con_casos("dura ocho semanas.", "dura diez semanas.")
+    if publica:  # ``ipsis ask`` recibe los nombres de la API
+        f = {"doc_id": "d", "version": "1", "doc_title": "Reglamento", "section": "Art. 3", "text": f["texto"], "offset_start": 100, "cases": f["casos"]}
+    lineas = lineas_pasaje(Pila({"fragments" if publica else "fragmentos": [f]}, "x").abierta, 80, "")
+    assert texto(lineas) == "La práctica industrial dura ocho semanas.\n\nLa práctica profesional dura diez semanas."
+    assert [" ".join(t for t, estilo in linea if estilo == "clave") for linea in lineas if linea] == ["práctica industrial", "práctica profesional"]
+
+
+def test_si_no_caben_se_lee_el_comienzo_de_cada_caso():
+    f = _con_casos("dura ocho semanas. " + "Más detalles. " * 40, "dura diez semanas.", hasta=42)
+    pila = Pila(contrato(f), "x")
+    assert texto(lineas_pasaje(pila.abierta, 80)) == ("La práctica industrial dura ocho semanas. …\n\nLa práctica profesional dura diez semanas.")
+    assert tramo_mostrado(pila.abierta) == (100, 100 + len(f["texto"]))            # /context marca desde el primero hasta el último

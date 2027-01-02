@@ -8,6 +8,10 @@ a minor change may break compatibility and is marked as such.
 
 ### Added
 
+- **The start of each case, in sight** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md#update-2027-01-02-the-start-of-each-case)).
+  When the question does not say its case and the source tells several apart, the widget, `ipsis chat` and `ipsis ask` put each one in its own
+  paragraph with its name in bold. If they do not all fit, each one shows how it starts, and in the widget touching one opens the document at it.
+  In the API, optional `cases` in the first of `fragments`. The sources, their order and their text do not change, and there is no need to reindex.
 - **Cases are recognized inside one source** ([ADR 0010](docs/decisions/0010-presentation-by-result-shape.md#update-2027-01-01-cases-inside-one-source)).
   Real documents tell their cases apart in consecutive paragraphs or rows ("The industrial internship must…", "The professional
   internship must…"), not in separate sections. If the question does not say which one, the assistant says that it may depend on the case, and the

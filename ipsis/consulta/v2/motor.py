@@ -567,19 +567,25 @@ class MotorV2:
         return self._con_cursor(final, None)  # la continuación es de cada grupo, no del mensaje
 
     def _falta_decir_el_caso(self, pregunta, fragmento, menciona):
-        """Si la fuente distingue casos de lo que se pregunta y no se dijo cuál (``ipsis/consulta/v2/casos.py``). Si están cerca,
-        el extracto retrocede al primero para que se vean juntos."""
-        from ipsis.consulta.v2.casos import caso_por_decir
+        """Si la fuente distingue casos de lo que se pregunta y no se dijo cuál (``ipsis/consulta/v2/casos.py``). Dice dónde está
+        cada uno y, si están cerca, el extracto retrocede al primero para que se vean juntos."""
+        from ipsis.consulta.v2.casos import EXTRACTO, caso_por_decir, casos_a_la_vista
 
         base, desde = fragmento["offset_inicio"], fragmento["offset_coincidencia_inicio"]
         actual = fragmento.get("offset_extracto_inicio") or desde
-        inicio = caso_por_decir(fragmento["texto"], pregunta, actual - base, self.idioma, menciona)
-        if inicio is None:
+        hallado = caso_por_decir(fragmento["texto"], pregunta, actual - base, self.idioma, menciona)
+        if hallado is None:
             return False
-        if desde < base + inicio < actual:
-            fragmento["offset_extracto_inicio"] = base + inicio
-        elif base + inicio <= desde:
+        if desde < base + hallado.desde < actual:
+            fragmento["offset_extracto_inicio"] = base + hallado.desde
+        elif base + hallado.desde <= desde:
             fragmento.pop("offset_extracto_inicio", None)
+        hasta, ahora = fragmento["offset_coincidencia_fin"], fragmento.get("offset_extracto_inicio") or desde
+        visible = (desde, hasta) if hasta - desde <= EXTRACTO else (ahora, min(hasta, ahora + EXTRACTO))
+        tablas = [(b["offset_start"] - base, b["offset_end"] - base) for b in fragmento.get("bloques_fuente") or [] if b["kind"] == "table"]
+        casos = casos_a_la_vista(fragmento["texto"], hallado.casos, (visible[0] - base, visible[1] - base), tablas)
+        if casos:
+            fragmento["casos"] = [{clave: base + lugar for clave, lugar in c.items()} for c in casos]
         return True
 
     def _anadir_forma(self, resultado, ctx):

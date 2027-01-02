@@ -98,7 +98,8 @@ inicio de su frase si está a menos de 250 caracteres. El widget parte ahí, con
 entera. No usa modelos ni cambia fuentes, orden o texto, y no afirma que ese trozo responda. Falta cuando el trozo está al
 comienzo, en índices `legacy` y en clientes anteriores: entonces se muestra el comienzo, como antes. Las tablas no cambian.
 Si la primera fuente distingue casos y la pregunta no dice cuál, retrocede hasta el primero cuando está a menos de 250
-caracteres (ADR 0010).
+caracteres. Si aun así no se ven todos, los 500 caracteres se reparten entre ellos, con 110 como mínimo para cada uno (`cases` en la
+API; ADR 0010).
 
 Medido el 2026-12-23 en los bancos del repositorio (es, en, pt; 1.359 preguntas con respuesta), suponiendo publicada la
 sección correcta: ¿se ve entera la respuesta literal en 400 caracteres? Resultado en las 384 cuya sección no cabe:

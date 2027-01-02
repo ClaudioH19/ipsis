@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from itertools import islice
 
 from ipsis.lenguaje.lexico_base import plano
 
@@ -19,6 +20,10 @@ LETRAS_EN_COMUN = 4      # lo que mide, al menos, la palabra que los une: «de»
 GRUPOS_ABIERTOS = 6      # los casos de un grupo van seguidos
 A_LA_VISTA = 400         # caracteres: a menos de eso, el extracto alcanza a mostrar cómo empieza un caso
 MAX_RETROCESO = 250      # cuánto puede retroceder el extracto para mostrar el primero sin dejar fuera lo que coincidió
+EXTRACTO = 500           # lo que muestran el widget y la consola de una fuente
+POR_CASO = 110           # lo mínimo que se muestra de cada uno al repartir el extracto
+PARA_TERMINAR = 60       # si le falta eso o menos, se muestra entero
+CASOS_A_LA_VISTA = 6     # con más, repartirlo alarga demasiado la hoja
 
 _VINETA = re.compile(r"\s*(?:[-*+•‣◦▪●○■□➢✓·–—]\s*|"
                      r"\(?(?:\d{1,3}|[a-zA-Z]|[ivxIVX]{1,5})(?:\.\d{1,3})*[.)º°-]{1,2}\s*|"
@@ -34,6 +39,8 @@ class Caso:
     nombre: str  # lo que lo distingue: «industrial», «II»
     inicio: int
     fin: int
+    rotulo: tuple[int, int]  # dónde se lee su nombre con el sustantivo: «práctica industrial»
+    en_tabla: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,24 +86,26 @@ def _palabras(paquete) -> _Palabras:
         al_final=paquete.sustantivo_al_final)
 
 
-def _comienzos(texto: str) -> Iterator[tuple[int, int, str, int]]:
-    """``(inicio, fin, texto, columna)``: las frases (columna 0) y, en una fila, sus dos primeras celdas con algo detrás."""
+def _comienzos(texto: str) -> Iterator[tuple[int, int, int, str, int]]:
+    """``(inicio, fin, desde, texto, columna)``: las frases (columna 0) y, en una fila, sus dos primeras celdas con algo detrás.
+    ``desde`` es dónde empieza ese texto."""
     inicio = 0
     for linea in texto.split("\n"):
         fin = inicio + len(linea)
         if " | " in linea:
             celdas = [c for c in re.finditer(r"[^|]+", linea) if c[0].strip()]
             for columna, celda in enumerate(celdas[:-1][:2], start=1):
-                yield inicio, fin, celda[0], columna
+                yield inicio, fin, inicio + celda.start(), celda[0], columna
         elif linea.strip():
             cortes = [0, *(m.end() for m in _FRASE.finditer(linea)), len(linea)]
             for a, b in zip(cortes, cortes[1:]):
-                yield inicio + a, inicio + b, linea[a:b], 0
+                yield inicio + a, inicio + b, inicio + a, linea[a:b], 0
         inicio = fin + 1
 
 
-def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int, int, int, str] | None:
-    """``(desde, cuántas en a, cuántas en b, de qué)`` si los dos comienzos nombran casos de lo mismo."""
+def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int, int, int, str, int, int] | None:
+    """``(desde, cuántas en a, cuántas en b, de qué, dónde empieza el nombre, palabras que lo cierran)`` si los dos comienzos
+    nombran casos de lo mismo."""
     igual = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y or x in _CIERRES), min(len(a), len(b)))
     comun = a[:igual]
     comun = comun[len(comun) - comun[::-1].index(","):] if "," in comun else comun  # «Excepcionalmente, la práctica…»
@@ -124,7 +133,7 @@ def _cambia(a: list[str], b: list[str], celda: bool, p: _Palabras) -> tuple[int,
             continue
         if celda or all(len([w for w in resto[largo:] if w not in _CIERRES]) >= PALABRAS_QUE_SIGUEN
                         for resto in (despues_a, despues_b)):
-            return igual, n, m, de_que
+            return igual, n, m, de_que, igual if largo else igual - len(comun) + comun.index(de_que), largo
     return None
 
 
@@ -148,23 +157,30 @@ def casos_de(texto: str, paquete) -> list[Casos]:
         return []
     p = _palabras(paquete)
     grupos: list[dict] = []
-    for inicio, fin, comienzo, columna in _comienzos(texto):
-        escritas = _TOKEN.findall(comienzo[_VINETA.match(comienzo).end():])[:14]
-        palabras = [*_planas(escritas), "|"]
+    for inicio, fin, desde, comienzo, columna in _comienzos(texto):
+        escritas = list(islice(_TOKEN.finditer(comienzo, _VINETA.match(comienzo).end()), 14))
+        palabras = [*_planas([m[0] for m in escritas]), "|"]
+        nuevo = {"palabras": palabras, "escritas": escritas, "inicio": inicio, "fin": fin, "desde": desde, "columna": columna, "casos": []}
+
+        def caso(de: dict, igual: int, cuantas: int, nombre: int, cierran: int) -> Caso:
+            lugares = [(de["desde"] + m.start(), de["desde"] + m.end()) for m in de["escritas"]]
+            return Caso(" ".join(m[0] for m in de["escritas"][igual:igual + cuantas]), de["inicio"], de["fin"],
+                        (lugares[nombre][0], lugares[igual + cuantas + cierran - 1][1]), de["columna"] > 0)
+
         for g in reversed(grupos[-GRUPOS_ABIERTOS:]):
             hallado = _cambia(g["palabras"], palabras, columna > 0, p) if g["columna"] == columna else None
             if hallado is None or g["casos"] and hallado[0::3] != g["clave"]:
                 continue
-            igual, n, m, de_que = hallado
+            igual, n, m, de_que, nombre, cierran = hallado
             if not g["casos"]:
-                g["clave"] = (igual, de_que)
-                g["casos"].append(Caso(" ".join(g["escritas"][igual:igual + n]), g["inicio"], g["fin"]))
-            nombre = " ".join(escritas[igual:igual + m])
-            if plano(nombre) not in {plano(c.nombre) for c in g["casos"]}:
-                g["casos"].append(Caso(nombre, inicio, fin))
+                g["clave"] = hallado[0::3]
+                g["casos"].append(caso(g, igual, n, nombre, cierran))
+            otro = caso(nuevo, igual, m, nombre, cierran)
+            if plano(otro.nombre) not in {plano(c.nombre) for c in g["casos"]}:
+                g["casos"].append(otro)
             break
         else:
-            grupos.append({"palabras": palabras, "escritas": escritas, "inicio": inicio, "fin": fin, "columna": columna, "casos": []})
+            grupos.append(nuevo)
     return [Casos(g["clave"][1], tuple(g["casos"])) for g in grupos if len(g["casos"]) > 1]
 
 
@@ -190,8 +206,16 @@ def habla_sin_precisar(pregunta: str, de_que: str, paquete) -> bool:
     return bool(_sitios(escritas, de_que)) and _sin_precisar(escritas, de_que, _palabras(paquete))
 
 
-def caso_por_decir(texto: str, pregunta: str, actual: int, paquete, dice: Callable[[str], bool]) -> int | None:
-    """Si la respuesta depende de un caso que la pregunta no dice, dónde conviene empezar a leer; si no, ``None``.
+@dataclass(frozen=True)
+class PorDecir:
+    """Los casos entre los que falta elegir y dónde conviene empezar a leer."""
+
+    desde: int
+    casos: tuple[Caso, ...]
+
+
+def caso_por_decir(texto: str, pregunta: str, actual: int, paquete, dice: Callable[[str], bool]) -> PorDecir | None:
+    """Los casos de los que depende la respuesta, si la pregunta no dice cuál; si no, ``None``.
 
     ``actual`` es donde empieza lo que hizo coincidir la búsqueda: retrocede al primer caso solo si está cerca, para que se
     vean juntos sin dejar fuera lo que coincidió. ``dice`` responde si la pregunta nombra algo. Calla si nombra un caso, si
@@ -204,8 +228,57 @@ def caso_por_decir(texto: str, pregunta: str, actual: int, paquete, dice: Callab
         desde = grupo.casos[0].inicio if 0 < actual - grupo.casos[0].inicio <= MAX_RETROCESO else actual
         if not _sitios(escritas, grupo.de_que) or not any(desde <= c.inicio < desde + A_LA_VISTA for c in grupo.casos):
             continue
-        return desde if _sin_precisar(escritas, grupo.de_que, p) and not any(dice(c.nombre) for c in grupo.casos) else None
+        calla = not _sin_precisar(escritas, grupo.de_que, p) or any(dice(c.nombre) for c in grupo.casos)
+        return None if calla else PorDecir(desde, grupo.casos)
     return None
 
 
-__all__ = ["Caso", "Casos", "caso_por_decir", "casos_de", "habla_sin_precisar"]
+def _tramos(texto: str, casos: tuple[Caso, ...]) -> list[tuple[int, int]]:
+    """Cada caso hasta el siguiente; el último, hasta el final de su línea o, si abre una lista («:»), hasta el final."""
+    ultimo = texto.find("\n", casos[-1].fin - 1)
+    if ultimo < 0 or texto[:ultimo].rstrip().endswith(":"):
+        ultimo = len(texto)
+    fines = [*(c.inicio for c in casos[1:]), ultimo]
+    return [(c.inicio, c.inicio + len(texto[c.inicio:fin].rstrip())) for c, fin in zip(casos, fines)]
+
+
+def _cuotas(largos: list[int]) -> list[int]:
+    """Cuánto se ve de cada uno: el extracto a partes iguales, y lo que no usa un caso corto queda para los demás."""
+    cuotas, quedan = [0] * len(largos), EXTRACTO
+    for i, k in enumerate(sorted(range(len(largos)), key=largos.__getitem__)):
+        cuotas[k] = min(largos[k], max(POR_CASO, quedan // (len(largos) - i)))
+        quedan -= cuotas[k]
+    return cuotas
+
+
+def _hasta_una_palabra(texto: str, inicio: int, fin: int) -> int:
+    """El final más cercano, hacia atrás, que no deja una palabra a medias."""
+    corte = fin
+    while corte > max(inicio, fin - 40) and not (texto[corte:corte + 1].isspace() or not texto[corte:corte + 1]):
+        corte -= 1
+    return inicio + len(texto[inicio:corte].rstrip()) if corte > max(inicio, fin - 40) else fin
+
+
+def casos_a_la_vista(texto: str, casos: tuple[Caso, ...], visible: tuple[int, int], tablas: list[tuple[int, int]] = ()) -> list[dict]:
+    """Dónde está cada caso en ``texto``, para distinguirlos al mostrar la fuente, con las claves de ``cases`` en la API.
+
+    ``visible`` es lo que se ve sin repartir: empieza en lo que hizo coincidir la búsqueda. Si no alcanza para todos, cada uno
+    lleva además hasta dónde mostrarlo (``excerpt_end``), para que se vea cómo empieza. No se reparte una tabla (``tablas``), cuyas
+    filas ya los separan, ni más de ``CASOS_A_LA_VISTA``, ni cuando eso escondería lo que coincidió. Vacío si lo que coincidió
+    queda lejos de ellos: el grupo puede estar incompleto y marcaría solo algunos."""
+    tramos, (desde, hasta) = _tramos(texto, casos), visible
+    if desde < tramos[0][0] - MAX_RETROCESO or desde >= tramos[-1][1]:
+        return []
+    salida = [{"offset_start": a, "offset_end": b, "name_start": c.rotulo[0], "name_end": c.rotulo[1]} for c, (a, b) in zip(casos, tramos)]
+    if (desde <= tramos[0][0] and tramos[-1][1] <= hasta or len(casos) > CASOS_A_LA_VISTA or any(c.en_tabla for c in casos)
+            or any(a < tramos[-1][1] and tramos[0][0] < b for a, b in tablas)):
+        return salida
+    cortes = [b if a + n + PARA_TERMINAR >= b else _hasta_una_palabra(texto, a, a + n)
+              for (a, b), n in zip(tramos, _cuotas([b - a for a, b in tramos]))]
+    if any(a <= desde < corte for (a, _), corte in zip(tramos, cortes)):
+        for caso, corte in zip(salida, cortes):
+            caso["excerpt_end"] = corte
+    return salida
+
+
+__all__ = ["Caso", "Casos", "PorDecir", "caso_por_decir", "casos_a_la_vista", "casos_de", "habla_sin_precisar"]

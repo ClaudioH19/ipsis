@@ -121,3 +121,22 @@ Among `variants` pages, with the definition of that date, the first source was r
 - To enable `clear` later: measure `clear_margin` by profile with questions from real people (plan P5)
   and add the layout; nothing else changes.
 - The shape is computed on the first page only; "Keep searching" pages never carry it.
+
+## Update (2027-01-02): the start of each case
+
+The assistant said that there were several cases, but the sheet showed them as one block of text, and the last ones were cut or not seen.
+
+- The API says where each case is (`cases` in the first fragment, in document offsets), only when the question does not say which one.
+  The widget and the console put each one in its own paragraph, with its name in bold. No words or buttons are added.
+- If they do not all fit in the excerpt, its 500 characters are shared among them: the same for each one, at least 110, and what a short
+  case does not use is left for the others. A case that lacks 60 or less is shown whole. Each one ends in "…" if it goes on.
+- It is not shared in a table, whose rows already tell the cases apart, nor with more than six cases, which would make the sheet too long, nor
+  when that would hide what made the search match. The cases are then only marked, and not even that if they are far from what matched:
+  the group may be incomplete, and it would mark only some.
+- Touching a case opens the document at it.
+
+With 90 questions over 22 documents, the sources, their order and their text are the same. 22 have cases to mark; in 16 they did not
+all fit. All of them are now in sight in those 16, before in 6. The cost: each one may be cut earlier. In one with five cases none is
+read whole, before only the last one was.
+
+Only the cases of the first source are shared. If another part of the document has one more, it is not there.

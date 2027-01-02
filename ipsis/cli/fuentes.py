@@ -24,7 +24,7 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")  # un documento no debe 
 _CAMPOS_API = {
     "doc_title": "doc_titulo", "section": "seccion", "text": "texto", "offset_start": "offset_inicio",
     "scope": "alcance", "match_start": "offset_coincidencia_inicio", "match_end": "offset_coincidencia_fin",
-    "excerpt_start": "offset_extracto_inicio", "source_blocks": "bloques_fuente", "images": "imagenes",
+    "excerpt_start": "offset_extracto_inicio", "cases": "casos", "source_blocks": "bloques_fuente", "images": "imagenes",
     "matched_terms": "halladas", "missing_terms": "ausentes",
 }
 _FORMAS_API = {"variants": "variantes", "documents": "documentos", "clear": "clara", "neutral": "neutral"}
@@ -207,22 +207,23 @@ def _por_que(f: dict, textos: Textos) -> str:
     return " · ".join(textos[clave].format(terms=", ".join(dict.fromkeys(palabras))) for clave, palabras in partes if palabras)
 
 
-def _resaltar(texto: str, claves: frozenset[str], estilo: str = "pasaje") -> list[Trozo]:
-    """Esas palabras, en negrita, tal como aparecen en el texto."""
+def _resaltar(texto: str, claves: frozenset[str], estilo: str = "pasaje", nombre: tuple[int, int] = (0, 0)) -> list[Trozo]:
+    """Esas palabras y las de ``nombre``, en negrita, tal como aparecen en el texto."""
     partes, posicion = [], 0
-    for m in re.finditer(r"\w+", plegar(texto)) if claves else ():
-        if m.group() not in claves:
+    for m in re.finditer(r"\w+", plegar(texto)) if claves or nombre[1] > 0 else ():
+        if m.group() not in claves and not nombre[0] <= m.start() < nombre[1]:
             continue
         partes += [(texto[posicion:m.start()], estilo), (texto[m.start():m.end()], "clave")]
         posicion = m.end()
     return [p for p in [*partes, (texto[posicion:], estilo)] if p[0]]
 
 
-def _lineas_texto(texto: str, ancho: int | None, claves: frozenset[str] = frozenset()) -> list[list[Trozo]]:
+def _lineas_texto(texto: str, ancho: int | None, claves: frozenset[str] = frozenset(),
+                  nombre: tuple[int, int] = (0, 0)) -> list[list[Trozo]]:
     lineas: list[list[Trozo]] = []
     for a, b in _tramos(texto, ancho):
         if texto[a:b].strip():
-            lineas.append(_resaltar(texto[a:b], claves))
+            lineas.append(_resaltar(texto[a:b], claves, nombre=(nombre[0] - a, nombre[1] - a)))
         elif lineas and lineas[-1]:
             lineas.append([])  # un solo renglón en blanco entre párrafos
     while lineas and not lineas[-1]:
@@ -290,6 +291,9 @@ def tramo_mostrado(fuente: Fuente) -> tuple[int, int]:
     """Qué parte del documento se ve en la fuente abierta, como en el widget. Una tabla no se corta a lo ancho: si empieza
     en ella, se ve con sus columnas; si la alcanza, se ve hasta su final."""
     f = fuente.datos
+    casos = f.get("casos") or []
+    if casos and casos[0].get("excerpt_end"):
+        return casos[0]["offset_start"], casos[-1]["excerpt_end"]
     hasta, trozo = _coincidencia(f)[1], _desde_donde_coincidio(f)
     inicio, fin = trozo, min(hasta, trozo + EXTRACTO)
     for tabla in _tablas(f):
@@ -317,6 +321,17 @@ def _filas_mostradas(tabla: dict, trozo: int) -> list[dict]:
     return filas
 
 
+def _por_casos(casos: list[dict], inicio: int, fin: int, hasta: int) -> list[tuple[int, int, tuple[int, int], bool]]:
+    """``(desde, hasta, nombre, sigue)`` de cada párrafo: uno por caso y lo que se ve antes del primero. Si no caben todos, el
+    motor ya dijo hasta dónde mostrar cada uno."""
+    if casos[0].get("excerpt_end"):
+        return [(c["offset_start"], c["excerpt_end"], (c["name_start"], c["name_end"]), c["excerpt_end"] < c["offset_end"])
+                for c in casos]
+    nombres = {c["offset_start"]: (c["name_start"], c["name_end"]) for c in casos if inicio <= c["offset_start"] < fin}
+    cortes = sorted({inicio, *nombres})
+    return [(a, b, nombres.get(a, (0, 0)), b == fin < hasta) for a, b in zip(cortes, [*cortes[1:], fin])]
+
+
 def lineas_pasaje(fuente: Fuente, ancho: int | None, pregunta: str = "") -> list[list[Trozo]]:
     """El extracto literal de la fuente, con sus tablas en columnas."""
     f, texto, base = fuente.datos, fuente.datos["texto"], fuente.datos["offset_inicio"]
@@ -330,6 +345,15 @@ def lineas_pasaje(fuente: Fuente, ancho: int | None, pregunta: str = "") -> list
         if parte:
             lineas.extend([[], *parte] if lineas else parte)
 
+    if f.get("casos") and not tablas:
+        for a, b, nombre, sigue in _por_casos(f["casos"], inicio, fin, hasta):
+            parte = texto[a - base:b - base]
+            a, parte = a + len(parte) - len(parte.lstrip()), parte.strip()
+            antes = "… " if not lineas and a > desde else ""
+            final = (" …" if parte.endswith(".") else "…") if sigue else ""
+            lugar = len(antes) - a
+            agregar(_lineas_texto(antes + parte + final, ancho, claves, (nombre[0] + lugar, nombre[1] + lugar)))
+        return lineas
     for tabla in tablas:
         antes = texto[posicion - base:tabla["offset_start"] - base].strip()
         agregar(_lineas_texto(("… " if antes and posicion == inicio > desde else "") + antes, ancho, claves))

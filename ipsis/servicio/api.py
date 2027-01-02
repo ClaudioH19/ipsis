@@ -130,6 +130,16 @@ class TerminoHallado(BaseModel):
     forms: list[str]
 
 
+class CasoFuente(BaseModel):
+    """Uno de los casos que distingue la fuente («práctica industrial»), en offsets del documento."""
+
+    offset_start: int
+    offset_end: int
+    name_start: int
+    name_end: int
+    excerpt_end: Optional[int] = None
+
+
 class Fragmento(BaseModel):
     chunk_id: str
     doc_title: str
@@ -150,6 +160,9 @@ class Fragmento(BaseModel):
     match_end: Optional[int] = None
     # Dónde empieza el trozo que hizo coincidir la búsqueda, si no es el comienzo de la coincidencia: útil para un extracto.
     excerpt_start: Optional[int] = None
+    # Los casos entre los que falta elegir, si la pregunta no dice cuál. Con ``excerpt_end``, el extracto normal no alcanza a
+    # mostrarlos todos: se ve cada uno hasta ahí.
+    cases: Optional[list[CasoFuente]] = None
     truncated: Optional[bool] = None
     # Qué palabras de la pregunta están en esta fuente (con sus sinónimos) y cuáles no. Que falte una no dice que no responda.
     matched_terms: Optional[list[TerminoHallado]] = None
@@ -320,6 +333,7 @@ def respuesta_publica(contrato: dict, *, imagenes: bool = False) -> dict:
                 ("rasgos", "distinctive_terms"),
                 ("offset_coincidencia_inicio", "match_start"), ("offset_coincidencia_fin", "match_end"),
                 ("offset_extracto_inicio", "excerpt_start"),
+                ("casos", "cases"),
                 ("truncado", "truncated"), ("bloques_fuente", "source_blocks"),
                 ("indice_pregunta", "question_index")):
             if interno in f:

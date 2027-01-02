@@ -8,7 +8,7 @@ import pytest
 from ipsis.aplicacion.registro_base import LiteralOffsetsVerifier
 from ipsis.consulta.v2 import MotorV2
 from ipsis.nucleo.esquemas import ChunkRecord, RetrievalCandidate, RetrievalSignals
-from ipsis.servicio.api import RespuestaConsulta, respuesta_publica
+from ipsis.servicio.api import Fragmento, RespuestaConsulta, respuesta_publica
 
 PREGUNTA = "¿Cuántas horas dura la práctica?"
 
@@ -220,6 +220,20 @@ def test_el_extracto_deja_ver_los_dos_casos_y_no_se_mueve_si_ya_se_dijo_cual(es,
     assert "offset_extracto_inicio" not in sin_decir[0]                       # empieza en el primer caso
     assert dicho[0]["offset_extracto_inicio"] == dicho[0]["offset_inicio"] + segundo
     assert [f["chunk_id"] for f in sin_decir] == [f["chunk_id"] for f in dicho] == ["c1", "c2"]
+
+
+def test_la_api_dice_donde_esta_cada_caso_solo_si_falta_decir_cual(es):
+    largo = "\n".join(f"La práctica {n} deberá durar " + "ocho semanas seguidas " * 20 + "en total." for n in ("industrial", "profesional"))
+    for texto, reparte in ((DENTRO, False), (largo, True)):
+        motor = _motor([_con_texto(texto), OTRA_SECCION[1]], presentacion={"activo": True}, idioma=es)
+        sin_decir, dicho = (respuesta_publica(motor.consultar(p, "s").contrato_http)["fragments"]
+                            for p in ("¿Cuánto dura la práctica?", "¿Cuánto dura la práctica profesional?"))
+        casos = [Fragmento(**f).cases for f in sin_decir]
+        base = sin_decir[0]["offset_start"]
+        assert base and [texto[c.name_start - base:c.name_end - base] for c in casos[0]] == ["práctica industrial", "práctica profesional"]
+        assert all((c.excerpt_end is not None) is reparte and texto[c.offset_start - base:].startswith("La práctica") for c in casos[0])
+        assert casos[1] is None and not any("cases" in f for f in dicho)
+        assert sin_decir[0]["text"] == dicho[0]["text"] == texto
 
 
 @pytest.mark.parametrize("pregunta, esperada", [
