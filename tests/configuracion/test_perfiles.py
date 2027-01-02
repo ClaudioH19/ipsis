@@ -1,11 +1,11 @@
-"""Perfiles de instalación y su fusión por capas."""
+"""La configuración estándar de modelos y los ajustes del proyecto sobre ella."""
 from __future__ import annotations
 
 import pytest
 
 from ipsis.configuracion.carga import config_recuperacion
 from ipsis.configuracion.esquemas import validar_asistente, validar_motor
-from ipsis.configuracion.perfiles import PERFILES_INSTALABLES, cargar_perfil_instalacion, perfil_efectivo
+from ipsis.configuracion.perfiles import PERFILES, cargar_perfil_instalacion, perfil_efectivo
 
 
 def test_modelo_denso_del_ajuste_se_usa_al_indexar_y_consultar():
@@ -15,11 +15,11 @@ def test_modelo_denso_del_ajuste_se_usa_al_indexar_y_consultar():
     assert config_recuperacion(cfg, perfil="medium")["modelo"] == "onnx-community/harrier-oss-v1-270m-ONNX"
 
 
-def test_perfiles_cumplen_presupuestos_y_modelos():
-    light, medium = (cargar_perfil_instalacion(p) for p in PERFILES_INSTALABLES)
-    assert light.presupuesto_p95_ms <= 150 and light.modelos.reranker is None and light.modelos.lector is None
+def test_hay_una_configuracion_estandar_y_otra_de_diagnostico():
+    assert PERFILES == ("medium", "bm25")
+    medium, bm25 = (cargar_perfil_instalacion(p) for p in PERFILES)
     assert medium.presupuesto_p95_ms <= 1000 and medium.modelos.reranker and medium.modelos.lector
-    assert light.modelos.denso == medium.modelos.denso  # comparten índice
+    assert bm25.modelos.reranker is None and bm25.recuperacion_modo == "dispersa"
 
 
 def test_perfil_desconocido():
@@ -55,39 +55,46 @@ def test_el_modelo_denso_sale_del_perfil_si_no_se_fija():
     assert config_recuperacion(cfg, perfil="medium")["modelo"] == "intfloat/multilingual-e5-base"
 
 
-def test_proyecto_con_heavy_se_carga_como_medium():
-    assert validar_asistente({"config_version": 5, "nombre_asistente": "X", "perfil": "heavy"})["perfil"] == "medium"
+@pytest.mark.parametrize("retirado", ["light", "heavy"])
+def test_un_proyecto_con_un_perfil_retirado_usa_la_configuracion_estandar(retirado):
+    assert validar_asistente({"config_version": 8, "nombre_asistente": "X", "perfil": retirado})["perfil"] == "medium"
 
 
-def test_migracion_v2_asigna_light():
+def test_un_proyecto_que_no_nombra_perfil_usa_la_configuracion_estandar():
     v2 = {"config_version": 2, "nombre_asistente": "X", "perfil": "_generico"}
-    assert validar_asistente(v2)["perfil"] == "light"
+    assert validar_asistente(v2)["perfil"] == "medium"  # en v2, «perfil» era el de dominio
 
 
-# --- reranker propio de cada idioma (medium) ----------------------------------------------------------
+# --- reranker propio de cada idioma  ----------------------------------------------------------
 from ipsis.configuracion.perfiles import ajustes_de_idioma
 
 BGE = "onnx-community/bge-reranker-v2-m3-ONNX"
 MMARCO = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
 
-def test_medium_usa_bge_con_10_candidatos_en_espanol_y_portugues():
+def test_usa_bge_con_10_candidatos_en_espanol_y_portugues():
     for idioma in ("es", "pt", "es-CL", "PT"):
         ajustes, candidatos = ajustes_de_idioma("medium", None, idioma)
         assert ajustes == {"modelos": {"reranker": BGE}} and candidatos == 10
         assert perfil_efectivo("medium", ajustes).modelos.reranker == BGE
 
 
-def test_otros_idiomas_y_light_conservan_el_reranker_del_perfil():
+def test_otros_idiomas_conservan_el_reranker_del_perfil():
     assert ajustes_de_idioma("medium", None, "en") == (None, None)
     assert ajustes_de_idioma("medium", None, None) == (None, None)
-    assert ajustes_de_idioma("light", None, "es") == (None, None)
     assert perfil_efectivo("medium", None).modelos.reranker == MMARCO
 
 
 def test_un_proyecto_que_fija_su_reranker_lo_conserva_sin_candidatos_del_idioma():
     propio = {"modelos": {"reranker": "Horizon-Labs/multilingual-reranker-small"}}
     assert ajustes_de_idioma("medium", propio, "es") == (propio, None)
+
+
+def test_un_proyecto_puede_trabajar_sin_reranker_en_cualquier_idioma():
+    sin = {"modelos": {"reranker": None}}
+    for idioma in ("es", "pt", "en"):
+        ajustes, candidatos = ajustes_de_idioma("medium", sin, idioma)
+        assert perfil_efectivo("medium", ajustes).modelos.reranker is None and candidatos is None
 
 
 def test_los_ajustes_del_proyecto_se_fusionan_con_el_reranker_del_idioma():
@@ -111,7 +118,7 @@ def test_perfil_de_instalacion_resuelve_el_idioma_del_proyecto(tmp_path, monkeyp
     from ipsis.cli import main
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "medium", "--language", "es"]) == 0
+    assert main(["init", "--language", "es"]) == 0
     assert perfil_de_instalacion("medium").modelos.reranker == BGE
     asistente = (tmp_path / "config/assistant.yaml")
     asistente.write_text(re.sub(r"(?m)^language: .*", "language: en", asistente.read_text(encoding="utf-8")),

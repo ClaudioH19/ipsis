@@ -112,8 +112,8 @@ def test_aplicar_configuracion_cambia_solo_lo_pedido(rp):
 def test_markdown_incluye_etapas_y_comparacion(rp):
     obs = [dict(id="a", rango_hibrido=2, rango_final=2, latencia_ms=10.0, etapas_ms={})]
     informe = {"banco": "b", "particion": "dev", "configuracion": {}, "perfiles": {
-        "light": {"resumen": rp.resumir(obs), "observaciones": obs}}}
-    texto = rp.a_markdown(informe, {"light": {"ganados": [], "perdidos": [{"id": "a", "antes": 1, "ahora": 2}]}})
+        "bm25": {"resumen": rp.resumir(obs), "observaciones": obs}}}
+    texto = rp.a_markdown(informe, {"bm25": {"ganados": [], "perdidos": [{"id": "a", "antes": 1, "ahora": 2}]}})
     assert "| híbrido |" in texto and "| final |" in texto and "perdido `a`" in texto
 
 
@@ -151,7 +151,7 @@ def test_grabador_publicados_registra_orden_puntaje_y_si_es_correcto(rp, tmp_pat
 
 
 def test_grabador_publicados_no_escribe_ni_el_texto_ni_la_pregunta(rp, tmp_path, monkeypatch):
-    grabador = rp.GrabadorPublicados(tmp_path / "salida" / "p.jsonl", "light")
+    grabador = rp.GrabadorPublicados(tmp_path / "salida" / "p.jsonl", "bm25")
     monkeypatch.setattr(rp, "PUBLICADOS", grabador)
     rp.observar_caso(MotorConFuentes(), _caso(0, 10))
     grabador.guardar()
@@ -162,7 +162,7 @@ def test_grabador_publicados_no_escribe_ni_el_texto_ni_la_pregunta(rp, tmp_path,
 
 
 def test_grabador_publicados_tolera_un_resultado_sin_contrato(rp, tmp_path, monkeypatch):
-    grabador = rp.GrabadorPublicados(tmp_path / "p.jsonl", "light")
+    grabador = rp.GrabadorPublicados(tmp_path / "p.jsonl", "bm25")
     monkeypatch.setattr(rp, "PUBLICADOS", grabador)
     rp.observar_caso(MotorFalso(), _caso(210, 220))
     publicada = grabador.filas[0]["publicadas"][0]
@@ -176,7 +176,7 @@ def test_sin_grabador_observar_caso_no_registra_nada(rp):
 
 def test_cada_perfil_escribe_su_propio_archivo_de_publicados(rp, tmp_path):
     assert rp.ruta_publicados(tmp_path / "publicados.jsonl", "medium").name == "publicados-medium.jsonl"
-    assert rp.ruta_publicados(tmp_path / "x" / "p.json", "light") == tmp_path / "x" / "p-light.json"
+    assert rp.ruta_publicados(tmp_path / "x" / "p.json", "bm25") == tmp_path / "x" / "p-bm25.json"
     args = rp.construir_parser().parse_args(["b.json", "--salida", "s", "--volcar-publicados", "p.jsonl"])
     assert args.volcar_publicados == "p.jsonl"
 

@@ -5,7 +5,7 @@ persona los lea. El estado es `related` si encontró fuentes y `no_answer` si no
 
 1. **Buscar.** [Búsqueda híbrida](retrieval.md) de hasta 60 candidatos, con la pregunta tal como se escribió y, si tiene
    erratas, también corregida. Una palabra que no está en los documentos suma sus [sinónimos](lexical.md#synonyms).
-2. **Ordenar.** En `medium`, un [reranker](reranker.md) puntúa los candidatos que quepan en el presupuesto de tiempo.
+2. **Ordenar.** Un [reranker](reranker.md) puntúa los candidatos que quepan en el presupuesto de tiempo.
 3. **Publicar.** Tres fuentes por página, con el texto que las rodea en su sección y su procedencia exacta.
 
 ## Forma de la página
@@ -54,7 +54,7 @@ v2:
 
 Los proyectos existentes reciben los valores por defecto al cargar. `results_limit` son las fuentes por página; puede haber menos si
 las ventanas repiten evidencia. `rerank_k` y `qa_highlights` se aceptan: el primero ya no tiene efecto, y el segundo carga el lector
-extractivo del perfil para señalar posibles fragmentos en la API, sin cambiar el orden ni declarar una respuesta exacta.
+extractivo para señalar posibles fragmentos en la API, sin cambiar el orden ni declarar una respuesta exacta.
 
 **Presupuesto.** `query_budget_ms` es un límite de trabajo, no un plazo duro. Se reservan 150 ms para publicar, y el reranker no
 inicia un lote si su costo estimado no cabe; la estimación se actualiza con cada lote. Los candidatos pendientes se conservan para
@@ -116,6 +116,8 @@ sintético y con muchas respuestas lejos del comienzo a propósito. Compara estr
 
 **Con el motor y los modelos reales** (2026-12-24; solo pasajes que no caben en 400 caracteres y con la fuente correcta entre
 las tres primeras):
+
+> `light` era la configuración sin reranker, retirada el 2027-01-02 ([ADR 0003](../decisions/0003-onnx-and-profiles.md)). `medium` es la de todos los proyectos.
 
 | Banco | Perfil | n | Comienzo de la sección | Trozo que coincidió | Ganan / pierden |
 |---|---|---|---|---|---|

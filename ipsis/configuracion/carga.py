@@ -28,7 +28,7 @@ _DOMINIO_POR_DEFECTO = {
     "nombre_asistente": "Asistente documental",
     "descripcion_dominio": "la información disponible",
     "idioma": "es",
-    "perfil": "light",
+    "perfil": "medium",
     "cors_origenes": [],
     "claves_widget": [],
 }
@@ -115,7 +115,7 @@ def config_recuperacion(cfg: dict | None = None, ruta: str = RUTA_PROYECTO, perf
 
     cfg = cfg if cfg is not None else cargar_proyecto(ruta)
     recuperacion = dict(cfg["recuperacion"])
-    instalacion = perfil_efectivo(perfil or cargar_dominio().get("perfil", "light"),
+    instalacion = perfil_efectivo(perfil or cargar_dominio()["perfil"],
                                 cfg.get("ajustes_perfil"))
     if not recuperacion.get("modelo"):
         recuperacion["modelo"] = instalacion.modelos.denso
@@ -152,7 +152,7 @@ def config_seguridad(cfg: dict | None = None, ruta: str = RUTA_PROYECTO) -> dict
 # `ipsis configure clave=valor`: clave del archivo (inglés) → clave interna.
 CLAVES_DOMINIO = {
     "assistant_name": "nombre_asistente", "domain_description": "descripcion_dominio", "language": "idioma",
-    "profile": "perfil", "cors_origins": "cors_origenes", "widget_keys": "claves_widget",
+    "cors_origins": "cors_origenes", "widget_keys": "claves_widget",
     "query_log.enabled": "registro.activo", "document_reading": "lectura_documento",
     "document_images": "imagenes_documento", "conversation_memory": "memoria_conversacion",
 }

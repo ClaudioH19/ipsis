@@ -22,7 +22,7 @@ def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
     monkeypatch.chdir(carpeta)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     return carpeta
 
 

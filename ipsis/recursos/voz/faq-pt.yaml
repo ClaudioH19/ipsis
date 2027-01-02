@@ -63,7 +63,7 @@ questions:
   answer: Informe o tema, produto ou atividade de interesse e o dado que deseja localizar.
 - topic: Ler fontes
   question: Como o ipsis ordena as fontes?
-  answer: A busca recupera candidatos e, conforme o perfil, um reranker ajuda a ordenar sua relevância.
+  answer: A busca recupera candidatos e um reranker ajuda a ordenar sua relevância.
 - topic: Ler fontes
   question: A primeira fonte garante a resposta?
   answer: Não. A posição indica relevância no ranking; confira o conteúdo e o contexto.
@@ -299,8 +299,8 @@ questions:
   question: O que faz o reranker do ipsis?
   answer: Compara a consulta com candidatos recuperados para ajudar a ordenar as fontes; não escreve respostas.
 - topic: Qualidade e manutenção
-  question: Qual é a diferença entre light e medium no v2?
-  answer: Light prioriza a recuperação híbrida; medium acrescenta um reranker semântico para ordenar candidatos.
+  question: Preciso escolher os modelos do ipsis?
+  answer: Não. Todos os projetos usam os mesmos; o que ordena as fontes depende do idioma do projeto.
 - topic: Qualidade e manutenção
   question: Mudar o tema do widget exige reindexação?
   answer: Não. As cores, fontes e textos de apresentação podem mudar sem reconstruir o índice.

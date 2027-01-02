@@ -18,7 +18,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. ipsis init --profile light
+        1. ipsis init
         2. ipsis load …
         3. …
     validations:
@@ -40,11 +40,6 @@ body:
       label: Version (`ipsis --version`)
     validations:
       required: true
-  - type: dropdown
-    id: profile
-    attributes:
-      label: Profile
-      options: [light, medium]
   - type: input
     id: environment
     attributes:

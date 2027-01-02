@@ -10,6 +10,7 @@ cli:
   warning: 'Warning: {warning}'
   warning_indented: '  Warning: {warning}'
   item: '  - {item}'
+  profile_retired: 'Note: --profile {profile} no longer changes anything: every project uses the same setup.'
   none: '-'
   subcommand: Command to run.
   'yes': 'yes'
@@ -18,7 +19,7 @@ prepare:
   help: Prepare DOCX, XLSX/XLS/CSV/TSV sheets, JSON and SQLite with a preview in an independent project copy.
   project: Read-only source project.
   output: New folder outside the original project.
-  index: Also build the separate structural index with the profile models.
+  index: Also build the separate structural index with the models of the project.
   done: 'Prepared {documents} documents, {units} source units and {children} searchable fragments.'
   preview: 'Preview: {path}'
   project_done: 'Experimental project: {path}'
@@ -27,14 +28,13 @@ init:
   opt_name: 'Visible name of the assistant (default: ''Assistant'', or its translation).'
   opt_description: 'Short description of the domain, e.g. ''my team''s handbook'' (default: ''the available information'').'
   opt_language: 'Language code of the documents (default: en, or es with IPSIS_LANG=es). es, en and pt have their own pack; any other code uses the universal rules, no stemming and English texts.'
-  opt_profile: 'Installation profile: light (no extra models) or medium (default: medium).'
   opt_force: Reset config/assistant.yaml if it already exists.
   exists: '{path} already exists -- use ''ipsis configure key=value'' to change it, or ''ipsis init --force'' to reset it to the defaults.'
   styles_created: 'config/styles.yaml created: the whole widget design lives there (colors, typography, shapes, shadows and animations), no code needed.'
   done: 'Project initialized in {path}:'
   name: '  assistant_name = {value!r}'
   description: '  domain_description = {value!r}'
-  language_profile: '  language = {language!r}, profile = {profile!r}'
+  language: '  language = {value!r}'
   fallback_note: '  Note: there is no pack for {language!r}: the universal rules, unstemmed terms and the English texts are used (translate them in config/language.yaml).'
   corpus_ready: Empty corpus ready in documents/ (catalog in {path}).
   visitors: 'Anyone who uses the widget will be able to read the full text of your documents and see their images, signatures and photos of people included. To turn it off: ipsis configure document_reading=false document_images=false'
@@ -49,29 +49,6 @@ configure:
   bad_pair: 'Error: {pair!r} is not of the form ''key=value''.'
   done: 'config/assistant.yaml updated:'
   value: '  {key} = {value!r}'
-profile:
-  help: Show or change the installation profile (light or medium).
-  show_help: 'Show the active profile, its models and budget, and whether the index fits it.'
-  set_help: 'Change the active profile and tell whether to reindex (runs nothing expensive).'
-  arg_profile: 'Target installation profile: light or medium.'
-  index_compatible: 'Index: compatible (built with {model}).'
-  index_missing: 'Index: does not exist yet; the next ''ipsis index'' will build it for {profile} ({model}).'
-  index_incompatible: 'Index: incompatible: it was built with {built} and the {profile} profile needs {needed}.'
-  active: 'Active profile: {profile}'
-  description_light: hybrid search, dense vectors plus BM25, without a reranker
-  description_medium: 'like light, plus a reranker that reorders the passages'
-  active_described: 'Active profile: {profile} ({description})'
-  budget: 'p95 budget: {ms} ms'
-  models: 'Models:'
-  role_dense: 'dense:'
-  role_reranker: 'reranker:'
-  role_reader: 'reader:'
-  invalid_overrides: 'Error: the profile_overrides in config/engine.yaml are not valid for {profile}: {error}'
-  already_active: The {profile} profile is already active. Nothing changed.
-  changed: 'Profile changed: {old} → {new}'
-  still_compatible: 'The current index is still compatible: no need to reindex.'
-  no_index_yet: 'There is no index yet: the next ''ipsis index'' will build it for {profile}.'
-  dense_changed: 'The dense model changed: {old} → {new}. The index must be rebuilt (the previous one is kept).'
 load:
   help: Copy a file or folder into the corpus and catalog it.
   arg_path: File or folder with DOCX, PDF, Markdown, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON or SQLite.
@@ -230,7 +207,7 @@ ask:
   place_reader: reader probability {probability}
   warning: 'Warning: {warning}'
 doctor:
-  help: 'Read-only diagnosis: configuration, profile, language, models, index, golden and CORS.'
+  help: 'Read-only diagnosis: configuration, language, models, index, golden and CORS.'
   no_project: No ipsis project found in this folder.
   title: 'Project diagnosis
 
@@ -277,15 +254,14 @@ snapshot:
   failed: 'Error generating the configuration snapshot: {error}'
   done: Effective configuration snapshot written to {path}
 models:
-  help: 'ONNX models of the profile: list, download, verify or export.'
+  help: 'ONNX models of the project: list, download, verify or export.'
   download_action: ipsis models download
   role_denso: dense
   role_reranker: reranker
   role_lector: reader
-  no_project_action: ipsis init (or pass --profile to 'ipsis models download')
+  no_project_action: ipsis init
   license_attribution: '{license}; attribution: {attribution}'
-  list_help: 'Show the models of the active profile: license, ONNX file and whether they are cached.'
-  profile: 'Profile: {profile}'
+  list_help: 'Show the models of the project: license, ONNX file and whether they are cached.'
   model: '
 
     {role}: {model}'
@@ -294,14 +270,13 @@ models:
   onnx: '  ONNX:       {file}'
   cached: '  Cache:      available ({size})'
   missing: '  Cache:      missing'
-  download_help: Download the missing models of the active profile (or of --profile) to the global cache.
-  opt_profile: 'Profile whose models to download (light or medium); it does not change the active profile. Default: the project''s active profile.'
+  download_help: Download the missing models of the project to the global cache.
   downloading: 'Downloading {role}: {model} ...'
   downloaded: '{role}: {model} -- downloaded'
   available: '{role}: {model} -- already available'
   license_short: '  License: {license}'
-  ready: Models of the {profile} profile ready in the global cache ({path}).
-  verify_help: Check that the models of the active profile are complete and run a test inference.
+  ready: Models ready in the global cache ({path}).
+  verify_help: Check that the models of the project are complete and run a test inference.
   state_ok: OK
   state_missing: MISSING
   state_not_loading: DOES NOT LOAD
@@ -319,7 +294,7 @@ models:
   export_hint: '  Check the repository id and that the optimum and transformers versions are compatible.'
   exported: 'ONNX exported: {path}'
   exported_int8: 'ONNX int8:     {path}'
-  not_adopted: 'It was not added to the catalog or the profiles: adopting it is a separate step.'
+  not_adopted: 'It was not added to the catalog or the standard setup: adopting it is a separate step.'
 personality:
   help: Answer tone and widget avatar (presentation only).
   invalid: 'Error: the personality is not valid; nothing changed:'
@@ -414,10 +389,10 @@ compare:
   row: '  {backend}: first {first} · among the first {k} {among} · p95 {p95:.0f} ms'
   written: Comparison report written to {path}
 benchmark:
-  help: Compare profiles (right source, latency and cost), retrieval modes or latency only.
+  help: Compare the standard setup with word-only search, the retrieval modes, or measure latency only.
   opt_bank: Versioned manifest to evaluate; repeatable (e.g. one bank per language).
-  opt_latency_only: Measure p50/p95 per stage of each profile against its budget.
-  opt_profiles: Profiles to compare (bm25,light,medium). With --latency-only, default light,medium.
+  opt_latency_only: Measure p50/p95 per stage against the budget.
+  opt_profiles: 'Setups to compare: medium (the standard one) and bm25 (words only), e.g. bm25,medium. With --latency-only, default medium.'
   opt_repetitions: 'Times each question is repeated with --latency-only (default: 20).'
   opt_output: 'Output folder (default: golden/reports with --profiles, otherwise reports/benchmark).'
   failed: 'Could not run the benchmark: {error}'
@@ -426,7 +401,7 @@ benchmark:
   within: ' [within budget]'
   over: ' [OVER budget]'
   profile_row: '{name:8} first {first} · among the first {k} {among} · p50 {p50} ms · p95 {p95} ms (budget {budget}){mark}'
-  reports: Report in {md} and {json}; per-profile reports for 'ipsis compare' in {folder}.
+  reports: Report in {md} and {json}; reports of each setup for 'ipsis compare' in {folder}.
   ok: ok
   over_short: OVER
   latency_row: '{profile}: p50 {p50} ms, p95 {p95} ms (budget {budget} ms) [{mark}]'
@@ -503,7 +478,7 @@ deploy:
   opt_wheel: ipsis wheel to install in the image.
   opt_force: Regenerate a previously prepared folder.
   failed: 'Could not prepare the deployment: {error}'
-  done: 'Deployment prepared in {path} (profile {profile}, domain {domain}): {n} files.'
+  done: 'Deployment prepared in {path} (domain {domain}): {n} files.'
   next: 'Next step: read {path} and copy the folder to the server.'
 app:
   no_collection_version: '{path} has no retrieval section: add it with collection_version: {version}'
@@ -541,16 +516,12 @@ app:
   upload_type: '{name!r} is not a supported document. Valid extensions: {valid}'
   upload_empty: '{name!r} is empty'
   upload_size: '{name!r} is larger than {mb} MiB'
-  unknown_profile: 'unknown profile {name!r} (available: {available})'
-  bm25_not_installable: 'bm25 is a diagnostic profile of ''ipsis benchmark'', not an installable profile. Available profiles: {available}'
-  unknown_profile_long: 'unknown profile {name!r}. Available profiles: {available}'
   init_failed_benchmark: ipsis init failed during the benchmark
   load_failed: loading {file} failed
   index_failed: indexing {what} failed
   report_missing: the report {name} was not produced
-  init_failed_profile: ipsis init --profile {profile} failed
   init_failed_for: ipsis init failed for {profile}
-  unknown_profiles: unknown profiles {profiles}; use {valid}
+  unknown_profiles: unknown setups {profiles}; use {valid}
   cases_mismatch: '{profile} did not evaluate exactly the cases of {bank}'
   no_documents: 'there are no documents in the catalog: add them with ''ipsis load <file|folder>'''
   no_bank: there is no imported golden bank. Generate the template with 'ipsis golden template', fill it in and import it with 'ipsis golden import golden/golden.csv'
@@ -558,7 +529,7 @@ app:
   bank_corpus_changed: 'the corpus changed since the golden set was imported: the offsets may not be valid. Import it again (''ipsis golden import <file>'') or review it'
   bank_invalid: 'invalid bank: {error}'
   unknown_format: 'unknown format: {format!r}; use {valid}'
-  no_project_profile: there is no project in this folder, so there is no active profile
+  no_project_models: there is no project in this folder
   no_project: there is no project in this folder
   avatar_disabled: the widget shows the icon
   avatar_problem: '{error}; the widget shows the icon'
@@ -591,7 +562,7 @@ bankfile:
   answer_repeated: 'the answer «{answer}» appears {n} times; the one in {document} is marked: «{passage}». If it is another one, copy a longer piece or fill in the ''document'' column'
   invalid_id: '{origin}: invalid id {id!r} (lowercase letters, digits, ''_'' or ''-'')'
   repeated_id: '{origin}: id {id!r} repeated (also in {other})'
-  small: 'the golden set has {n} questions with a marked answer: good as a quick check; to compare profiles you want at least {minimum}'
+  small: 'the golden set has {n} questions with a marked answer: good as a quick check; to compare setups you want at least {minimum}'
   invalid_type: '{origin}: invalid type {type!r}; use {valid}'
   needs_answer: '{origin}: an answerable row needs literal_answer copied from the document'
   only_answerable: '{origin}: only answerable rows carry literal_answer'
@@ -608,7 +579,7 @@ bankfile:
   conversational_skipped: '{n} conversational questions are not exported: SQuAD 2.0 is extractive QA'
 check:
   name_configuracion: Configuration
-  name_perfil: Profile
+  name_perfil: Model settings
   name_idioma: Language
   name_stemmer: Stemmer
   name_modelos: Models
@@ -620,8 +591,8 @@ check:
   name_modo: Mode
   not_evaluated: 'not evaluated: it depends on {dependency}'
   dep_language_pack: the language pack
-  dep_profile: the profile
-  dep_config_profile: the configuration and the profile
+  dep_profile: the model settings
+  dep_config_profile: the configuration and the model settings
   root: (root)
   golden_missing_document: a document of the bank is missing from the corpus ({file})
   golden_corpus_changed: the corpus changed since it was imported
@@ -632,7 +603,11 @@ check:
   fix_domain: 'fix {path} (it is optional: you can also delete it)'
   fix_styles: fix {path} (meanwhile the widget uses the factory design)
   config_ok: assistant.yaml and engine.yaml valid
-  invalid_overrides: '{profile}: the profile_overrides of {path} are not valid: {error}'
+  profile_standard: the standard ones
+  profile_overridden: the standard ones, with the profile_overrides of {path}
+  profile_diagnostic: '{profile} is a diagnostic setup of ''ipsis benchmark'', not for a project'
+  fix_profile: remove the profile line from {path}
+  invalid_overrides: 'the profile_overrides of {path} are not valid: {error}'
   fix_overrides: fix profile_overrides in {path}
   language_invalid: '{code}: the pack with the overrides of {path} is not valid: {error}'
   fix_language: fix {path} or delete it to use the pack texts
@@ -650,7 +625,7 @@ check:
   index_missing_documents: does not exist yet and there are {n} loaded document(s) not indexed
   index_missing: does not exist yet (no documents loaded)
   load_action: ipsis load <file|folder>
-  index_model: it was built with {built} and the {profile} profile needs {needed}
+  index_model: it was built with {built} and the project needs {needed}
   index_stemmer: it was built with the {built!r} stemmer and the language uses {needed!r}
   index_manifest: its manifest (payload version or dimension) does not match this version
   index_incompatible: 'incompatible: {reason}'
@@ -703,6 +678,7 @@ core:
   not_yaml_object: '{name} must be a YAML object'
   config_version_type: '{name}.config_version must be a non-negative integer'
   config_version_newer: '{name} uses config_version={version}, but this installation only supports up to {supported}'
+  profile_light_retired: '`profile: light` no longer exists: every project uses the same setup, which reorders the sources with one more model. Download it with ''ipsis models download'' and remove that line from config/assistant.yaml. No reindexing is needed.'
   pipeline_v1_retired: '`pipeline: v1` no longer exists: the v1 engine was retired and this project loads with v2. Remove that line from config/engine.yaml to silence this notice.'
   reranker_options: retrieval.reranker with options cannot be migrated automatically; select components.reranker by name
   reranker_conflict: retrieval.reranker and components.reranker contradict each other
@@ -782,22 +758,22 @@ evaluation:
   compare_criterion: '{file} was measured by another version of ipsis and its figures mean something else: evaluate it again'
   not_a_report: '{file} is not a report of ''ipsis evaluate'''
   not_in_project: 'the bank asks about documents this project does not have: {documents}'
-  note_regression: 'Regression bank: it compares profiles on the same cases. It does not tell how it will go with the documents of a client.'
+  note_regression: 'Regression bank: it compares setups on the same cases. It does not tell how it will go with the documents of a client.'
   note_evaluation: 'Bank of the client: with few questions, a single one changes the figure a lot.'
-  report_title: '# Benchmark by profile'
+  report_title: '# Benchmark by setup'
   report_bank: '- Bank `{bank}` ({language}, use {use}, {cases} cases)'
   report_project_language: project language
   report_quality: '## Place of the right source and latency'
-  report_quality_header: '| Profile | First | Among the first {k} | Missing | In the words of the document, first | In other words, first | p50 ms | p95 ms | p95 budget | Meets |'
+  report_quality_header: '| Setup | First | Among the first {k} | Missing | In the words of the document, first | In other words, first | p50 ms | p95 ms | p95 budget | Meets |'
   report_yes: 'yes'
   report_no: 'NO'
   report_by_language: '## By language (first · among the first {k})'
-  report_profile: Profile
+  report_profile: Setup
   report_not_first: '## Questions where the right source did not come first (and its place)'
   report_absent: missing
   report_none: none
   report_cost: '## Cost'
-  report_cost_header: '| Profile | Models (parameters · ONNX on disk) | Retrieval | Indexing (s) |'
+  report_cost_header: '| Setup | Models (parameters · ONNX on disk) | Retrieval | Indexing (s) |'
   report_onnx_note: The ONNX size is that of the file on disk, not the memory used (RSS is not measured).
   report_stage_latency: '## Latency per stage (p95 ms)'
 lint:
@@ -911,7 +887,6 @@ panel:
   reindex: "Reindex"
   ready: "Ready"
   not_ready: "Not ready"
-  profile_label: "Profile"
   index_label: "Index"
   chunks: "chunks"
   task_running: "Reloading the engine..."
@@ -1013,7 +988,7 @@ menu:
   group_operate: Deploy and operate
   group_other: Other
   examples: Examples
-  example_new: 'New project in Spanish (medium: search and reranking in v2)'
+  example_new: New project in Spanish
   example_load: Add a folder of documents to the catalog
   example_chat: Ask and run commands interactively (/help inside)
   example_serve: Open the test page and enable the panel; prints a temporary token if none is configured
@@ -1036,7 +1011,7 @@ chat:
   cmd_diagnostics: 'Turn diagnostics on or off (/diagnostics on|off).'
   cmd_reload: Reload the engine after changing configuration or documents.
   cmd_exit: Leave (also /quit or Ctrl+D).
-  cmd_any: 'Any ipsis command, e.g. /doctor, /load ./docs, /index, /profile show.'
+  cmd_any: 'Any ipsis command, e.g. /doctor, /load ./docs, /index.'
   diagnostics_on: Diagnostics on.
   diagnostics_off: Diagnostics off.
   reloaded: The engine will be reloaded with the next question.
@@ -1049,7 +1024,7 @@ terminal:
   partial_help: 'Enter resolves incomplete names or close misspellings (ser -> serve); arguments and options are preserved. Ambiguous matches ask you to be more specific.'
   interpreted: 'Interpreted command: {command}'
   ambiguous: 'Ambiguous command "{command}". Choose one: {choices}'
-  project: "profile {profile} · {n} document(s)"
+  project: "language {language} · {n} document(s)"
   no_project: "No project · /init --language en to create one"
   tips: "/ commands · Tab completes · ↑ history"
   toolbar: " ipsis · diagnostics {diagnostics} · /help · Ctrl+D to leave"
@@ -1093,10 +1068,10 @@ progress:
   doctor: Checking the project and what it needs
   audit: Checking project integrity
   evaluate: Looking for the right source of each question
-  benchmark: Measuring the sources and times of each profile
+  benchmark: Measuring the sources and times
   query: Looking for an answer in your documents
   engine: Preparing the engine for the conversation
-  models: Checking the profile's models
+  models: Checking the models
   deploy: Preparing deployment files
   serve: Preparing the project to start the server
   done: "[OK] {task} · {seconds:.1f} s"

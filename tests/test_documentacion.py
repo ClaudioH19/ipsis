@@ -81,13 +81,6 @@ def _sin_codigo(texto: str) -> str:
     return re.sub(r"```.*?```", "", texto, flags=re.S)
 
 
-def _fila_de_perfil(texto: str, perfil: str) -> str:
-    """La línea de la tabla de perfiles que empieza con ``| `perfil` |``; cada perfil tiene una sola por archivo."""
-    filas = [linea for linea in texto.splitlines() if linea.strip().startswith(f"| `{perfil}` |")]
-    assert len(filas) == 1, f"se esperaba una fila de `{perfil}` y hay {len(filas)}"
-    return filas[0]
-
-
 # Cómo nombra la documentación a cada modelo. Un modelo nuevo sin alias se busca por su nombre corto (lo que va
 # tras la última «/», sin «-ONNX»); si la documentación lo abrevia, se declara aquí.
 ALIAS_DE_MODELOS = {
@@ -104,29 +97,14 @@ def _nombre_en_la_documentacion(id_modelo: str) -> str:
 
 @pytest.mark.parametrize("archivo", [README_EN, README_ES, INSTALACION_EN, INSTALACION_ES],
                          ids=["README.md", "README.es.md", "installation.md", "instalacion.md"])
-def test_tabla_de_perfiles_nombra_los_modelos_vigentes(archivo):
-    """La fila de cada perfil nombra sus modelos (``models.dense``, ``models.reranker`` y los reranker por idioma).
+def test_la_documentacion_nombra_los_modelos_vigentes(archivo):
+    """``models.dense``, ``models.reranker`` y los reranker por idioma. El lector no: solo se carga con ``v2.qa_highlights``."""
+    from ipsis.configuracion.perfiles import ESTANDAR, cargar_perfil_instalacion
 
-    No exige el lector: v2 no lo carga, así que la fila de ``medium`` no debe presentarlo como parte del perfil.
-    Las filas se localizan por su inicio, ``| `light` |`` y ``| `medium` |`` (la tabla puede ir con sangría).
-    """
-    from ipsis.configuracion.perfiles import cargar_perfil_instalacion
-
-    texto = _leer(archivo)
-    problemas = []
-    for nombre in ("light", "medium"):
-        perfil = cargar_perfil_instalacion(nombre)
-        fila = _fila_de_perfil(texto, nombre)
-        esperados = [perfil.modelos.denso, perfil.modelos.reranker, *perfil.reranker_por_idioma.values()]
-        for id_modelo in dict.fromkeys(filter(None, esperados)):
-            alias = _nombre_en_la_documentacion(id_modelo)
-            if alias.casefold() not in fila.casefold():
-                problemas.append(f"{archivo.name}: la fila de `{nombre}` no nombra {alias} ({id_modelo})")
-        if nombre == "medium" and perfil.modelos.lector:
-            lector = _nombre_en_la_documentacion(perfil.modelos.lector)
-            if lector.casefold() in fila.casefold():
-                problemas.append(f"{archivo.name}: la fila de `medium` presenta el lector {lector}, que v2 no carga")
-    assert not problemas, problemas
+    perfil, texto = cargar_perfil_instalacion(ESTANDAR), _leer(archivo).casefold()
+    modelos = [perfil.modelos.denso, perfil.modelos.reranker, *perfil.reranker_por_idioma.values()]
+    faltan = [m for m in modelos if _nombre_en_la_documentacion(m).casefold() not in texto]
+    assert not faltan, f"{archivo.name} no nombra {faltan}"
 
 
 # ``config_version`` de otros archivos no es el de assistant.yaml / engine.yaml: ``personality.yaml`` lleva el suyo.

@@ -4,7 +4,6 @@ config_version: 8
 assistant_name: "Assistant"
 domain_description: "the available information"
 language: en
-profile: medium
 cors_origins: []
 widget_keys: []
 # Query log in .ipsis/logs/queries.jsonl: question, status, rule, signals and

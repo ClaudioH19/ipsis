@@ -28,7 +28,7 @@ document. Every literal and offset is checked by the fast tests.
 after the hybrid search and as published (hit@1, 3 and 5, MRR and latency), and compares two runs. See
 [its guide](../../herramientas/evaluacion/README.md).
 
-**A project:** `ipsis evaluate` with its golden set, `ipsis benchmark` for several profiles and `ipsis compare` for two
+**A project:** `ipsis evaluate` with its golden set, `ipsis benchmark` against searching by words alone and `ipsis compare` for two
 reports of the same bank. The three count the same, over the questions with a marked answer:
 
 - **right source first** and **among the first 3** (or fewer, if the project publishes fewer per page), on the sources **as

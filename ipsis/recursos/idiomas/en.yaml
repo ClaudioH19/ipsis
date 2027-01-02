@@ -531,6 +531,6 @@ golden_instrucciones:
 
     SIZE
     ----
-    30 to 60 questions are enough to tune and compare profiles.
+    30 to 60 questions are enough to tune and compare configurations.
 
     Next: ipsis golden import golden/golden.csv

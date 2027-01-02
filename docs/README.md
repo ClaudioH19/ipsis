@@ -23,7 +23,7 @@ each decision is audited, with diagrams.
 | `tests/` | Tests mirroring `ipsis/`, plus `datos/` (synthetic corpora and banks) and `integracion/` |
 | `examples/` | Web integrations: HTML, Astro, Svelte, React, Angular, Python and WordPress |
 | `herramientas/avatar/` | Reproducible build of the avatar engine and Folio (development only) |
-| `herramientas/evaluacion/` | Measuring the search and the profiles ([guide](../herramientas/evaluacion/README.md)) |
+| `herramientas/evaluacion/` | Measuring the search ([guide](../herramientas/evaluacion/README.md)) |
 | `herramientas/sinonimos/` | Rebuilds the dictionary data without network ([guide](../herramientas/sinonimos/README.md)) |
 | `herramientas/ci/` | The container check of GitHub Actions |
 | `laboratorio_reranker/` | An experiment to train a small reranker; the package does not use it |

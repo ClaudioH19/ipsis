@@ -108,20 +108,17 @@ def test_el_banco_universal_es_de_regresion(bancos):
     assert not [p for p in raiz_rag.rglob("*.py") if re.search(r"banco_universal", p.read_text(encoding="utf-8"))]
 
 
-# --- lugar de la fuente correcta por perfil (lenta, requiere modelos) ----------------------
+# --- lugar de la fuente correcta (lenta, requiere modelos) ----------------------
 E5 = "intfloat/multilingual-e5-small"
-MEDIUM = ("onnx-community/bge-reranker-v2-m3-ONNX", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+RERANKERS = ("onnx-community/bge-reranker-v2-m3-ONNX", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("perfil", [
-    pytest.param("light", marks=pytest.mark.modelos(E5)),
-    pytest.param("medium", marks=pytest.mark.modelos(E5, *MEDIUM)),
-])
+@pytest.mark.modelos(E5, *RERANKERS)
 @pytest.mark.parametrize("idioma", IDIOMAS)
-def test_la_fuente_correcta_sale_entre_las_primeras(perfil, idioma):
-    """Medido: 14 o 15 de 15 en cada idioma y perfil. El piso admite una pregunta más de diferencia entre equipos."""
-    reporte = _modulo("linea_base").evaluar_artefacto(idioma, perfil).reporte
+def test_la_fuente_correcta_sale_entre_las_primeras(idioma):
+    """Medido: 14 o 15 de 15 en cada idioma. El piso admite una pregunta más de diferencia entre equipos."""
+    reporte = _modulo("linea_base").evaluar_artefacto(idioma).reporte
     assert reporte.fuentes_no_literales == 0
     assert set(reporte.lugares.por_idioma) == {idioma}
     total = reporte.lugares.total

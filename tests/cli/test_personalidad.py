@@ -35,7 +35,7 @@ def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> Path:
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
     monkeypatch.chdir(carpeta)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     capsys.readouterr()
     return carpeta
 
@@ -125,12 +125,12 @@ def test_cambiar_el_tono_no_toca_indice_ni_calibracion(proyecto, capsys):
     from ipsis.aplicacion.diagnostico import diagnosticar
 
     antes = {c.clave: c.estado for c in diagnosticar().chequeos}
-    assert main(["profile", "show"]) == 0
-    perfil_antes = capsys.readouterr().out
+    assert main(["models", "list"]) == 0
+    modelos_antes = capsys.readouterr().out
     assert main(["personality", "tone", "apply", "upbeat"]) == 0
     capsys.readouterr()
-    assert main(["profile", "show"]) == 0
-    assert capsys.readouterr().out == perfil_antes
+    assert main(["models", "list"]) == 0
+    assert capsys.readouterr().out == modelos_antes
     assert {c.clave: c.estado for c in diagnosticar().chequeos} == antes
 
 

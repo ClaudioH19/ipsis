@@ -26,7 +26,7 @@ GOLDEN = ("pregunta,tipo,respuesta_literal,documento\n"
 
 @pytest.fixture
 def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Crea un proyecto con ``perfil``; los modelos en caché se instalan con ``instalar``."""
+    """Crea un proyecto; los modelos en caché se instalan con ``instalar``."""
     cache = tmp_path / "cache"
 
     def snapshot_download(repo_id, allow_patterns, cache_dir, local_files_only, revision=None):
@@ -44,8 +44,8 @@ def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for variable in ("IPSIS_MODE", "IPSIS_ADMIN_TOKEN", "IPSIS_TRUSTED_PROXY"):
         monkeypatch.delenv(variable, raising=False)  # el modo lo fija el entorno de quien corre doctor
 
-    def crear(perfil: str = "light") -> Path:
-        assert main(["init", "--profile", perfil]) == 0
+    def crear() -> Path:
+        assert main(["init"]) == 0
         return tmp_path
 
     return crear
@@ -125,11 +125,11 @@ def estados(r) -> dict[str, str]:
     return {c.clave: c.estado.value for c in r.chequeos}
 
 
-def sano(perfil: str = "light") -> str:
+def sano() -> str:
     from ipsis.aplicacion.proyecto import perfil_de_instalacion
 
-    # Los modelos efectivos del proyecto (el reranker de medium depende del idioma).
-    instalar(*(m for m in perfil_de_instalacion(perfil).modelos.model_dump().values() if m))
+    # Los modelos efectivos del proyecto (el reranker depende del idioma).
+    instalar(*(m for m in perfil_de_instalacion("medium").modelos.model_dump().values() if m))
     cargar_manual()
     return indexar()
 
@@ -138,8 +138,8 @@ def sano(perfil: str = "light") -> str:
 def test_proyecto_sano_sin_golden_esta_listo(proyecto):
     from ipsis.aplicacion.diagnostico import ORDEN
 
-    proyecto("medium")
-    sano("medium")
+    proyecto()
+    sano()
     r = reporte()
     assert [c.clave for c in r.chequeos] == list(ORDEN)
     assert estados(r) == {"configuracion": "ok", "perfil": "ok", "idioma": "ok", "stemmer": "ok", "modelos": "ok",
@@ -151,8 +151,8 @@ def test_proyecto_sano_sin_golden_esta_listo(proyecto):
 
 
 def test_proyecto_sano_con_golden_vigente_queda_todo_ok(proyecto):
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     importar_golden()
     editar("config/personality.yaml", avatar={"activo": False})  # sin avatar: el ícono, sin aviso
     r = reporte()
@@ -162,7 +162,7 @@ def test_proyecto_sano_con_golden_vigente_queda_todo_ok(proyecto):
 
 # --- todos los fallos a la vez ------------------------------------------------------------------
 def test_acumula_todos_los_fallos_y_cada_error_trae_una_accion(proyecto):
-    proyecto("medium")
+    proyecto()
     instalar(E5_SMALL)  # falta el reranker; v2 no usa lector QA por defecto
     cargar_manual()
     importar_golden()
@@ -196,7 +196,7 @@ def test_fuera_de_un_proyecto(proyecto, capsys):
 
 
 def test_configuracion_invalida_nombra_el_archivo_y_no_evalua_lo_que_depende_de_ella(proyecto):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", perfil="turbo")
     r = reporte()
     configuracion = r.chequeo("configuracion")
@@ -208,17 +208,17 @@ def test_configuracion_invalida_nombra_el_archivo_y_no_evalua_lo_que_depende_de_
 
 # --- perfil ---------------------------------------------------------------------------------
 def test_perfil_bm25_editado_a_mano_es_error(proyecto):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", perfil="bm25")
     r = reporte()
     perfil = r.chequeo("perfil")
     assert perfil.estado.value == "error" and "diagnóstico" in perfil.mensaje
-    assert perfil.acciones == ("ipsis profile set light|medium",)
+    assert perfil.acciones == ("quita la línea profile de config/assistant.yaml",)
     assert r.chequeo("modelos").estado.value == "no_evaluado"
 
 
 def test_ajustes_perfil_invalidos_son_error(proyecto):
-    proyecto("light")
+    proyecto()
     editar("config/engine.yaml", ajustes_perfil={"recuperacion_modo": "turbo"})
     perfil = reporte().chequeo("perfil")
     assert perfil.estado.value == "error" and "profile_overrides" in perfil.mensaje and "retrieval_mode" in perfil.mensaje
@@ -228,16 +228,17 @@ def test_ajustes_perfil_invalidos_son_error(proyecto):
 # --- idioma y stemmer -----------------------------------------------------------------------
 @pytest.mark.parametrize("codigo", ["en", "pt"])
 def test_idiomas_con_paquete(proyecto, codigo):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", idioma=codigo)
     r = reporte()
     assert r.chequeo("idioma").estado.value == "ok" and r.chequeo("stemmer").estado.value == "ok"
 
 
 def test_idioma_sin_paquete_es_aviso_y_funciona_sin_stemmer(proyecto):
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     editar("config/assistant.yaml", idioma="ru")
+    instalar("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")  # el reranker de los idiomas sin uno propio
     indexar(stemmer=None)  # reindexado con el idioma nuevo
     r = reporte()
     idioma = r.chequeo("idioma")
@@ -247,14 +248,14 @@ def test_idioma_sin_paquete_es_aviso_y_funciona_sin_stemmer(proyecto):
 
 
 def test_idioma_yaml_invalido_es_error(proyecto):
-    proyecto("light")
+    proyecto()
     Path("config/language.yaml").write_text("mensajes: [1, 2]\n", encoding="utf-8")
     idioma = reporte().chequeo("idioma")
     assert idioma.estado.value == "error" and "config/language.yaml" in idioma.mensaje and idioma.acciones
 
 
 def test_stemmer_inexistente_es_error_y_sin_stemmer_es_valido(proyecto):
-    proyecto("light")
+    proyecto()
     Path("config/language.yaml").write_text("stemmer: klingon\n", encoding="utf-8")
     stemmer = reporte().chequeo("stemmer")
     assert stemmer.estado.value == "error" and "klingon" in stemmer.mensaje
@@ -267,22 +268,23 @@ def test_stemmer_inexistente_es_error_y_sin_stemmer_es_valido(proyecto):
 
 # --- modelos ----------------------------------------------------------------------------------
 def test_modelo_parcial_cuenta_como_faltante(proyecto):
-    proyecto("light")
-    instalar(E5_SMALL)
+    proyecto()
+    instalar(E5_SMALL, RERANKER_ES)
     Path(Path.cwd() / "cache" / E5_SMALL.replace("/", "--") / "tokenizer.json").unlink()
     modelos = reporte().chequeo("modelos")
     assert modelos.estado.value == "error" and modelos.datos["faltantes"] == [E5_SMALL]
 
 
-def test_light_solo_requiere_el_denso(proyecto):
-    proyecto("light")
+def test_sin_reranker_solo_requiere_el_denso(proyecto):
+    proyecto()
+    editar("config/engine.yaml", ajustes_perfil={"modelos": {"reranker": None}})
     instalar(E5_SMALL)
     modelos = reporte().chequeo("modelos")
     assert modelos.estado.value == "ok" and len(modelos.detalles) == 1
 
 
-def test_medium_no_exige_qa_salvo_con_destacados(proyecto):
-    proyecto("medium")
+def test_no_exige_qa_salvo_con_destacados(proyecto):
+    proyecto()
     instalar(E5_SMALL, RERANKER_ES)
     assert leer_proyecto(Path("config/engine.yaml"))["pipeline"] == "v2"
     modelos = reporte().chequeo("modelos")
@@ -295,7 +297,7 @@ def test_medium_no_exige_qa_salvo_con_destacados(proyecto):
 
 # --- índice -----------------------------------------------------------------------------------
 def test_sin_indice_es_aviso_sin_documentos_y_error_con_documentos(proyecto):
-    proyecto("light")
+    proyecto()
     indice = reporte().chequeo("indice")
     assert indice.estado.value == "aviso" and indice.acciones == ("ipsis load <archivo|carpeta>", "ipsis index")
     cargar_manual()
@@ -305,7 +307,7 @@ def test_sin_indice_es_aviso_sin_documentos_y_error_con_documentos(proyecto):
 
 
 def test_indice_de_otro_stemmer_es_incompatible(proyecto):
-    proyecto("light")
+    proyecto()
     cargar_manual()
     indexar(stemmer="english")
     indice = reporte().chequeo("indice")
@@ -313,7 +315,7 @@ def test_indice_de_otro_stemmer_es_incompatible(proyecto):
 
 
 def test_corpus_cambiado_es_error(proyecto):
-    proyecto("light")
+    proyecto()
     cargar_manual()
     indexar()
     assert reporte().chequeo("indice").estado.value == "ok"
@@ -323,7 +325,7 @@ def test_corpus_cambiado_es_error(proyecto):
 
 
 def test_con_huella_de_archivos_no_parsea_el_corpus_si_no_cambio(proyecto, monkeypatch):
-    proyecto("light")
+    proyecto()
     cargar_manual()
     indexar(con_hash_archivos=True)
     llamadas = []
@@ -338,7 +340,7 @@ def test_con_huella_de_archivos_no_parsea_el_corpus_si_no_cambio(proyecto, monke
 
 
 def test_manifiesto_sin_coleccion_qdrant_es_error(proyecto):
-    proyecto("light")
+    proyecto()
     cargar_manual()
     indexar(coleccion_qdrant=False)
     indice = reporte().chequeo("indice")
@@ -349,7 +351,7 @@ def test_manifiesto_sin_coleccion_qdrant_es_error(proyecto):
 
 # --- golden -----------------------------------------------------------------------------------
 def test_banco_de_regresion_es_ok_e_ilegible_es_aviso(proyecto):
-    proyecto("light")
+    proyecto()
     cargar_manual()
     importar_golden()
     manifiesto = Path("golden/bank/manifest.json")
@@ -365,7 +367,7 @@ def test_banco_de_regresion_es_ok_e_ilegible_es_aviso(proyecto):
 
 # --- CORS -------------------------------------------------------------------------------------
 def test_cors_configurado_es_ok(proyecto):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", cors_origenes=["https://mi-sitio.cl"], claves_widget=["k"])
     cors = reporte().chequeo("cors")
     assert cors.estado.value == "ok" and "https://mi-sitio.cl" in cors.mensaje
@@ -374,7 +376,7 @@ def test_cors_configurado_es_ok(proyecto):
 @pytest.mark.parametrize("lectura, imagenes, cambio", [
     (True, False, "document_reading=false document_images=true"), (False, False, "document_reading=true document_images=true")])
 def test_dice_que_puede_ver_un_visitante_y_como_cambiarlo(proyecto, lectura, imagenes, cambio):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", lectura_documento=lectura, imagenes_documento=imagenes)
     r = reporte()
     c = r.chequeo("visitantes")
@@ -384,7 +386,7 @@ def test_dice_que_puede_ver_un_visitante_y_como_cambiarlo(proyecto, lectura, ima
 
 # --- CLI y efectos ------------------------------------------------------------------------------
 def test_cli_resume_y_no_repite_acciones(proyecto, capsys):
-    proyecto("medium")
+    proyecto()
     cargar_manual()
     editar("config/assistant.yaml", claves_widget=["k"])
     capsys.readouterr()
@@ -398,8 +400,8 @@ def test_cli_resume_y_no_repite_acciones(proyecto, capsys):
 
 
 def test_cli_sano_sale_con_cero(proyecto, capsys):
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     capsys.readouterr()
     assert main(["doctor"]) == 0
     assert "0 errores, 1 aviso. El proyecto puede funcionar." in capsys.readouterr().out
@@ -408,8 +410,8 @@ def test_cli_sano_sale_con_cero(proyecto, capsys):
 def test_doctor_no_usa_red_ni_onnx_ni_escribe(proyecto, monkeypatch):
     import sys
 
-    proyecto("medium")
-    sano("medium")
+    proyecto()
+    sano()
     antes = {p: p.stat().st_mtime_ns for p in Path.cwd().rglob("*") if p.is_file() and "qdrant" not in p.parts}
     for modulo in ("onnxruntime", "torch", "optimum"):
         monkeypatch.setitem(sys.modules, modulo, None)  # importarlos fallaría
@@ -451,19 +453,19 @@ def _ready():
 
 
 def test_ready_proyecto_sano(proyecto):
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     r = _ready()
     assert r.status_code == 200, r.json()
     cuerpo = r.json()
-    assert cuerpo["ready"] and cuerpo["project"]["ready"] and cuerpo["project"]["profile"] == "light"
+    assert cuerpo["ready"] and cuerpo["project"]["ready"] and cuerpo["project"]["profile"] == "medium"
     assert cuerpo["project"]["blocking"] == []
     assert cuerpo["project"]["checks"]["index"] == "ok" and "calibration" not in cuerpo["project"]["checks"]
 
 
 def test_ready_indice_incompatible_no_esta_listo_y_dice_que_hacer(proyecto):
-    proyecto("light")
-    instalar(E5_SMALL)
+    proyecto()
+    instalar(E5_SMALL, RERANKER_ES)
     cargar_manual()
     indexar(stemmer="english")
     r = _ready()
@@ -482,8 +484,8 @@ def test_ready_no_repite_el_diagnostico_en_cada_llamada(proyecto, monkeypatch):
 
     from ipsis.servicio.api import crear_app
 
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     llamadas = []
     original = diagnostico.diagnosticar
     monkeypatch.setattr(diagnostico, "diagnosticar", lambda **k: llamadas.append(k) or original(**k))
@@ -500,8 +502,8 @@ def test_desplegar_preparar_genera_todo(proyecto, capsys):
     from apoyo import definicion_avatar
     from ipsis.aplicacion.personalidad import importar_avatar_desde
 
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     importar_avatar_desde(_json.dumps(definicion_avatar()).encode(), "propio")
     Path(".ipsis/logs").mkdir(parents=True, exist_ok=True)
     Path(".ipsis/logs/queries.jsonl").write_text("{}\n", encoding="utf-8")
@@ -511,7 +513,7 @@ def test_desplegar_preparar_genera_todo(proyecto, capsys):
     assert main(["deploy", "prepare", "--domain", "asistente.ejemplo.cl",
                  "--wheel", "ipsis-0-py3-none-any.whl"]) == 0
     salida = capsys.readouterr().out
-    assert "Despliegue preparado" in salida and "perfil light" in salida
+    assert "Despliegue preparado" in salida and "dominio asistente.ejemplo.cl" in salida
     dist = Path("dist")
     for archivo in ("config/assistant.yaml", "config/personality.yaml", "config/styles.yaml",
                     "config/avatars/propio.avatar.json",
@@ -525,15 +527,14 @@ def test_desplegar_preparar_genera_todo(proyecto, capsys):
     assert compose["services"]["caddy"]["profiles"] == ["https"]
     ip_caddy = compose["services"]["caddy"]["networks"]["ipsis"]["ipv4_address"]
     assert compose["services"]["asistente"]["environment"]["IPSIS_TRUSTED_PROXY"] == ip_caddy
-    assert compose["services"]["asistente"]["build"]["args"]["PERFIL"] == "light"
+    assert compose["services"]["asistente"]["build"] == {"context": "."}
     assert "IPSIS_ADMIN_TOKEN" not in compose["services"]["asistente"]["environment"]  # el secreto va en .env
     assert "asistente.ejemplo.cl {" in (dist / "Caddyfile").read_text(encoding="utf-8")
     leeme = (dist / "DEPLOY.md").read_text(encoding="utf-8")
     assert leeme.startswith("# Despliegue de") and "https://asistente.ejemplo.cl/widget.js" in leeme
     assert "/admin/panel" in leeme and "{{" not in leeme
-    assert "ARG PERFIL=light" in (dist / "Dockerfile").read_text(encoding="utf-8")
     dockerfile = (dist / "Dockerfile").read_text(encoding="utf-8")
-    assert dockerfile.index("COPY config/") < dockerfile.index("RUN ipsis models download")
+    assert dockerfile.index("COPY config/") < dockerfile.index("RUN ipsis models download &&")
     for generado in ("Dockerfile", "docker-compose.yml", "Caddyfile", ".env.example", "DEPLOY.md"):
         assert b"\r" not in (dist / generado).read_bytes(), generado  # LF también en Windows
 
@@ -551,7 +552,7 @@ def test_desplegar_preparar_genera_todo(proyecto, capsys):
 
 
 def test_desplegar_leeme_en_el_idioma_del_proyecto(proyecto, capsys):
-    proyecto("light")
+    proyecto()
     editar("config/assistant.yaml", idioma="pt-br")
     assert main(["deploy", "prepare"]) == 0
     assert Path("dist/DEPLOY.md").read_text(encoding="utf-8").startswith("# Implantação de")
@@ -567,8 +568,8 @@ def test_ready_vencido_responde_sin_esperar_y_refresca_en_segundo_plano(proyecto
 
     from ipsis.servicio.api import crear_app
 
-    proyecto("light")
-    sano("light")
+    proyecto()
+    sano()
     original = diagnostico.diagnosticar
     llamadas, liberar = [], threading.Event()
 

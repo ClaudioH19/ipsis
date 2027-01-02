@@ -9,8 +9,8 @@ están en inglés en todos los idiomas.
 ```text
 mi-asistente/
 ├── config/
-│   ├── assistant.yaml      # identidad, idioma, perfil, CORS, claves del widget y registro
-│   ├── engine.yaml         # recuperación, componentes, Qdrant, límites y ajustes del perfil
+│   ├── assistant.yaml      # identidad, idioma, CORS, claves del widget y registro
+│   ├── engine.yaml         # recuperación, componentes, Qdrant, límites y ajustes de los modelos
 │   ├── styles.yaml         # tema y ubicación del widget
 │   ├── personality.yaml    # tono de las respuestas y avatar
 │   ├── domain.yaml         # opcional: reglas y categorías propias del dominio
@@ -35,7 +35,6 @@ config_version: 8
 assistant_name: "Asistente de soporte"
 domain_description: "los manuales del producto"
 language: es              # código ISO 639: es, en, pt, pt-br...
-profile: medium           # light | medium
 cors_origins: []          # orígenes que pueden insertar el widget
 widget_keys: []           # claves públicas opcionales del widget
 query_log:
@@ -58,8 +57,8 @@ es la `8`.
 | Versión | Qué cambió |
 |---|---|
 | 2 | El reranker se elige solo con `components.reranker` |
-| 3 | `domain.yaml` reemplaza a los perfiles de dominio; `profile` pasa a ser el perfil de instalación (los proyectos v2 quedan en `light`); sin torch; `.cache/` pasa a `.ipsis/` |
-| 4 | La política `cascade_v1` del motor v1 (retirado) reemplaza a la anterior; los umbrales pasan al perfil y a `calibration.yaml` |
+| 3 | `domain.yaml` reemplaza a los perfiles de dominio; sin torch; `.cache/` pasa a `.ipsis/` |
+| 4 | La política `cascade_v1` del motor v1 (retirado) reemplaza a la anterior; los umbrales pasan a los valores del paquete y a `calibration.yaml` |
 | 5 | Carpetas, archivos, claves y valores en inglés (`config/`, `documents/`, `assistant.yaml`, `assistant_name`…). Los proyectos creados con nombres en español se mueven y reescriben solos, conservando sus comentarios |
 | 6 | `engine.yaml` sin `pipeline` pasa a `pipeline: v2` (una selección explícita `pipeline: v1` se conservó hasta retirar el motor v1: ahora se carga como v2) |
 | 7 | Se elimina el experimento `v2.council` de `engine.yaml`; los demás presupuestos de v2 se conservan |
@@ -136,7 +135,7 @@ components:
   evidence_verifier: literal_offsets
 ```
 
-El reranker y el lector los define el perfil (`ipsis profile show`). Un valor
+El reranker y el lector son los de los [modelos estándar](#modelos-estándar). Un valor
 `null` desactiva un componente opcional. Una implementación puede recibir
 opciones usando la forma extendida:
 
@@ -168,30 +167,28 @@ y los recursos disponibles.
 `dense` o `hybrid`; ambos conservan el mismo contrato y requieren volver a
 indexar cuando cambia la representación persistida.
 
-## Perfil de instalación
+## Modelos estándar
 
-El perfil activo está en `config/assistant.yaml::profile` (`light` o
-`medium`). `bm25` es solo un perfil de diagnóstico de
-`ipsis benchmark`, no se instala.
+Todos los proyectos usan los mismos modelos: e5-small para buscar y un reranker para ordenar, que depende del idioma.
+No hay que elegir nada. `ipsis models list` los muestra y `profile_overrides`, en `config/engine.yaml`, los cambia.
 
+Para un servidor con poca memoria puedes quitar el reranker. En un reglamento en español bajó la memoria de unos 2,0 a
+1,3 GB y el tiempo por pregunta de unos 650 a 40 ms, pero la fuente correcta suele salir primera menos veces:
+
+```yaml
+profile_overrides:
+  models:
+    reranker: null
 ```
-ipsis profile show         # perfil, modelos, presupuesto p95 e índice
-ipsis profile set medium   # cambia solo assistant.yaml::profile
-```
 
-`ipsis profile set` no descarga modelos, no indexa y no borra nada. Se
-conservan `profile_overrides` y el índice. Antes de escribir, valida los `profile_overrides` del proyecto contra el perfil
-destino. Repetir el perfil activo no hace nada.
-
-- **light ↔ medium:** usan el mismo modelo denso (e5-small, 384), así que el
-  índice sirve para ambos.
-- **Proyectos con `heavy`:** ese perfil se retiró. Un `assistant.yaml` que lo
-  tenga se carga como `medium`; si su índice se construyó con otro modelo
-  denso, `ipsis profile show` lo marca incompatible y pide `ipsis index`.
-  Cada modelo denso vive en su colección: el índice anterior se conserva.
+- **Proyectos con `profile`:** los perfiles `light` y `heavy` se retiraron ([ADR 0003](../../decisions/0003-onnx-and-profiles.md)).
+  Un `assistant.yaml` que los nombre usa los modelos estándar. Si decía `light`, ejecuta una vez `ipsis models download`:
+  trae el reranker que falta, y sin él el servicio no responde. El índice sirve, así que no hay que reindexar. La línea
+  `profile` sobra; `ipsis configure` la quita al guardar.
+- **Guiones con `--profile`:** `ipsis init` y `ipsis models download` todavía aceptan la opción, pero no cambia nada.
 - **Compatibilidad del índice:** se decide por el manifiesto
   (`.ipsis/index/<coleccion>.manifest.json`), con el modelo denso, la
-  dimensión y la versión del payload. No se decide por el nombre del perfil.
+  dimensión y la versión del payload. Cada modelo denso vive en su colección: el índice anterior se conserva.
 
 ## Cambiar configuración antes o después de desplegar
 
@@ -201,10 +198,10 @@ En el servidor, usa la carpeta del proyecto desplegado.
 
 | Qué cambiar | Comando o archivo | Qué hacer después |
 |---|---|---|
-| Perfil | `ipsis profile set medium` | `ipsis models download`, `ipsis profile show`; evaluar |
+| Modelos | `config/engine.yaml`, sección `profile_overrides` | `ipsis models download`, `ipsis doctor`; evaluar |
 | Identidad y CORS | `ipsis configure assistant_name="Soporte" cors_origins=https://www.tu-sitio.com` | Reiniciar el servicio |
 | Registro de consultas | `ipsis configure query_log.enabled=true` | Reiniciar; después `ipsis audit` comprueba las citas registradas |
-| Lectura y recuperación | `config/engine.yaml`, secciones `v2` y `profile_overrides` | Reiniciar y evaluar |
+| Lectura y recuperación | `config/engine.yaml`, sección `v2` | Reiniciar y evaluar |
 | Fragmentación, modelo denso o representación del índice | `config/engine.yaml`, sección `retrieval` | Reindexar, validar el golden y evaluar |
 | Documentos vigentes | `documents/catalog.yaml`, `active` | Reindexar y validar el golden |
 | Sinónimos | `config/domain.yaml`, `synonyms` | Reiniciar y evaluar |
@@ -212,7 +209,7 @@ En el servidor, usa la carpeta del proyecto desplegado.
 | Tema y posición del widget | `ipsis widget style` o `config/styles.yaml` | Ver [web](web.md) |
 
 `ipsis configure` edita las claves de `assistant.yaml` que aparecen en esta
-guía; los ajustes del motor se cambian por archivo. No edites los perfiles
+guía; los ajustes del motor se cambian por archivo. No edites los valores
 incluidos en el paquete. Añade o combina este bloque en `config/engine.yaml`:
 
 ```yaml
@@ -221,21 +218,21 @@ profile_overrides:
     reranker: Horizon-Labs/multilingual-reranker-small
 ```
 
-`profile_overrides` reemplaza campos del perfil incluido: `models` (`dense`,
+`profile_overrides` reemplaza campos de los valores incluidos: `models` (`dense`,
 `reranker`, `reader`), `retrieval_mode` y los rerankers por idioma
 (`language_rerankers`, `language_rerank_candidates`). Los presupuestos de
 lectura y ranking de v2 (candidatos, lote del reranker, contexto) están en el
 bloque `v2` del mismo archivo. Más candidatos o ventanas mayores aumentan el
 trabajo, sin garantizar más exactitud.
 
-La precedencia es **perfil → `profile_overrides`**. Un proyecto que fija
+Lo que no nombras ahí conserva su valor estándar. Un proyecto que fija
 `models.reranker` conserva el suyo y no recibe ni el reranker del idioma ni su
 cantidad de candidatos.
 
 Flujo de revisión antes de preparar el despliegue:
 
 ```bash
-ipsis profile show
+ipsis models list
 ipsis snapshot-config --output reports/config-review.yaml
 ipsis golden validate
 ipsis evaluate --output reports/evaluation.json
@@ -250,7 +247,7 @@ conserva la configuración usada ([golden](golden.md)).
 fuentes sean las correctas.
 
 En Docker, edita `config/` de la carpeta desplegada y reinicia con
-`docker compose restart asistente`. Para cambios de perfil con otros modelos,
+`docker compose restart asistente`. Si cambias los modelos,
 prepara de nuevo la imagen y el índice. El `DEPLOY.md` generado incluye
 estas instrucciones; consulta [despliegue](despliegue.md).
 
@@ -259,14 +256,14 @@ estas instrucciones; consulta [despliegue](despliegue.md).
 ### Modelos alternativos
 
 Hasta octubre de 2026 existía un perfil `heavy` con modelos mayores. Se
-retiró porque ninguna variante superó a medium: con Granite-311M R2,
+retiró porque ninguna variante superó a los modelos estándar: con Granite-311M R2,
 Granite-97M R2, Harrier-270M o EmbeddingGemma 2 como recuperador, y con
 Horizon base/small como reranker, el banco de consultas dio exactamente los
-mismos 25 aciertos que medium, y los Horizon añadieron un error aceptado. El
+mismos 25 aciertos, y los Horizon añadieron un error aceptado. El
 antiguo e5-base/BGE con cascada 30/8/4 tenía menos aciertos y más errores.
 Ver [ADR 0003](../../decisions/0003-onnx-and-profiles.md).
 
-Los modelos siguen en el catálogo para probarlos sobre medium con el corpus
+Los modelos siguen en el catálogo para probarlos con el corpus
 de un despliegue. Combina este bloque con `config/engine.yaml` (claves en
 inglés):
 
@@ -297,11 +294,10 @@ preguntas ajenas al corpus. Evalúa con el golden del despliegue antes de usar
 otro recuperador.
 
 Con el servicio detenido: `ipsis models download`, `ipsis models verify`,
-`ipsis index`, `ipsis profile show`, `ipsis golden validate`, `ipsis evaluate`.
+`ipsis index`, `ipsis doctor`, `ipsis golden validate`, `ipsis evaluate`.
 Cualquier cambio de recuperador exige reindexar, aunque la dimensión sea la
 misma.
-Los ajustes se conservan al cambiar de perfil: quítalos para usar sus valores
-predeterminados. La [regresión general](../../../herramientas/evaluacion/README.md)
+Quita los ajustes para volver a los modelos estándar. La [regresión general](../../../herramientas/evaluacion/README.md)
 permite comparar variantes sin modificar un proyecto existente. La imagen
 Docker preparada lee estos ajustes al descargar; hay que reconstruirla si
 cambian modelos (`docker compose build --no-cache asistente`).
@@ -312,29 +308,23 @@ los proyectos. Por defecto es `~/.cache/ipsis/models`, y se cambia con
 dentro del proyecto. Con `HF_HUB_OFFLINE=1` nunca se usa la red.
 
 ```
-ipsis models list                     # modelos del perfil activo
-ipsis models download                 # descarga los que falten del perfil activo
-ipsis models download --profile medium # prepara otro perfil sin activarlo
+ipsis models list                     # modelos del proyecto
+ipsis models download                 # descarga los que falten
 ipsis models verify                   # archivos completos e inferencia de prueba
 ipsis models export org/modelo --int8 # desarrollo: convierte a ONNX
 ```
 
-- **`list`** muestra, para cada modelo del perfil activo:
+- **`list`** muestra, para cada modelo del proyecto:
   - rol, repositorio, licencia (y atribución, si el catálogo la registra) y
     parámetros;
   - el ONNX que corresponde a la CPU actual (x86_64 o arm64);
   - si está en la caché, y cuánto ocupa.
 
-  Todo sale del catálogo (`ipsis/modelos/catalogo.py`). light usa solo el
-  denso; medium también el reranker. Su lector figura en la lista, pero solo se
-  carga con `v2.qa_highlights`.
-- **`download`** baja solo lo que falta. Un modelo compartido entre perfiles,
-  como e5-small (light y medium), se descarga una sola vez.
-  - Con `--profile` no cambia el perfil activo, y funciona fuera de un
-    proyecto.
-  - Sin `--profile` necesita el proyecto (`ipsis init`).
-  - `bm25` no es instalable.
-- **`verify`** solo revisa el perfil activo y nunca descarga. Por modelo:
+  Todo sale del catálogo (`ipsis/modelos/catalogo.py`). El
+  lector solo figura con `v2.qa_highlights`, que es cuando se carga.
+- **`download`** baja solo lo que falta. Un modelo que usan varios proyectos se descarga una sola vez.
+  Necesita el proyecto (`ipsis init`), porque los modelos dependen de su idioma y de `profile_overrides`.
+- **`verify`** solo revisa los modelos del proyecto y nunca descarga. Por modelo:
   - los archivos requeridos (ONNX, `tokenizer.json`, `config.json`);
   - que la sesión de onnxruntime cargue;
   - una inferencia mínima: vector normalizado de la dimensión esperada,
@@ -350,7 +340,7 @@ ipsis models export org/modelo --int8 # desarrollo: convierte a ONNX
     `--int8`, también `model_int8.onnx`, con la cuantización dinámica
     post-entrenamiento de onnxruntime (`quantize_dynamic`).
   - No pisa una exportación anterior ni toca la caché.
-  - No registra el modelo en el catálogo ni en los perfiles: adoptarlo es
+  - No registra el modelo en el catálogo ni en los valores del paquete: adoptarlo es
     otro paso.
 
 ## Idioma
@@ -498,7 +488,7 @@ comando ejecutar. Solo diagnostica:
 - no descarga ni indexa;
 - no escribe nada.
 
-Revisa, en este orden: configuración, perfil, idioma, stemmer, modelos,
+Revisa, en este orden: configuración, ajustes de modelos, idioma, stemmer, modelos,
 índice, golden, CORS, visitantes, personalidad y modo. El servicio publica
 el mismo diagnóstico en `/ready`. Cada chequeo muestra una marca (con
 `IPSIS_LANG=es`):
@@ -517,7 +507,7 @@ proyecto, pide `ipsis init`.
 - **Modelos:** solo mira si están completos en la caché (ONNX,
   `tokenizer.json`, `config.json`). Para probar la inferencia, usa
   `ipsis models verify`.
-- **Índice:** se compara su manifiesto con el perfil (modelo, dimensión,
+- **Índice:** se compara su manifiesto con los modelos del proyecto (modelo, dimensión,
   payload) y con el stemmer del idioma. Para saber si el corpus cambió,
   primero compara una huella de los bytes de los documentos vigentes,
   guardada en el manifiesto: si coincide, no parsea nada. Si difiere, o el
@@ -629,7 +619,7 @@ ipsis audit --trace <consulta_id>
   preguntas y pasajes exactos que recibieron y sus salidas, incluyendo el
   reranking de oraciones previo a la lectura semántica.
 - **Contexto de la ejecución:** la traza del motor del proyecto conserva
-  versión de Ipsis, componentes, perfil efectivo, modelos, hashes
+  versión de Ipsis, componentes, modelos, hashes
   del corpus y léxico, y una huella de la configuración. No vuelca tokens
   ni claves del servicio. Los hashes identifican el entorno; no archivan
   todos los documentos ni garantizan reproducir exactamente la ejecución.

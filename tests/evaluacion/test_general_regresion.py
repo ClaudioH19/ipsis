@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ipsis.configuracion.perfiles import cargar_perfil_instalacion
+from ipsis.configuracion.perfiles import ESTANDAR, cargar_perfil_instalacion
 
 RAIZ = Path(__file__).resolve().parents[2]
 BANCO = RAIZ / "tests/datos/banco_general"
@@ -17,17 +17,12 @@ def general():
     return modulo
 
 
-def perfil_con_modelos(nombre):
-    ids = [m for m in cargar_perfil_instalacion(nombre).modelos.model_dump().values() if m]
-    return pytest.param(nombre, marks=pytest.mark.modelos(*ids))
-
-
 @pytest.mark.slow
-@pytest.mark.parametrize("perfil", [perfil_con_modelos(p) for p in ("light", "medium")])
-def test_regresion_documental_real(perfil, tmp_path, monkeypatch):
+@pytest.mark.modelos(*cargar_perfil_instalacion(ESTANDAR).modelos.model_dump().values())
+def test_regresion_documental_real(tmp_path, monkeypatch):
     monkeypatch.setenv("IPSIS_ONNX_THREADS", "2")
     m = general()
-    actual = m.ejecutar([perfil], [], [BANCO / c / "manifiesto.json" for c in ("bueno", "medio", "malo")],
+    actual = m.ejecutar([], [BANCO / c / "manifiesto.json" for c in ("bueno", "medio", "malo")],
                        tmp_path / "reportes")
     assert not actual["fallos"], actual["fallos"]
     assert len(actual["resultados"]) == 3

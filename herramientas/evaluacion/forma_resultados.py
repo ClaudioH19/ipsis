@@ -5,12 +5,12 @@ separación decide si el widget puede decir «Esto dice…» (forma ``clara``) s
 fuente correcta era la segunda. Lee los volcados de ``ranking_pasajes.py --volcar-publicados`` (sin texto de pasajes ni de
 preguntas: sirve para bancos privados) y usa las mismas definiciones que el motor (``ipsis/consulta/v2/forma.py``).
 
-    python herramientas/evaluacion/ranking_pasajes.py <banco>/manifiesto.json --perfil light --perfil medium \\
-        --particion todas --volcar-publicados /tmp/pub/publicados.jsonl --salida /tmp/pub/ranking
-    python herramientas/evaluacion/forma_resultados.py /tmp/pub/publicados-light.jsonl /tmp/pub/publicados-medium.jsonl \\
+    python herramientas/evaluacion/ranking_pasajes.py <banco>/manifiesto.json --particion todas \\
+        --volcar-publicados /tmp/pub/publicados.jsonl --salida /tmp/pub/ranking
+    python herramientas/evaluacion/forma_resultados.py /tmp/pub/publicados-medium.jsonl \\
         --salida /tmp/pub/forma --precision-objetivo 0.98
 
-Por perfil, porque la escala del puntaje de ``light`` (recuperación, normalizado a la primera fuente) y la de ``medium``
+Por perfil, porque la escala del puntaje sin reranker (recuperación, normalizado a la primera fuente) y la de ``medium``
 (logit del reranker) no se comparan:
 
 1. por relación entre las dos primeras fuentes (``documentos``, ``variantes``, ``otra``): preguntas, hit@1 y hit@3;

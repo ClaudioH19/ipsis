@@ -1,12 +1,11 @@
 # syntax=docker/dockerfile:1
-# Generado por `ipsis deploy prepare`. Imagen del perfil {{perfil}} con sus
-# modelos; en ejecución no usa la red. El proyecto (config/, documents/
+# Generado por `ipsis deploy prepare`. Imagen con los modelos del
+# proyecto; en ejecución no usa la red. El proyecto (config/, documents/
 # y .ipsis/) se monta desde esta carpeta (ver docker-compose.yml).
 
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /bin/uv
 
-ARG PERFIL={{perfil}}
 # Paquete a instalar si paquete/ no trae un wheel (ipsis deploy prepare --wheel).
 ARG PAQUETE="{{paquete}}"
 ARG APP_UID=10001
@@ -25,9 +24,9 @@ RUN if ls /paquete/*.whl >/dev/null 2>&1; then uv pip install --system --no-cach
 
 ENV IPSIS_MODELS_DIR=/opt/ipsis/modelos
 WORKDIR /app
-# La descarga debe leer profile_overrides.models del proyecto preparado.
+# La descarga lee el idioma y profile_overrides.models del proyecto preparado.
 COPY config/ /app/config/
-RUN ipsis models download --profile ${PERFIL} && chmod -R a+rX /opt/ipsis
+RUN ipsis models download && chmod -R a+rX /opt/ipsis
 RUN chown ipsis:ipsis /app
 
 ENV PYTHONUNBUFFERED=1 \

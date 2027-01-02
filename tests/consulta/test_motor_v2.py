@@ -407,8 +407,8 @@ def test_fabrica_default_v2_no_construye_cascada_y_se_puede_servir(monkeypatch, 
     if sin_selector:
         cfg.pop("pipeline")
     cfg["componentes"]["retriever"] = "memoria_v2"
-    dominio = {**cargar_dominio(), "perfil": "light"}
-    m = construir_motor(cfg, cfg_dominio=dominio, registro=registro)
+    cfg["ajustes_perfil"] = {"modelos": {"reranker": None}}
+    m = construir_motor(cfg, cfg_dominio=cargar_dominio(), registro=registro)
     assert isinstance(m, MotorV2)
     assert not hasattr(m, "politica_abstencion")
     assert m.abstencion_calibrada is False

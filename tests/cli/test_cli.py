@@ -100,7 +100,7 @@ def test_init_crea_configuracion_minima(proyecto_temporal: Path):
 
     dominio = leer_proyecto((proyecto_temporal / "config" / "assistant.yaml"))
     assert dominio["nombre_asistente"] == "Asistente X100"
-    assert dominio["perfil"] == "medium"  # perfil de instalación por defecto
+    assert "perfil" not in dominio  # hay una sola configuración de modelos: no se elige
     motor = leer_proyecto((proyecto_temporal / "config" / "engine.yaml"))
     assert motor["recuperacion"]["coleccion_base"] == "asistente_x100"
 

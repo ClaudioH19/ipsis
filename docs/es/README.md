@@ -6,7 +6,7 @@ de arquitectura (ADR) y la arquitectura están en inglés, en
 
 | Guía | Contenido |
 |---|---|
-| [Instalación](guia/instalacion.md) | Requisitos, perfiles, modelos, caché y Qdrant |
+| [Instalación](guia/instalacion.md) | Requisitos, modelos, caché y Qdrant |
 | [Uso](guia/uso.md) | Ciclo de trabajo, menú de la terminal, modo interactivo (`ipsis chat`) y todos los comandos |
 | [Configuración](guia/configuracion.md) | Cada archivo del proyecto y su precedencia |
 | [Golden set](guia/golden.md) | Preguntas de prueba y evaluación |

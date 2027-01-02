@@ -14,7 +14,7 @@ from ipsis.recursos.mensajes import t
 
 # Clave del título del grupo → comandos, en el orden de un proyecto nuevo.
 GRUPOS: list[tuple[str, list[str]]] = [
-    ("menu.group_start", ["init", "profile", "models", "doctor", "help"]),
+    ("menu.group_start", ["init", "models", "doctor", "help"]),
     ("menu.group_documents", ["load", "sync", "prepare", "index"]),
     ("menu.group_ask", ["chat", "ask", "serve"]),
     ("menu.group_customize", ["configure", "personality", "widget"]),
@@ -24,7 +24,7 @@ GRUPOS: list[tuple[str, list[str]]] = [
 
 # Ejemplos: (clave de la explicación, comando).
 EJEMPLOS: list[tuple[str, str]] = [
-    ("menu.example_new", "ipsis init --profile medium --language es"),
+    ("menu.example_new", "ipsis init --language es"),
     ("menu.example_load", "ipsis load ./docs"),
     ("menu.example_inventory", "ipsis load ./inventario.xlsx"),
     ("menu.example_database", "ipsis load --database DATABASE_URL"),

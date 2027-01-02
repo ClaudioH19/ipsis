@@ -142,7 +142,6 @@
   function pintarProyecto(d) {
     var dl = $("resumen-proyecto");
     vaciar(dl);
-    fila(dl, textos.perfil, d.profile + " -- " + d.description);
     fila(dl, textos.indice, d.index.state + (d.index.chunks != null ? " (" + d.index.chunks + " " + textos.fragmentos + ")" : ""));
     fila(dl, d.ready ? textos.listo : textos.noListo, textoTarea(d.task));
     var lista = $("lista-doctor");

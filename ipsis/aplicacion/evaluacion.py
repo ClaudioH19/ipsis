@@ -200,6 +200,7 @@ def medir_latencia(
     Crea un proyecto temporal por perfil (con su propio índice),
     calienta el motor y repite cada pregunta ``repeticiones`` veces.
     """
+    from ipsis.aplicacion.benchmark import fijar_perfil
     from ipsis.aplicacion.consulta import construir_motor
     from ipsis.configuracion.carga import cargar_dominio, cargar_proyecto
     from ipsis.configuracion.perfiles import cargar_perfil_instalacion
@@ -213,8 +214,9 @@ def medir_latencia(
         with tempfile.TemporaryDirectory(prefix=f"rag_latencia_{perfil}_") as temporal:
             try:
                 os.chdir(temporal)
-                if main(["init", "--profile", perfil]) != 0:
-                    raise RuntimeError(t("app.init_failed_profile", profile=perfil))
+                if main(["init"]) != 0:
+                    raise RuntimeError(t("app.init_failed_for", profile=perfil))
+                fijar_perfil(perfil)
                 cargar_corpus_del_banco(manifiesto, banco, main)
                 if main(["index"]) != 0:
                     raise RuntimeError(t("app.index_failed", what=perfil))

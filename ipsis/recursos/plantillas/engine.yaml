@@ -1,12 +1,12 @@
-# Engine settings. Most projects never edit this file: the installation
-# profile (assistant.yaml::profile) sets the CPU models.
+# Engine settings. Most projects never edit this file: the models are the
+# standard ones of ipsis, for CPU. `profile_overrides.models` changes them.
 config_version: 8
 pipeline: v2
 # The source router. The v1 engine was retired: a project that still says "pipeline: v1" loads as v2.
 v2:
   results_limit: 3              # ranked source dropdowns per page
   retrieve_n: 60               # candidate pool; "Keep searching" reuses its ranking
-  rerank_candidates: 60         # 60 = the profile's number for the project language (medium: 10 for es and pt)
+  rerank_candidates: 60         # 60 = the number for the project language (10 for es and pt)
   query_budget_ms: 2500         # total work budget; running inference cannot be interrupted
   reranker_batch_size: 2
   reranker_max_tokens: 256
@@ -27,7 +27,7 @@ media:
   max_results: 1
   budget_ms: 150
 retrieval:
-  # model: set by the profile; uncomment to pin it.
+  # model: the standard dense model; uncomment to pin another one.
   chunking_strategy: "CH-F256"
   with_header: false
   # header_detail: extended   # with_header: true only; adds data types, condition and exception to the header

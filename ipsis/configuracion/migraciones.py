@@ -252,7 +252,6 @@ def _migrar_v3(raiz: Path) -> list[str]:
     if int(datos.get("config_version", 0)) < 3:
         perfil = datos.pop("perfil", "_generico") or "_generico"
         _migrar_dominio(raiz, perfil, cambios)
-        datos["perfil"] = "light"  # perfil de instalación; sin modelos adicionales
         datos["config_version"] = 3
         _escribir_yaml(asistente, datos, _encabezado(asistente))
         cambios.append(t("core.assistant_v3", path=rutas.ASISTENTE))

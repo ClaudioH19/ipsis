@@ -51,4 +51,17 @@ def registrar(subparsers, elemento: Comando | Grupo) -> None:
     parser.set_defaults(comando_cli=elemento)
 
 
-__all__ = ["Comando", "Grupo", "registrar"]
+def aceptar_perfil_retirado(parser: argparse.ArgumentParser) -> None:
+    """``--profile`` se retiró (ADR 0003), pero los guiones y los Dockerfile ya generados lo pasan: se acepta sin efecto
+    y no se ofrece en la ayuda."""
+    parser.add_argument("--profile", dest="perfil", default=None, action=_PerfilRetirado, help=argparse.SUPPRESS)
+
+
+class _PerfilRetirado(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        setattr(namespace, self.dest, values)
+        if values != "medium":  # pedía otra cosa de lo que va a obtener
+            print(t("cli.profile_retired", profile=values))
+
+
+__all__ = ["Comando", "Grupo", "aceptar_perfil_retirado", "registrar"]

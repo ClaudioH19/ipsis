@@ -149,7 +149,7 @@ def test_el_margen_por_perfil_gana_al_general():
     presentacion = {"activo": True, "margen_claro": 1e9, "margen_claro_por_perfil": {"medium": 0.0}}
     resultado = _motor(DOS_DOCUMENTOS, presentacion=presentacion, perfil=perfil).consultar(PREGUNTA, "s")
     assert resultado.contrato_http["forma_resultados"] == "clara"
-    otro = _motor(DOS_DOCUMENTOS, presentacion=presentacion, perfil=SimpleNamespace(perfil="light")).consultar(PREGUNTA, "s")
+    otro = _motor(DOS_DOCUMENTOS, presentacion=presentacion, perfil=SimpleNamespace(perfil="bm25")).consultar(PREGUNTA, "s")
     assert otro.contrato_http["forma_resultados"] == "documentos"
 
 

@@ -12,7 +12,7 @@ tokenizador real de cada modelo, mide:
 El pasaje del reranker es el que publica el motor v2: ``texto_fuente`` del fragmento en el modo
 legacy y, con la preparación estructural, la unidad padre (``texto_embedding`` con su sección).
 
-    python herramientas/evaluacion/tokens_fragmentos.py --perfil medium --idioma es \
+    python herramientas/evaluacion/tokens_fragmentos.py --idioma es \
         --salida /tmp/claude-0/medidas/tokens_es
 """
 from __future__ import annotations
@@ -132,7 +132,6 @@ def a_markdown(informe) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--banco", help="manifiesto.json del banco (por defecto el sintético del idioma)")
-    ap.add_argument("--perfil", default="medium")
     ap.add_argument("--idioma", default="es")
     ap.add_argument("--particion", default="todas", choices=["dev", "test", "todas"])
     ap.add_argument("--estrategias", nargs="+", default=ESTRATEGIAS)
@@ -143,6 +142,7 @@ def main(argv=None) -> int:
     from ipsis.cli import main as ipsis
     from ipsis.configuracion import rutas
     from ipsis.configuracion.archivos import leer
+    from ipsis.configuracion.perfiles import ESTANDAR
     from ipsis.evaluacion.banco import cargar_banco
     from ipsis.ingesta.ingesta import parsear_corpus
 
@@ -154,13 +154,13 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="tokens_fragmentos_") as temporal:
         try:
             os.chdir(temporal)
-            if ipsis(["init", "--profile", args.perfil, "--language", args.idioma]) != 0:
+            if ipsis(["init", "--language", args.idioma]) != 0:
                 raise RuntimeError("ipsis init falló")
             for archivo in banco.manifiesto.corpus.archivos:
                 if ipsis(["load", str(corpus / archivo.ruta)]) != 0:
                     raise RuntimeError(f"ipsis load falló para {archivo.ruta}")
             cfg = leer(rutas.MOTOR, "motor")
-            instalacion = perfil_de_instalacion(args.perfil)
+            instalacion = perfil_de_instalacion(ESTANDAR)
             modelo_denso, modelo_reranker = instalacion.modelos.denso, instalacion.modelos.reranker
             tok_denso, spec_denso = tokenizador_de(modelo_denso)
             tok_rerank, spec_rerank = tokenizador_de(modelo_reranker)

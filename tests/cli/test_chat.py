@@ -144,7 +144,7 @@ def test_la_barra_despliega_los_comandos_con_su_descripcion():
 def test_tras_el_comando_aparecen_sus_opciones_y_subcomandos():
     assert set(_nombres("/evaluate --")) == {"--bank", "--output"}
     assert set(_nombres("/evaluate ")) == {"--bank", "--output"}
-    assert {"show", "set"} == set(_nombres("/profile "))
+    assert {"list", "download", "verify", "export"} == set(_nombres("/models "))
     assert _nombres("/widget theme ap") == ["apply"]
     assert _nombres("hola") == []  # una pregunta no se autocompleta
 
@@ -155,8 +155,8 @@ def test_el_banner_muestra_a_folio_y_el_proyecto(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     sin_proyecto = "\n".join(lineas_banner())
     assert FOLIO[1] in sin_proyecto and "/init" in sin_proyecto
-    assert main(["init", "--profile", "light"]) == 0
-    assert "light" in "\n".join(lineas_banner())
+    assert main(["init"]) == 0
+    assert "language en · 0 document(s)" in "\n".join(lineas_banner())
 
 
 def test_ipsis_solo_fuera_de_una_terminal_imprime_el_menu(capsys):

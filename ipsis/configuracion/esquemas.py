@@ -39,7 +39,7 @@ class AsistenteConfig(ConfiguracionEstricta):
     descripcion_dominio: str = Field(default="la información disponible", min_length=1)
     idioma: str = Field(default="es", min_length=2)
     # «bm25» es de diagnóstico (ipsis benchmark): ipsis init no lo ofrece.
-    perfil: Literal["light", "medium", "bm25"] = "light"
+    perfil: Literal["medium", "bm25"] = "medium"  # bm25 solo lo pone ``ipsis benchmark`` en sus proyectos temporales
     cors_origenes: list[str] = Field(default_factory=list)
     claves_widget: list[str] = Field(default_factory=list)
     registro: RegistroConfig = Field(default_factory=RegistroConfig)
@@ -127,7 +127,7 @@ class PresentacionConfig(ConfiguracionEstricta):
 
     ``margen_claro`` es la separación mínima entre la primera y la segunda fuente para llamar «clara» a una página; ``None``
     la desactiva (solo quedan ``variantes``, ``documentos`` y ``neutral``). Se mide por perfil, porque la escala del
-    puntaje de ``light`` (recuperación) y la de ``medium`` (logit del reranker) no son comparables.
+    puntaje sin reranker (recuperación) y la de ``medium`` (logit del reranker) no son comparables.
     """
 
     activo: bool = True
@@ -274,11 +274,8 @@ def _migrar(datos: dict[str, Any], nombre: str) -> dict[str, Any]:
             # de dominio con nombre, y los artefactos pasan de .cache/ a .ipsis/.
             # Los archivos los mueve ipsis.configuracion.migraciones.
             if nombre == "asistente":
-                # En v2, «perfil» era el perfil de dominio; en v3 es el perfil de
-                # instalación. Los proyectos existentes conservan el comportamiento
-                # sin modelos adicionales: light.
+                # En v2, «perfil» era el perfil de dominio: no dice nada de los modelos.
                 salida.pop("perfil", None)
-                salida["perfil"] = "light"
             if nombre == "motor":
                 (salida.get("redaccion") or {}).pop("metodo_seleccion", None)
                 componentes = salida.get("componentes") or {}
@@ -338,20 +335,31 @@ def _migrar(datos: dict[str, Any], nombre: str) -> dict[str, Any]:
             version = 8
         else:  # protección para que añadir versiones futuras no cree bucles
             raise ValueError(t("core.no_migration", name=nombre, version=version))
-    if nombre == "asistente" and salida.get("perfil") == "heavy":
-        # El perfil heavy se retiró: no superó a medium en ningún banco (ADR 0003).
-        # Un proyecto que lo tenía se carga como medium; si su índice era de otro
-        # modelo denso, ``ipsis profile show`` pide reindexar.
-        salida["perfil"] = "medium"
     if nombre == "motor":
         _retirar_motor_v1(salida)
     elif nombre == "asistente":
+        _retirar_perfiles(salida)
         salida.pop("postura", None)  # las alternativas de abstención eran de v1
         salida.pop("posture", None)
     return salida
 
 
 _AVISADO_V1 = False
+_AVISADO_LIGHT = False
+
+
+def _retirar_perfiles(asistente: dict[str, Any]) -> None:
+    """Los perfiles light y heavy se retiraron (ADR 0003): un proyecto que los nombra usa la configuración estándar.
+    light avisa, una vez por proceso, porque ahora hace falta un modelo más; su índice sirve tal como está. Si el
+    índice de heavy era de otro modelo denso, ``ipsis doctor`` pide reindexar."""
+    global _AVISADO_LIGHT
+    anterior = asistente.get("perfil")
+    if anterior not in ("light", "heavy"):
+        return
+    asistente["perfil"] = "medium"
+    if anterior == "light" and not _AVISADO_LIGHT:
+        _AVISADO_LIGHT = True
+        logging.getLogger(__name__).warning(t("core.profile_light_retired"))
 
 
 def _retirar_motor_v1(motor: dict[str, Any]) -> None:

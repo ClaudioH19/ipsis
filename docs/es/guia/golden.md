@@ -8,7 +8,7 @@ se mezcla con el banco sintético de las pruebas (`tests/datos/banco/`).
 
 El banco versionado queda en `golden/bank/` (`manifest.json` más los casos
 en JSONL). Se arma a partir de un CSV simple que completa una persona. Con 30 a 60 preguntas revisadas
-por una persona conocedora del corpus sirve para ajustar y comparar perfiles.
+por una persona conocedora del corpus sirve para ajustar y comparar configuraciones.
 Conviene que traiga preguntas de todos los documentos, unas con sus palabras y
 otras como las diría quien no los ha leído.
 
@@ -71,7 +71,7 @@ ipsis evaluate                     # en qué lugar sale la fuente correcta, y cu
 - No se copian documentos institucionales sensibles al repositorio; el
   manifiesto identifica y hashea el corpus evaluado localmente.
 
-## Leer la evaluación y comparar perfiles
+## Leer la evaluación y comparar
 
 `ipsis evaluate` hace cada pregunta como la haría una persona y mira en qué lugar sale la **fuente correcta**: la que muestra
 entera la respuesta que marcaste, en el lugar del documento que marcaste.
@@ -106,15 +106,15 @@ Tiempo por pregunta: media 62 ms, p95 118 ms.
 Una fuente puede no contar como correcta y servir igual, por ejemplo si el dato está también en otra sección. Revisa la lista antes
 de cambiar algo.
 
-Para comparar perfiles sobre las mismas preguntas, o dos reportes guardados:
+Para comparar los modelos estándar con buscar solo por palabras (`bm25`), o dos reportes guardados, por ejemplo antes y después de un cambio:
 
 ```bash
-ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
+ipsis benchmark --bank golden/bank/manifest.json --profiles bm25,medium --output reports/benchmark
 ```
 
 ```bash
 ipsis compare antes.json despues.json
 ```
 
-`benchmark` termina con error solo si un perfil excede su presupuesto de latencia. `compare` rechaza los reportes de versiones
+`benchmark` termina con error solo si una configuración excede su presupuesto de latencia. `compare` rechaza los reportes de versiones
 anteriores de ipsis, que medían otra cosa: vuelve a evaluar.

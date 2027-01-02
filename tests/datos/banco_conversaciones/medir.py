@@ -1,6 +1,6 @@
 """Mide la memoria de la conversación: qué hereda cada turno y en qué lugar sale la fuente correcta, con y sin ella.
 
-    python tests/datos/banco_conversaciones/medir.py <salida.json> [light,medium] [es,en,pt]
+    python tests/datos/banco_conversaciones/medir.py <salida.json> [es,en,pt]
 
 Tres pruebas por idioma, cada una sobre los documentos de su banco:
 
@@ -112,18 +112,18 @@ def medir_motor(motor, idioma: str, corpus: str) -> dict:
     return salida
 
 
-def medir(idioma: str, perfil: str, corpus: str) -> dict:
+def medir(idioma: str, corpus: str) -> dict:
     from ipsis.aplicacion.consulta import construir_motor_del_proyecto
     from ipsis.cli import main
     from ipsis.lenguaje.entidades import configurar_idioma, configurar_perfil, idioma_activo, perfil_activo
 
     previo, anterior = (idioma_activo(), perfil_activo()), Path.cwd()
-    with tempfile.TemporaryDirectory(prefix=f"conversaciones_{idioma}_{perfil}_", ignore_cleanup_errors=True) as tmp:
+    with tempfile.TemporaryDirectory(prefix=f"conversaciones_{idioma}_", ignore_cleanup_errors=True) as tmp:
         motor = None
         try:
             os.chdir(tmp)
             with contextlib.redirect_stdout(io.StringIO()):
-                assert main(["init", "--profile", perfil, "--language", idioma]) == 0
+                assert main(["init", "--language", idioma]) == 0
                 assert main(["load", str(DATOS / corpus / idioma / "corpus")]) == 0
                 assert main(["index"]) == 0
             motor = construir_motor_del_proyecto()
@@ -136,30 +136,28 @@ def medir(idioma: str, perfil: str, corpus: str) -> dict:
             configurar_perfil(previo[1])
 
 
-def linea(perfil: str, idioma: str, nombre: str, r: dict) -> str:
+def linea(idioma: str, nombre: str, r: dict) -> str:
     def cambio(g: dict) -> str:
         return (f"primera {g['sin_primera']} → {g['con_primera']}, entre las {PRIMERAS} primeras "
                 f"{g['sin_primeras']} → {g['con_primeras']} de {g['n']}")
 
     if nombre.startswith("sueltas"):
-        return (f"{perfil} {idioma} {nombre}: heredan {r['heredan']} de {r['turnos']}; de esas, con respuesta: "
+        return (f"{idioma} {nombre}: heredan {r['heredan']} de {r['turnos']}; de esas, con respuesta: "
                 f"{cambio(r['heredados_con_respuesta'])}")
-    return (f"{perfil} {idioma} {nombre}: seguimientos {cambio(r['seguimientos'])}; otras {cambio(r['otras'])}; "
+    return (f"{idioma} {nombre}: seguimientos {cambio(r['seguimientos'])}; otras {cambio(r['otras'])}; "
             f"herencia indebida {r['herencia_indebida']}, perdida {r['herencia_perdida']}")
 
 
 def main_cli(argv: list[str]) -> None:
     salida = Path(argv[0])
-    perfiles = (argv[1] if len(argv) > 1 else "light,medium").split(",")
-    idiomas = (argv[2] if len(argv) > 2 else ",".join(IDIOMAS)).split(",")
+    idiomas = (argv[1] if len(argv) > 1 else ",".join(IDIOMAS)).split(",")
     resultado: dict = {}
-    for perfil in perfiles:
-        for idioma in idiomas:
-            for corpus in SUELTAS:
-                medido = medir(idioma, perfil, corpus)
-                resultado.setdefault(perfil, {}).setdefault(idioma, {}).update(medido)
-                for nombre, m in medido.items():
-                    print(linea(perfil, idioma, nombre, m["resumen"]), flush=True)
+    for idioma in idiomas:
+        for corpus in SUELTAS:
+            medido = medir(idioma, corpus)
+            resultado.setdefault(idioma, {}).update(medido)
+            for nombre, m in medido.items():
+                print(linea(idioma, nombre, m["resumen"]), flush=True)
     salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

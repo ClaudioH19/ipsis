@@ -328,7 +328,7 @@ files.
 | `GET /admin/styles` · `PUT /admin/styles` | Widget theme and placement (`styles.yaml`), with the same validation as the terminal |
 | `GET /admin/styles/flat` · `POST /admin/styles/set` | Every `section.key` value, or `{"assignments": ["colors.accent=#0ea5e9"]}` |
 | `GET /admin/styles/presets` · `POST /admin/styles/preset` | Lists the visual presets, or applies one: `{"name": "editorial"}` |
-| `GET /admin/status` | Profile, index, the documents and the `ipsis doctor` checks |
+| `GET /admin/status` | Models, index, the documents and the `ipsis doctor` checks |
 | `GET /admin/documents` · `POST /admin/documents?name=FILE` | Lists the catalog, or uploads one document as the raw body (any format `ipsis load` reads, up to 20 MiB; only the base name is kept). Like `ipsis load`: it does not reindex |
 | `GET /admin/visitors` · `PUT /admin/visitors` | What a visitor can see besides the passages: `{"document_reading": true, "document_images": false}`. `images_pending` says whether the images are missing; they are stored when reindexing |
 | `POST /admin/reindex` · `GET /admin/task` | Reindexes in the background (409 if a reload is already running); `task` reports `running`, `done` or `error`. Meanwhile `/ask` answers 503; if it fails, the assistant goes back to the previous index |
@@ -353,7 +353,7 @@ service.
 | **Tone** | Chooses the tone and the variety. Per situation, it shows the variants with the project variables and lets you write your own texts. If a text fails the linter, it shows the errors and saves nothing |
 | **Avatar** | Imports an `.avatar.json` (validated before saving), chooses the avatar, its colors, placement and size, and assigns each event to an animation. The ▶ button triggers the event in the preview |
 | **Widget** | Applies a preset and changes the accent color, position, size, launcher and how citations show. "Full style" edits every value of `styles.yaml`: light and dark colors, typography, shapes, shadows and animations |
-| **Status** | Profile, index and readiness; and the `ipsis doctor` checks |
+| **Status** | Models, index and readiness; and the `ipsis doctor` checks |
 | **Documents** | The catalog; uploads files of any format `ipsis load` reads (up to 20 MiB each) and reindexes in the background, showing the progress. It also decides whether visitors can read the full document and see its images |
 
 Tone, avatar and widget change only the presentation. **Status** and

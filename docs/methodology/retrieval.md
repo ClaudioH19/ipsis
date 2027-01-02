@@ -9,7 +9,7 @@ writing anything. What is done with them afterwards is in [ranked sources](fuent
    synonyms ([lexical layer](lexical.md)). The question as written is always searched.
 2. The dense encoder (e5) encodes `query: <question>`; the passages were indexed with `passage: `. Mean pooling, L2 norm.
 3. The question goes through `terminos()` and forms the sparse BM25 vector: 1 per term, less per synonym.
-4. Qdrant runs both searches and fuses them with native **RRF**. The `bm25` diagnostic profile uses only the sparse one.
+4. Qdrant runs both searches and fuses them with native **RRF**. The `bm25` configuration of `ipsis benchmark` uses only the sparse one.
 5. The rankings of the variants are interleaved, without adding votes to the same piece. The number of candidates
    (`v2.retrieve_n`, 60) is shared among them.
 6. A small piece leads to the section that holds it, which is what is read and published
@@ -23,7 +23,7 @@ mixed. An incompatible index does not open: `/ready` and `ipsis doctor` say `ips
 
 | Parameter | Value | Where |
 |---|---|---|
-| Dense model | `multilingual-e5-small` (384 dimensions, 470 MB) in `light` and `medium` | `profile_overrides.models.dense` |
+| Dense model | `multilingual-e5-small` (384 dimensions, 470 MB) | `profile_overrides.models.dense` |
 | Candidates | 60 | `v2.retrieve_n` |
 | BM25 `k1`, `b` | 1.2 / 0.75 | `ipsis/lenguaje/lexico.py` |
 

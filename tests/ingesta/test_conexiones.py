@@ -30,7 +30,7 @@ def base(tmp_path, monkeypatch):
     proyecto = tmp_path / "proyecto"
     proyecto.mkdir()
     monkeypatch.chdir(proyecto)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     return ruta
 
 

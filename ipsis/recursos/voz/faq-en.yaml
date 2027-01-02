@@ -63,7 +63,7 @@ questions:
   answer: Specify the topic, product or activity you need and the information you want to find.
 - topic: Reading sources
   question: How does ipsis rank sources?
-  answer: Search retrieves candidates and, depending on the profile, a reranker helps order their relevance.
+  answer: Search retrieves candidates and a reranker helps order their relevance.
 - topic: Reading sources
   question: Does the first source guarantee the answer?
   answer: No. Its position indicates ranking relevance; you need to check the content and context.
@@ -298,8 +298,8 @@ questions:
   question: What does the ipsis reranker do?
   answer: It compares the query with retrieved candidates to help order sources; it does not write answers.
 - topic: Quality and maintenance
-  question: What is the difference between light and medium in v2?
-  answer: Light prioritizes hybrid retrieval; medium adds a semantic reranker to order candidates.
+  question: Do I have to choose the ipsis models?
+  answer: No. Every project uses the same ones; the one that orders the sources depends on the project language.
 - topic: Quality and maintenance
   question: Does changing the widget theme require reindexing?
   answer: No. Colors, fonts and presentation text can change without rebuilding the index.

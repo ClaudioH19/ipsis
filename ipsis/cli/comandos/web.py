@@ -171,7 +171,7 @@ class ComandoDesplegarPreparar(Comando):
         except (DespliegueInvalido, OSError) as exc:
             print(t("deploy.failed", error=exc))
             return 1
-        print(t("deploy.done", path=resumen.destino, profile=resumen.perfil, domain=resumen.dominio,
+        print(t("deploy.done", path=resumen.destino, domain=resumen.dominio,
                 n=len(resumen.archivos)))
         for aviso in resumen.avisos:
             print(t("cli.warning_indented", warning=aviso))

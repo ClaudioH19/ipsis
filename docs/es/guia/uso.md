@@ -1,7 +1,7 @@
 # Uso
 
 El ciclo de trabajo de un asistente y la referencia de todos los comandos.
-La instalación y los perfiles están en [instalacion.md](instalacion.md); el
+La instalación está en [instalacion.md](instalacion.md); el
 VPS, Docker y los modos, en [despliegue.md](despliegue.md). El detalle de cada archivo de configuración
 está en [configuracion.md](configuracion.md).
 
@@ -86,7 +86,7 @@ empieza con `/` es un comando:
 | `/help` | Lista los comandos del modo interactivo |
 | `/diagnostics on\|off` | Muestra, después de cada respuesta, las etapas, la regla, los candidatos y las evidencias (lo que imprime `ipsis ask --diagnostics`) |
 | `/reload` | Recarga el motor tras cambiar configuración o documentos |
-| `/<comando> …` | Cualquier comando de ipsis: `/doctor`, `/load ./docs`, `/index`, `/profile show`, `/evaluate --help` |
+| `/<comando> …` | Cualquier comando de ipsis: `/doctor`, `/load ./docs`, `/index`, `/models list`, `/evaluate --help` |
 | `/exit`, `/quit`, Ctrl+D | Sale |
 
 La respuesta se lee como en el widget: una fuente abierta, con un renglón que dice por qué apareció, su pasaje literal y su procedencia, y las
@@ -155,18 +155,16 @@ las borra. Si `ipsis serve` está usando el mismo índice local, deténlo antes 
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis init [--profile light\|medium] [--language en] [--assistant-name N] [--domain-description D] [--force]` | Crea `config/` y `documents/`. El idioma por defecto es `en` (o `es` con `IPSIS_LANG=es`). Sin `--force` no pisa un proyecto existente |
-| `ipsis configure clave=valor …` | Edita `assistant.yaml`: `assistant_name`, `domain_description`, `language`, `profile`, `cors_origins`, `widget_keys` (listas separadas por coma) y `query_log.enabled` (true o false) |
-| `ipsis profile show` | Perfil activo, modelos, presupuesto p95 y si el índice le sirve |
-| `ipsis profile set <perfil>` | Cambia el perfil. Avisa si hay que reindexar |
+| `ipsis init [--language en] [--assistant-name N] [--domain-description D] [--force]` | Crea `config/` y `documents/`. El idioma por defecto es `en` (o `es` con `IPSIS_LANG=es`). Sin `--force` no pisa un proyecto existente |
+| `ipsis configure clave=valor …` | Edita `assistant.yaml`: `assistant_name`, `domain_description`, `language`, `cors_origins`, `widget_keys` (listas separadas por coma) y `query_log.enabled` (true o false) |
 | `ipsis snapshot-config [--output RUTA]` | Escribe la configuración efectiva, con los valores por defecto resueltos |
 
 ### Modelos
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis models list` | Modelos del perfil activo: licencia, archivo ONNX de tu CPU y si están en la caché |
-| `ipsis models download [--profile P]` | Descarga lo que falte a la caché global. Con `--profile` prepara otro perfil sin activarlo |
+| `ipsis models list` | Modelos del proyecto: licencia, archivo ONNX de tu CPU y si están en la caché |
+| `ipsis models download` | Descarga lo que falte a la caché global |
 | `ipsis models verify` | Comprueba que los archivos estén completos y hace una inferencia mínima por modelo. No descarga |
 | `ipsis models export <id_hf> [--int8]` | Solo desarrollo, con el extra `[export]`: convierte a ONNX en `exported/` |
 
@@ -194,7 +192,7 @@ cargado y no migra la configuración del proyecto.
 | Comando | Qué hace |
 |---|---|
 | `ipsis load <archivo\|carpeta> [--database VARIABLE] [--include COLUMNA] [--exclude TABLA]` | Copia los documentos (PDF con texto, DOCX, MD, LaTeX, TXT, XLSX, XLS, CSV, TSV, JSON, SQLite) a `documents/` y los cataloga. Con `--database`, copia las tablas de la base cuya dirección está en esa variable de entorno: ver [Datos](inventarios.md). Si un archivo tiene el mismo nombre que otro ya cargado y distinto contenido, se agrega aparte: para retirar el anterior, marca `active: false` en `documents/catalog.yaml` |
-| `ipsis index [--corpus CARPETA]` | Reconstruye el índice completo. Ejecútalo tras un cambio de perfil que lo pida (para cambios de documentos, `ipsis sync` es más simple). El índice anterior se conserva hasta `ipsis sync --prune` |
+| `ipsis index [--corpus CARPETA]` | Reconstruye el índice completo. Ejecútalo tras cambiar el modelo denso o la fragmentación (para cambios de documentos, `ipsis sync` es más simple). El índice anterior se conserva hasta `ipsis sync --prune` |
 | `ipsis sync [--dry-run] [--no-index] [--force] [--prune]` | Pone al día el catálogo y el índice con la carpeta `documents/` (archivos nuevos, renombrados, modificados y borrados) y reconstruye el índice. Ver [Mantener el índice al día](#mantener-el-índice-al-día) |
 
 ### Consulta
@@ -210,7 +208,7 @@ cargado y no migra la configuración del proyecto.
 
 | Comando | Qué hace |
 |---|---|
-| `ipsis doctor` | Diagnóstico de solo lectura: configuración, perfil, idioma, stemmer, modelos, índice, golden, CORS, personalidad y modo. Cada error trae su acción. Sale con 0 si no hay errores |
+| `ipsis doctor` | Diagnóstico de solo lectura: configuración, ajustes de modelos, idioma, stemmer, modelos, índice, golden, CORS, personalidad y modo. Cada error trae su acción. Sale con 0 si no hay errores |
 | `ipsis audit [--from FECHA] [--to FECHA]` / `ipsis audit --trace ID` | Revisa el registro de consultas: estados, reglas, tonos y si cada evidencia sigue siendo literal del corpus. Con `--from`/`--to` (`AAAA-MM-DD` o ISO 8601, UTC por defecto, inclusivas) solo cuenta ese rango. `--trace` muestra una consulta original y sus pasos por `consulta_id`, sin ejecutarla ni consultar el corpus. El registro se activa con `ipsis configure query_log.enabled=true` |
 
 ### Personalidad
@@ -248,7 +246,7 @@ Detalle en [golden.md](golden.md).
 | `ipsis golden export --format squad2\|csv [--output RUTA]` | Exporta el banco |
 | `ipsis evaluate [--bank MANIFIESTO] [--output RUTA]` | En qué lugar sale la fuente correcta de cada pregunta, y cuánto tarda |
 | `ipsis compare <a.json> <b.json> [--output RUTA]` | Compara dos reportes de `ipsis evaluate` |
-| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compara perfiles: lugar de la fuente correcta, latencia, presupuesto y costo |
+| `ipsis benchmark --bank M [--bank M2…] [--profiles …] [--latency-only] [--repetitions N] [--output DIR]` | Compara los modelos estándar (`medium`) con buscar solo por palabras (`bm25`): lugar de la fuente correcta, latencia, presupuesto y costo |
 
 ### Widget
 
@@ -299,7 +297,7 @@ campos de la API y migración del consejo retirado.
 |---|---|
 | «already accessed» al indexar o diagnosticar | Qdrant local está bloqueado por `ipsis serve`: detén el servicio o usa Qdrant en modo servidor |
 | `ipsis doctor` dice que faltan modelos | `ipsis models download` |
-| Índice incompatible tras cambiar de perfil | `ipsis index` |
+| Índice incompatible tras cambiar el modelo denso | `ipsis index` |
 | Los documentos cambiaron | `ipsis sync` (`ipsis doctor` lo detecta) |
 | Las secciones de un PDF están mal o faltan | Se deducen cuando el archivo no las declara. Expórtalo de nuevo desde Word o LibreOffice con sus estilos de título («crear marcadores» o «PDF etiquetado»), o carga el DOCX |
 | El navegador bloquea el widget | Agrega el origen exacto del sitio con `ipsis configure cors_origins=https://…` |

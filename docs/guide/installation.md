@@ -1,6 +1,6 @@
 # Installation
 
-How to install ipsis, choose a profile, download the models and create
+How to install ipsis, download the models and create
 your first project. Everyday use and the command reference are in
 [usage.md](usage.md); a server with HTTPS in [deployment.md](deployment.md).
 
@@ -8,28 +8,25 @@ your first project. Everyday use and the command reference are in
 
 - `uv` and Git. `uv` installs Python 3.12 automatically if needed; there is no separate Python installation step.
 - CPU: no GPU needed. The models run with onnxruntime.
-- Disk space for the profile's models. It is a global per-user cache shared
-  by every project:
+- Disk and memory for the models. The disk is a global per-user cache shared
+  by every project; the memory is that of the service with a small project:
 
-  | Profile | Models | Approx. disk | p95 target (`ipsis benchmark`) |
+  | Project language | Models | Approx. disk | Approx. memory |
   |---|---|---|---|
-  | `light` | dense e5-small | 0.5 GB | 150 ms |
-  | `medium` | e5-small + reranker (bge-reranker-v2-m3 for Spanish and Portuguese, mMiniLM otherwise) | 1.0 GB (Spanish, Portuguese) · 0.6 GB (other languages) | 1 s |
+  | Spanish, Portuguese | e5-small + bge-reranker-v2-m3 | 1.0 GB | 2.0 GB |
+  | other languages | e5-small + mMiniLM | 0.6 GB | 1.4 GB |
 
-  `bm25` is a diagnostic profile for `ipsis benchmark` only: it cannot be
-  installed.
+  There is nothing to choose: they depend on the project language. If your server is too small, you can
+  [work without the reranker](configuration.md#standard-models).
   Sizes are the ONNX files on disk (measured on 2026-10-16 after `ipsis models download`: e5-small
   470 MB, bge-reranker-v2-m3 int8 571 MB, mMiniLM 119 MB). The extractive QA reader (mDeBERTa) is loaded only when the
   optional `v2.qa_highlights` is on; otherwise neither the engine nor `ipsis models download` fetches it, and
   `ipsis models list` shows what the active configuration uses.
-  Measured latency of a whole `medium` query (v2; synthetic passage bank, 116 questions, 4 CPUs of an Intel Xeon
+  Measured latency of a whole query (v2; synthetic passage bank, 116 questions, 4 CPUs of an Intel Xeon
   2.1 GHz, 2026-10-16): Spanish with bge-reranker-v2-m3, p50 604 ms and p95 749 ms; English with mMiniLM,
   p50 349 ms and p95 620 ms. That bank has short passages: with real Spanish documents the p95 was 1.7 s (see
   [ADR 0003](../decisions/0003-onnx-and-profiles.md)).
-  The "p95 target" is the profile's `p95_budget_ms`: the reference `ipsis benchmark` uses to mark whether a
-  profile meets its latency, shown also by `ipsis profile` and the panel. The default engine (v2) does not apply
-  it to queries: a v2 query is bounded by `v2.query_budget_ms` (2500 ms), the same for both profiles.
-  `medium` is the recommended default for `ipsis init`.
+  A query is bounded by `v2.query_budget_ms` (2500 ms).
 - Network only to download the models. Afterwards the service works offline.
 
 ## Install the package
@@ -122,9 +119,9 @@ index:
 
 ```bash
 mkdir my-assistant && cd my-assistant
-ipsis init --profile medium --language en \
+ipsis init --language en \
   --assistant-name "Support assistant" --domain-description "the product manuals"
-ipsis models download          # the profile's models to the global cache (once per machine)
+ipsis models download          # the project's models to the global cache (once per machine)
 ipsis models verify            # loads each model and runs a minimal inference
 ipsis load /path/to/documents  # PDF with text, Word, Markdown, TXT, Excel, CSV, JSON or SQLite
 ipsis index
@@ -141,9 +138,6 @@ ipsis ask "How often should the filter be changed?"
 - **Privacy:** a new project lets any visitor of the widget read the full text of the documents and see their images, signatures
   and photos of people included. To turn it off: `ipsis configure document_reading=false document_images=false`, or in
   `/admin/panel`, Documents tab.
-- **Profile:** `light` or `medium` (see the requirements table).
-  Change it later with `ipsis profile set <profile>`. `light` and `medium`
-  share the index.
 - **Language:** `es`, `en` and `pt` have their own pack. A regional variant
   (`pt-br`) uses its base language. Any other ISO code works with the
   universal rules and English texts. Without `--language`, `ipsis init`
@@ -190,8 +184,8 @@ Then install the Tesseract program with the language of your documents:
 | `HF_HUB_OFFLINE=1` | Never use the network. If a model is missing, the error says what to do |
 | `IPSIS_ONNX_THREADS` | onnxruntime threads per model |
 
-On a machine without network, download on another machine with
-`ipsis models download --profile <p>` and copy the cache folder.
+On a machine without network, create a project with the same
+language on another one, run `ipsis models download` there and copy the cache folder.
 
 ## Qdrant
 

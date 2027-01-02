@@ -188,7 +188,7 @@ def test_load_y_payloads_tabulares_no_dependen_del_chunker_textual(tmp_path, mon
     proyecto = tmp_path / "proyecto"
     proyecto.mkdir()
     monkeypatch.chdir(proyecto)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["load", str(ruta)]) == 0
     docs = parsear_corpus("documents", "estructural_v1" if estructural else "legacy")
     taxonomia = cargar_taxonomia()
@@ -216,7 +216,7 @@ def test_inventario_hasta_fuentes_v2_con_indice_y_modelo_reales(tmp_path, monkey
     proyecto = tmp_path / "original"
     proyecto.mkdir()
     monkeypatch.chdir(proyecto)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["load", str(ruta)]) == 0
     if estructural:
         copia = tmp_path / "estructural"

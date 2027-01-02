@@ -99,10 +99,10 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `archivos.py` | Reads and writes project YAML through the glossary (atomic writes) |
 | `carga.py` | Loads and validates the configuration; copies the templates on `ipsis init` |
 | `migraciones.py` | Migrates older projects (folders, files and Spanish keys) |
-| `perfiles.py` | Profiles `light`, `medium` and `bm25` (models, budget, retrieval mode, per-language rerankers); merge profile ← `engine.yaml` |
+| `perfiles.py` | The standard models (`medium`) and `bm25`, used only by `ipsis benchmark` (models, budget, retrieval mode, per-language rerankers); merge with `engine.yaml` |
 | `personalidad.py` | `personality.yaml`: tone, avatar and the event catalog |
 | `rutas.py` | Relative paths of a project |
-| `variantes_modelos.py` | Alternative models to compare with `medium` (development) |
+| `variantes_modelos.py` | Alternative models to compare with the standard ones (development) |
 
 ### `lenguaje/` — everything that depends on the language
 
@@ -181,7 +181,7 @@ Rules, checked by `tests/test_arquitectura.py`:
 | `banco.py` | The versioned bank format |
 | `golden.py` | CSV, JSONL and SQuAD 2.0 ↔ bank; question template |
 | `metricas.py` | In which place the right source comes, literal sources and latencies |
-| `benchmark.py`, `comparacion.py` | Per-profile reports and comparison |
+| `benchmark.py`, `comparacion.py` | Reports per configuration and comparison |
 
 ### `aplicacion/` — use cases
 
@@ -227,12 +227,7 @@ flowchart TD
     RD --> S([Ranked literal sources + diagnostics])
 ```
 
-| Stage | light | medium |
-|---|:-:|:-:|
-| courtesy, preparation (typo correction), retrieval, context | ✓ | ✓ |
-| reranking | — | ✓ (cross-encoder; the language's own reranker for `es`/`pt`) |
-| reading | ✓ (publishes passages) | ✓ (publishes passages; QA highlights if enabled) |
-| evidence, rendering | ✓ | ✓ |
+Every project runs every stage with the same models; the reranker depends on the language ([ADR 0003](decisions/0003-onnx-and-profiles.md)).
 
 v2 does not decide whether a question "has an answer": it publishes the
 ranked literal sources for a person to review, with their citations, and says
@@ -280,7 +275,7 @@ flowchart LR
 
 `ipsis index` rebuilds everything beside the current index and switches to it at
 the end; `ipsis sync` does it only if something changed. `ipsis doctor` compares the manifest with
-the profile and the language, and a fingerprint of the documents with the
+the models and the language, and a fingerprint of the documents with the
 indexed one, to tell when reindexing is needed.
 
 ## 6. Service and widget
@@ -323,7 +318,7 @@ flowchart LR
     end
     R2 -- "dist/" --> VPS
     subgraph VPS["Server (docker compose)"]
-        CA["caddy<br/>https profile"] -- "X-Forwarded-*<br/>trusted IP" --> AS["assistant<br/>image per profile<br/>offline, non-root"]
+        CA["caddy<br/>https profile"] -- "X-Forwarded-*<br/>trusted IP" --> AS["assistant<br/>models included<br/>offline, non-root"]
         AS --- V[("config/ · documents/ · .ipsis/")]
     end
     Internet((Internet)) -- "443" --> CA
@@ -352,6 +347,6 @@ Step by step in the [deployment guide](guide/deployment.md).
 | Adapter | `indice/qdrant.py`, `modelos/*` | Isolate Qdrant and onnxruntime |
 | Command | `cli/comandos/*` | One command, one class |
 | Facade (use cases) | `aplicacion/*` | CLI and API share the logic |
-| Layered configuration | `configuracion/perfiles.py` | profile ← `engine.yaml` |
+| Layered configuration | `configuracion/perfiles.py` | packaged values ← `engine.yaml` |
 | Value objects | `nucleo/esquemas.py` | Every piece of data crossing a boundary is strict Pydantic |
 | Glossary at the edges | `configuracion/glosario.py`, `recursos/mensajes/` | English for users, internal names for the code |

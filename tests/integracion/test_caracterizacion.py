@@ -7,8 +7,8 @@ cambio se explica en el commit y en ``CHANGELOG.md``.
 
 El servidor corre en un subproceso con ``ipsis serve`` sobre el corpus sintético
 de ``tests/datos/corpus``, de modo que la prueba solo depende del
-contrato HTTP, no de la estructura interna del servicio. Corre con ``light`` y,
-si sus modelos están en caché, con ``medium`` (un archivo esperado por perfil).
+contrato HTTP, no de la estructura interna del servicio. Corre si los modelos
+están en caché.
 
 Regenerar el archivo esperado (revisar el diff antes de hacer commit)::
 
@@ -30,10 +30,9 @@ import httpx
 import pytest
 from apoyo import CARACTERIZACION, CORPUS
 
-pytestmark = pytest.mark.slow
+pytestmark = [pytest.mark.slow, pytest.mark.modelos("intfloat/multilingual-e5-small", "onnx-community/bge-reranker-v2-m3-ONNX")]
 
-MEDIUM = pytest.param("medium", marks=pytest.mark.modelos(
-    "onnx-community/bge-reranker-v2-m3-ONNX"))
+ESPERADO = CARACTERIZACION / "medium.json"
 ACTUALIZAR = os.environ.get("IPSIS_UPDATE_CHARACTERIZATION") == "1"
 
 # Tolerancia para los puntajes: absorbe diferencias numéricas entre CPUs y
@@ -75,18 +74,13 @@ def _rag(args: list[str], cwd: Path, timeout: float = 300.0) -> None:
     assert r.returncode == 0, f"ipsis {' '.join(args)}:\nSTDOUT:{r.stdout}\nSTDERR:{r.stderr}"
 
 
-@pytest.fixture(scope="module", params=["light", MEDIUM])
-def perfil(request) -> str:
-    return request.param
-
-
 @pytest.fixture(scope="module")
-def url_servicio(perfil):
+def url_servicio():
     proyecto = Path(tempfile.mkdtemp(prefix="rag_caracterizacion_"))
     proceso = None
     try:
         _rag(["init", "--assistant-name", "Asistente Aqualis",
-              "--domain-description", "los manuales del purificador Aqualis", "--profile", perfil], proyecto)
+              "--domain-description", "los manuales del purificador Aqualis"], proyecto)
         # El archivo esperado congela lo que publica v2 con la preparación estructural. El presupuesto de consulta
         # se amplía para que el reordenamiento progresivo termine siempre: con el de producción (2500 ms) el
         # resultado dependería de la velocidad de la CPU en que corre la prueba.
@@ -150,7 +144,7 @@ def _resumen(datos: dict) -> dict:
 
 
 @pytest.fixture(scope="module")
-def observado(url_servicio, perfil):
+def observado(url_servicio):
     salida = {}
     for pregunta in PREGUNTAS:
         r = httpx.post(f"{url_servicio}/ask",
@@ -158,7 +152,7 @@ def observado(url_servicio, perfil):
         assert r.status_code == 200, r.text
         salida[pregunta] = _resumen(r.json())
     if ACTUALIZAR:
-        (CARACTERIZACION / f"{perfil}.json").write_text(json.dumps(salida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+        ESPERADO.write_text(json.dumps(salida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
                                                         newline="\n")
     return salida
 
@@ -172,10 +166,10 @@ def _sin_scores(resumen: dict) -> dict:
 
 
 @pytest.mark.parametrize("pregunta", PREGUNTAS)
-def test_consultar_no_cambia(observado, perfil, pregunta):
+def test_consultar_no_cambia(observado, pregunta):
     if ACTUALIZAR:
         pytest.skip("archivo esperado regenerado")
-    esperado = json.loads((CARACTERIZACION / f"{perfil}.json").read_text(encoding="utf-8"))[pregunta]
+    esperado = json.loads(ESPERADO.read_text(encoding="utf-8"))[pregunta]
     actual = observado[pregunta]
 
     assert _sin_scores(actual) == _sin_scores(esperado)

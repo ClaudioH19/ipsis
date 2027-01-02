@@ -72,20 +72,20 @@ def cambiar_visitantes(cambios: dict) -> dict:
 
 
 def estado() -> dict:
-    """Lo que muestra la pestaña Estado: perfil, índice, documentos y el diagnóstico
+    """Lo que muestra la pestaña Estado: modelos, índice, documentos y el diagnóstico
     de ``ipsis doctor`` (sin abrir el índice)."""
     from ipsis.aplicacion.diagnostico import diagnosticar
-    from ipsis.aplicacion.proyecto import resumen_perfil
+    from ipsis.aplicacion.proyecto import estado_indice, perfil_de_instalacion
+    from ipsis.configuracion.carga import cargar_dominio
 
-    perfil = resumen_perfil()
+    perfil = cargar_dominio()["perfil"]
+    instalacion, indice = perfil_de_instalacion(perfil), estado_indice(perfil)
     reporte = diagnosticar(abrir_indice=False)
     return {
-        "profile": perfil.perfil,
-        "description": perfil.descripcion,
-        "p95_budget_ms": perfil.presupuesto_p95_ms,
-        "models": perfil.modelos,
-        "index": {"state": perfil.indice.estado, "chunks": perfil.indice.n_chunks,
-                  "model": perfil.indice.modelo_indice, "required_model": perfil.indice.modelo_requerido},
+        "p95_budget_ms": instalacion.presupuesto_p95_ms,
+        "models": instalacion.modelos.model_dump(),
+        "index": {"state": indice.estado, "chunks": indice.n_chunks,
+                  "model": indice.modelo_indice, "required_model": indice.modelo_requerido},
         "documents": documentos(),
         "doctor": [{"key": c.clave, "name": c.nombre, "level": c.estado.value, "message": c.mensaje,
                     "actions": list(c.acciones)} for c in reporte.chequeos],

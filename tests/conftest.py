@@ -76,7 +76,7 @@ def proyecto_suite(tmp_path_factory: pytest.TempPathFactory) -> Path:
     anterior = Path.cwd()
     os.chdir(carpeta)
     try:
-        assert main(["init", "--profile", "light"]) == 0
+        assert main(["init"]) == 0
     finally:
         os.chdir(anterior)
     return carpeta

@@ -34,7 +34,7 @@ def cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.chdir(carpeta)
     for variable in ("IPSIS_MODE", "IPSIS_ADMIN_TOKEN", "IPSIS_TRUSTED_PROXY", "IPSIS_ADMIN_IPS"):
         monkeypatch.delenv(variable, raising=False)
-    assert main(["init", "--profile", "medium"]) == 0
+    assert main(["init"]) == 0
     # La recarga construye el motor de producción: aquí, uno mínimo.
     monkeypatch.setattr("ipsis.servicio.api._construir_motor_produccion", _MotorRecargado)
     from ipsis.servicio.api import crear_app
@@ -59,9 +59,9 @@ def test_las_rutas_nuevas_exigen_el_token_y_bloquean_tras_cinco_fallos(cliente):
     assert cliente.get("/admin/status").status_code == 429  # la IP queda bloqueada 15 minutos
 
 
-def test_estado_muestra_perfil_documentos_y_diagnostico(cliente):
+def test_estado_muestra_modelos_documentos_y_diagnostico(cliente):
     datos = cliente.get("/admin/status", headers=AUTH).json()
-    assert datos["profile"] == "medium" and datos["documents"] == []
+    assert datos["models"]["denso"] and "profile" not in datos and datos["documents"] == []
     assert datos["doctor"] and {"key", "level", "message"} <= set(datos["doctor"][0])
     # Los umbrales y la calibración eran de la cascada v1: ya no se publican ni se editan.
     assert "thresholds" not in datos and "calibration" not in datos

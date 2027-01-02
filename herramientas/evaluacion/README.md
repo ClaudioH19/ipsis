@@ -6,7 +6,7 @@ ningún índice. Los bancos y sus reglas están en [bancos y métricas](../../do
 | Script | Qué responde |
 |---|---|
 | `ranking_pasajes.py` | ¿En qué lugar sale la fuente correcta? **Es la medición principal** |
-| `general.py` | ¿Se leen y consultan todos los formatos, bien y mal hechos? ¿Cuánto tarda cada perfil? |
+| `general.py` | ¿Se leen y consultan todos los formatos, bien y mal hechos? ¿Cuánto tarda? |
 | `tokens_fragmentos.py` | ¿Cuántos fragmentos no caben en los modelos? |
 | `carril_multimedia.py` | ¿Desde qué parecido mostrar un audio o video? |
 | `forma_resultados.py` | ¿Qué forma tiene cada página de resultados? |
@@ -17,29 +17,29 @@ ningún índice. Los bancos y sus reglas están en [bancos y métricas](../../do
 ## Orden de las fuentes
 
 `ranking_pasajes.py` mide, sobre un banco con evidencias (`tests/datos/banco_pasajes`), en qué posición aparece la primera
-fuente correcta tras la búsqueda híbrida y en el orden que se publica, con hit@1/3/5, MRR y latencia por perfil. Admite cambiar
+fuente correcta tras la búsqueda híbrida y en el orden que se publica, con hit@1/3/5, MRR y latencia. Admite cambiar
 una opción por corrida (`--preparacion`, `--estrategia`, `--con-cabecera`, `--reranker-max-tokens`, `--modelo-denso`) y
 comparar con otra corrida. `--estrategia` y `--con-cabecera` solo tienen efecto con `--preparacion legacy`.
 
 ```bash
 python herramientas/evaluacion/ranking_pasajes.py tests/datos/banco_pasajes/es/manifiesto.json \
-    --perfil light --perfil medium --salida /tmp/antes
+    --salida /tmp/antes
 ```
 
 ```bash
 python herramientas/evaluacion/ranking_pasajes.py tests/datos/banco_pasajes/es/manifiesto.json \
-    --perfil light --perfil medium --salida /tmp/despues --comparar /tmp/antes/ranking.json
+    --salida /tmp/despues --comparar /tmp/antes/ranking.json
 ```
 
 Lo medido hasta ahora está en [precisión desde la ingesta](../../docs/methodology/precision-ingesta.md).
 
-## Formatos, perfiles y latencia
+## Formatos y latencia
 
 ```bash
 python herramientas/evaluacion/general.py --download
 ```
 
-Ejecuta `light` y `medium` sobre 84 preguntas: cuatro temas, cuatro formatos (Markdown, PDF digital, DOCX y texto) y tres
+Ejecuta 84 preguntas: cuatro temas, cuatro formatos (Markdown, PDF digital, DOCX y texto) y tres
 calidades de documento con los mismos hechos. Comprueba que todo se indexa y se consulta sin fallos, y mide la latencia. Deja los
 informes en `.cache/regresion-general/`. Sin `--download` exige los modelos en la caché.
 
@@ -47,7 +47,7 @@ También dice en qué lugar sale la fuente correcta, con las medidas de `ipsis e
 calidad: sirve para notar que algo se rompió, no para comparar órdenes. Para eso está `ranking_pasajes.py`.
 
 - `--baseline informe.json` compara con el `general.json` de otra corrida, y falla si una fuente deja de salir entre las primeras o si el p95 sube más de un 25 %
-  en el mismo equipo. `--strict` exige el presupuesto de latencia de cada perfil.
+  en el mismo equipo. `--strict` exige el presupuesto de latencia.
 - `--variants all` mide los modelos alternativos de `ipsis/configuracion/variantes_modelos.py`. Vienen del antiguo perfil `heavy`,
   retirado porque ninguno superó a `medium` ([ADR 0003](../../docs/decisions/0003-onnx-and-profiles.md)).
 - `--extra-bank` añade otro banco y `--qualities none` deja solo los añadidos.
@@ -62,7 +62,7 @@ otro corpus sin tocar el congelado. Los PDF son digitales: no dice nada de escan
 después del corte del reranker.
 
 ```bash
-python herramientas/evaluacion/tokens_fragmentos.py --perfil medium --idioma es --salida tokens_es
+python herramientas/evaluacion/tokens_fragmentos.py --idioma es --salida tokens_es
 ```
 
 ## Probar sin una etapa

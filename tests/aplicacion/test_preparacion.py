@@ -20,7 +20,7 @@ def proyecto(tmp_path):
     previo = os.getcwd()
     try:
         os.chdir(origen)
-        inicializar_proyecto(idioma="es", perfil="light")
+        inicializar_proyecto(idioma="es")
         archivo = tmp_path / "doc.docx"
         d = Document()
         d.add_heading("Documento", 1)

@@ -37,8 +37,8 @@ into confidence percentages.
 
 ## ✨ Features
 
-- **Document search:** hybrid retrieval, lexical variants and ranking;
-  `medium` adds a semantic reranker. Scores are not probabilities.
+- **Document search:** hybrid retrieval, lexical variants and
+  a semantic reranker that compares the question with each passage. Scores are not probabilities.
 - **Several questions in one message:** each question is searched on its own and shown
   in its own section, with its own sources.
 - **Verifiable reading:** literal text and offsets, expandable context,
@@ -79,7 +79,7 @@ Open a new terminal and create your project:
 ```bash
 mkdir my-assistant
 cd my-assistant
-ipsis init --profile medium --language en
+ipsis init --language en
 ipsis models download
 ipsis load /path/to/documents
 ipsis index
@@ -98,13 +98,9 @@ catalog and rebuilds the index (see [keeping the index up to date](docs/guide/us
 Running `ipsis` without arguments opens the interactive terminal. Console
 language uses `IPSIS_LANG`; document language is configured with `--language`.
 
-| Profile | Models used by v2 | Purpose |
-|---|---|---|
-| `light` | e5-small + hybrid BM25 search | Prioritizes latency |
-| `medium` | e5-small + reranker (bge-reranker-v2-m3 for Spanish and Portuguese, mMiniLM otherwise) + hybrid search | Adds semantic candidate comparison |
-
-V2 does not load the QA reader by default. `ipsis models list` shows the
-models used by the active engine. See [installation](docs/guide/installation.md)
+There are no models to choose: ipsis searches with e5-small and BM25, and orders with a reranker
+(bge-reranker-v2-m3 for Spanish and Portuguese, mMiniLM otherwise). `ipsis models list`
+shows them. See [installation](docs/guide/installation.md)
 for OCR, offline model caches and Qdrant configuration.
 
 ### Updating an existing project
@@ -248,7 +244,7 @@ retired; a project that still says `pipeline: v1` loads as v2.
 
 | Guide | Contents |
 |---|---|
-| [Installation](docs/guide/installation.md) | Profiles, models, cache, OCR and Qdrant |
+| [Installation](docs/guide/installation.md) | Requirements, models, cache, OCR and Qdrant |
 | [Usage](docs/guide/usage.md) | CLI, terminal and command reference |
 | [V2 sources](docs/methodology/fuentes-v2.md) | Ranking, context, pagination and limits; Spanish |
 | [Configuration](docs/guide/configuration.md) | Project files and precedence |

@@ -24,7 +24,7 @@ GOLDEN = """question,type,literal_answer,document
 def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Dos planillas que se apuntan: el proveedor de un producto está en el otro archivo."""
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light", "--language", "es"]) == 0
+    assert main(["init", "--language", "es"]) == 0
     for nombre, texto in (("proveedores", PROVEEDORES), ("productos", PRODUCTOS), ("golden", GOLDEN)):
         (tmp_path / f"{nombre}.csv").write_text(texto, encoding="utf-8")
     assert main(["load", "proveedores.csv"]) == 0
@@ -139,7 +139,7 @@ def test_el_proyecto_de_benchmark_oculta_las_mismas_columnas(proyecto, tmp_path_
     manifiesto = proyecto / "golden" / "bank" / "manifest.json"
     esperado = textos_del_corpus("documents")
     monkeypatch.chdir(tmp_path_factory.mktemp("benchmark"))
-    assert main(["init", "--profile", "light", "--language", "es"]) == 0
+    assert main(["init", "--language", "es"]) == 0
     cargar_corpus_del_banco(manifiesto, cargar_banco(manifiesto), main)
     assert textos_del_corpus("documents") == esperado
     assert "89000" not in esperado["productos"]

@@ -37,8 +37,8 @@ de certeza a partir del ranking.
 
 ## ✨ Qué incluye
 
-- **Búsqueda documental:** recuperación híbrida, variantes léxicas y ranking;
-  `medium` añade un reranker semántico. Los scores no son probabilidades.
+- **Búsqueda documental:** recuperación híbrida, variantes léxicas y
+  un reranker semántico que compara la pregunta con cada pasaje. Los scores no son probabilidades.
 - **Varias preguntas en un mensaje:** cada pregunta se busca por separado y se muestra
   en su propia sección, con sus propias fuentes.
 - **Lectura verificable:** texto y posiciones literales, contexto desplegable,
@@ -79,7 +79,7 @@ Abre una terminal nueva y crea tu proyecto:
 ```bash
 mkdir mi-asistente
 cd mi-asistente
-ipsis init --profile medium --language es
+ipsis init --language es
 ipsis models download
 ipsis load /ruta/a/documentos
 ipsis index
@@ -99,13 +99,9 @@ actualiza el catálogo y reconstruye el índice (ver [mantener el índice al dí
 consola en español usa `export IPSIS_LANG=es`; en PowerShell,
 `$env:IPSIS_LANG = "es"`. El idioma documental se configura con `--language`.
 
-| Perfil | Modelos usados por v2 | Uso |
-|---|---|---|
-| `light` | e5-small + búsqueda híbrida con BM25 | Prioriza la latencia |
-| `medium` | e5-small + reranker (bge-reranker-v2-m3 en español y portugués, mMiniLM en otros idiomas) + búsqueda híbrida | Añade comparación semántica de candidatos |
-
-V2 no carga el lector QA por defecto. `ipsis models list` muestra los modelos
-que usa el motor activo. Consulta [instalación](docs/es/guia/instalacion.md)
+No hay que elegir modelos: ipsis busca con e5-small y BM25, y ordena con un reranker
+(bge-reranker-v2-m3 en español y portugués, mMiniLM en otros idiomas). `ipsis models list`
+los muestra. Consulta [instalación](docs/es/guia/instalacion.md)
 para OCR, caché sin red y configuración de Qdrant.
 
 ### Actualizar un proyecto existente
@@ -250,7 +246,7 @@ como v2.
 
 | Guía | Contenido |
 |---|---|
-| [Instalación](docs/es/guia/instalacion.md) | Perfiles, modelos, caché, OCR y Qdrant |
+| [Instalación](docs/es/guia/instalacion.md) | Requisitos, modelos, caché, OCR y Qdrant |
 | [Uso](docs/es/guia/uso.md) | CLI, terminal y referencia de comandos |
 | [Fuentes v2](docs/methodology/fuentes-v2.md) | Ranking, contexto, paginación y límites |
 | [Configuración](docs/es/guia/configuracion.md) | Archivos del proyecto y precedencia |

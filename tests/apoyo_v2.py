@@ -87,8 +87,8 @@ class RecuperadorMemoria:
         return SimpleNamespace()
 
 
-def construir_motor_en_memoria(perfil: str = "light"):
-    """El motor que arma ``ipsis serve``, con el recuperador en memoria (cwd: un proyecto con ``config/``)."""
+def construir_motor_en_memoria():
+    """El motor que arma ``ipsis serve``, con el recuperador en memoria y sin reranker (cwd: un proyecto con ``config/``)."""
     from ipsis.aplicacion.consulta import construir_motor
     from ipsis.configuracion.carga import cargar_dominio, cargar_proyecto
     from ipsis.nucleo.registro import RegistroComponentes
@@ -97,7 +97,8 @@ def construir_motor_en_memoria(perfil: str = "light"):
     registro.registrar("retriever", "memoria_v2", lambda **_: RecuperadorMemoria())
     cfg = cargar_proyecto()
     cfg["componentes"]["retriever"] = "memoria_v2"
-    return construir_motor(cfg, cfg_dominio={**cargar_dominio(), "perfil": perfil}, registro=registro)
+    cfg["ajustes_perfil"] = {"modelos": {"reranker": None}}
+    return construir_motor(cfg, cfg_dominio=cargar_dominio(), registro=registro)
 
 
 # Módulos del motor v1 (cascada de etapas, calibración y heurísticas que solo ella usa).

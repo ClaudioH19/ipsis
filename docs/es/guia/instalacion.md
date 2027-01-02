@@ -1,6 +1,6 @@
 # Instalación
 
-Cómo instalar ipsis, elegir un perfil, descargar los modelos y
+Cómo instalar ipsis, descargar los modelos y
 crear el primer proyecto. El uso diario y la referencia de comandos están en
 [uso.md](uso.md); el servidor con HTTPS, en [despliegue.md](despliegue.md).
 
@@ -8,27 +8,25 @@ crear el primer proyecto. El uso diario y la referencia de comandos están en
 
 - `uv` y Git. `uv` instala Python 3.12 automáticamente si falta; no necesitas instalarlo antes.
 - CPU: no hace falta GPU. Los modelos corren con onnxruntime.
-- Disco para los modelos del perfil. Es una caché global por usuario, que
-  comparten todos los proyectos:
+- Disco y memoria para los modelos. El disco es una caché global por usuario, que
+  comparten todos los proyectos; la memoria es la del servicio con un proyecto pequeño:
 
-  | Perfil | Modelos | Disco aprox. | p95 objetivo (`ipsis benchmark`) |
+  | Idioma del proyecto | Modelos | Disco aprox. | Memoria aprox. |
   |---|---|---|---|
-  | `light` | denso e5-small | 0,5 GB | 150 ms |
-  | `medium` | e5-small + reranker (bge-reranker-v2-m3 en español y portugués, mMiniLM en otros idiomas) | 1,0 GB (español, portugués) · 0,6 GB (otros idiomas) | 1 s |
+  | español, portugués | e5-small + bge-reranker-v2-m3 | 1,0 GB | 2,0 GB |
+  | otros idiomas | e5-small + mMiniLM | 0,6 GB | 1,4 GB |
 
-  `bm25` es solo de diagnóstico para `ipsis benchmark`: no se instala.
+  No hay que elegirlos: dependen del idioma del proyecto. Si tu servidor no alcanza, puedes
+  [trabajar sin reranker](configuracion.md#modelos-estándar).
   Los tamaños son los de los archivos ONNX en disco (medidos el 2026-10-16 tras `ipsis models download`: e5-small
   470 MB, bge-reranker-v2-m3 int8 571 MB, mMiniLM 119 MB). El lector QA extractivo (mDeBERTa) solo se carga si se activa
   el opcional `v2.qa_highlights`; si no, ni el motor ni `ipsis models download` lo traen, y `ipsis models list`
   muestra lo que usa la configuración activa.
-  Latencia medida de una consulta completa de `medium` (v2; banco sintético de pasajes, 116 preguntas, 4 CPU de un
+  Latencia medida de una consulta completa (v2; banco sintético de pasajes, 116 preguntas, 4 CPU de un
   Intel Xeon a 2,1 GHz, 2026-10-16): español con bge-reranker-v2-m3, p50 604 ms y p95 749 ms; inglés con mMiniLM,
   p50 349 ms y p95 620 ms. Ese banco tiene pasajes cortos: con documentos reales en español el p95 fue de 1,7 s
   (ver el [ADR 0003](../../decisions/0003-onnx-and-profiles.md)).
-  El «p95 objetivo» es el `p95_budget_ms` del perfil: la referencia con que `ipsis benchmark` marca si un perfil
-  cumple su latencia, que también muestran `ipsis profile` y el panel. El motor predeterminado (v2) no lo aplica a
-  las consultas: una consulta v2 se acota con `v2.query_budget_ms` (2500 ms), igual para los dos perfiles.
-  `medium` es la opción recomendada y el valor por defecto de `ipsis init`.
+  Una consulta se acota con `v2.query_budget_ms` (2500 ms).
 - Red solo para descargar los modelos. Después el servicio funciona sin red.
 
 ## Instalar el paquete
@@ -122,9 +120,9 @@ Cada asistente es una carpeta con su configuración, sus documentos y su
 
 ```bash
 mkdir mi-asistente && cd mi-asistente
-ipsis init --profile medium --language es \
+ipsis init --language es \
   --assistant-name "Asistente de soporte" --domain-description "los manuales del producto"
-ipsis models download          # modelos del perfil a la caché global (una sola vez por máquina)
+ipsis models download          # modelos del proyecto a la caché global (una sola vez por máquina)
 ipsis models verify          # carga cada modelo y hace una inferencia mínima
 ipsis load /ruta/a/documentos  # PDF con texto, Word, Markdown, TXT, Excel, CSV, JSON o SQLite
 ipsis index
@@ -141,9 +139,6 @@ ipsis ask "¿Cada cuánto se cambia el filtro?"
 - **Privacidad:** un proyecto nuevo deja que cualquier visitante del widget lea el texto completo de los documentos y vea sus
   imágenes, firmas y fotos de personas incluidas. Para apagarlo:
   `ipsis configure document_reading=false document_images=false`, o en `/admin/panel`, pestaña Documentos.
-- **Perfil:** `light` o `medium` (ver la tabla de requisitos). Se
-  cambia después con `ipsis profile set <perfil>`. Entre `light` y `medium`
-  se reutiliza el índice.
 - **Idioma:** `es`, `en` y `pt` tienen paquete propio. Una variante regional
   (`pt-br`) usa el de su idioma. Cualquier otro código ISO funciona con
   reglas universales y textos en inglés. Sin `--language`, `ipsis init`
@@ -191,8 +186,8 @@ Después instala el programa Tesseract con el idioma de tus documentos:
 | `HF_HUB_OFFLINE=1` | Nunca usa la red. Si falta un modelo, el error dice qué hacer |
 | `IPSIS_ONNX_THREADS` | Hilos de onnxruntime por modelo |
 
-En una máquina sin red, descarga en otra con
-`ipsis models download --profile <p>` y copia la carpeta de la caché.
+En una máquina sin red, crea en otra un proyecto con el
+mismo idioma, ejecuta ahí `ipsis models download` y copia la carpeta de la caché.
 
 ## Qdrant
 

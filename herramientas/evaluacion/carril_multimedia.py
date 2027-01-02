@@ -12,8 +12,7 @@ denso). Con eso calcula, por umbral:
 Se informan dos umbrales, ambos elegidos mirando solo ``dev`` y con su resultado en ``test`` sin volver a elegir: el menor
 que deja la tasa de fichas mostradas sin corresponder por debajo del objetivo (0,05 por defecto), que cae justo en el borde
 de un puntaje y por eso suele fallar en ``test``; y el menor con **cero** fichas sin corresponder en ``dev`` (redondeado
-hacia arriba a tres decimales), que es el recomendado. El carril no usa reranker y ``light`` y
-``medium`` comparten el modelo denso, así que se mide una sola vez.
+hacia arriba a tres decimales), que es el recomendado. El carril no usa reranker.
 
     python herramientas/evaluacion/carril_multimedia.py --salida /tmp/mm/carril --objetivo 0.05
 
@@ -179,7 +178,7 @@ def medir(banco: Path = BANCO, corpus: Path = CORPUS) -> tuple[list[dict], dict]
         proyecto.mkdir()
         os.chdir(proyecto)
         try:
-            for paso in (["init", "--profile", "light", "--language", "es"], ["load", str(corpus)]):
+            for paso in (["init", "--language", "es"], ["load", str(corpus)]):
                 if ipsis(paso) != 0:
                     raise SystemExit(f"ipsis {' '.join(paso)} falló")
             shutil.copytree(banco / "fichas", proyecto / "media")

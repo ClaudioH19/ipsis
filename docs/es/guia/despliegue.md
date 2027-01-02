@@ -1,8 +1,8 @@
 # Despliegue en un servidor propio
 
 Cómo poner el asistente en un VPS con HTTPS: el servicio, Caddy, Docker,
-`ipsis deploy prepare` y los modos de ejecución. La instalación y los
-perfiles están en [instalacion.md](instalacion.md).
+`ipsis deploy prepare` y los modos de ejecución. La instalación
+está en [instalacion.md](instalacion.md).
 
 El proyecto está pensado para self-hosting: tu servicio, tus documentos y tu
 dominio.
@@ -12,8 +12,8 @@ dominio.
 `.github/workflows/servicio.yml` se ejecuta en cada push, pull request e inicio
 manual. Su job de contrato comprueba el motor y la frontera HTTP sin descargar
 modelos. Su job de contenedor construye un wheel desde el checkout actual, crea
-un proyecto en español con el perfil light que contiene un registro de
-inventario conocido, descarga el modelo de CPU necesario, carga e indexa el
+un proyecto en español que contiene un registro de
+inventario conocido, descarga los modelos, carga e indexa el
 documento y luego ejecuta `ipsis deploy prepare --wheel`. El Dockerfile
 generado instala ese wheel, de modo que la comprobación prueba el commit en
 cuestión y no otra rama ni una versión publicada.
@@ -93,11 +93,11 @@ ipsis configure widget_keys=clave-publica-del-sitio   # opcional
 ## 3. Docker
 
 La imagen la genera `ipsis deploy prepare` (siguiente sección) junto con
-tu proyecto: un `Dockerfile` por perfil, con los modelos incluidos, y un
+tu proyecto: un `Dockerfile` con los modelos incluidos, y un
 `docker-compose.yml`. En ejecución no usa la red.
 
 - Instala el paquete (tu wheel con `--wheel`, o el del repositorio) y
-  descarga los modelos del perfil al construir (el único paso con red).
+  descarga los modelos del proyecto al construir (el único paso con red).
 - Corre como usuario no root (uid 10001), con `HF_HUB_OFFLINE=1` y
   `IPSIS_MODE=production`.
 - Sin `IPSIS_ADMIN_TOKEN`, `/admin` no existe; defínelo al ejecutar.
@@ -187,7 +187,7 @@ Para rotar el token, cámbialo y reinicia el servicio.
 
 ## Antes de lanzar con un cliente
 
-Para cambios posteriores de perfil, lectura, CORS o personalidad,
+Para cambios posteriores de modelos, lectura, CORS o personalidad,
 consulta [configuración para despliegue](configuracion.md#cambiar-configuración-antes-o-después-de-desplegar).
 El `DEPLOY.md` generado incluye comandos de administración del contenedor,
 ejemplos de `profile_overrides` y el flujo de evaluación antes de aplicar cambios.
@@ -199,8 +199,8 @@ publica; ningún comando la marca solo.
   preguntas cuya respuesta esté en los documentos (ver [golden.md](golden.md)).
 - [ ] **Evaluación:** correr `ipsis evaluate` sobre el golden y revisar las
   preguntas donde la fuente correcta no salió entre las primeras.
-- [ ] **Latencia:** `ipsis benchmark` cumple el presupuesto del perfil en la
-  máquina de producción (light ≤ 150 ms y medium ≤ 1 s de p95).
+- [ ] **Latencia:** `ipsis benchmark` cumple el presupuesto en la
+  máquina de producción (≤ 1 s de p95).
 - [ ] **Pruebas en verde** sobre la versión que se despliega
   (`uv run --locked --extra test --extra browser pytest`).
 - [x] **Licencia:** AGPL-3.0-only.

@@ -1,29 +1,30 @@
-"""``ipsis profile show | cambiar`` con manifiestos sintéticos (sin modelos)."""
+"""Los perfiles de instalación se retiraron (ADR 0003): los proyectos y guiones que los nombran siguen funcionando."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
-from ipsis.cli import main
 from apoyo import escribir_proyecto, leer_proyecto
+from ipsis.cli import main
 
 E5_SMALL, E5_BASE = "intfloat/multilingual-e5-small", "intfloat/multilingual-e5-base"
-HASH = "sha256:corpus-del-proyecto"
+ASISTENTE = Path("config/assistant.yaml")
 
 
 @pytest.fixture
-def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
-
-    def crear(perfil: str) -> Path:
-        assert main(["init", "--profile", perfil]) == 0
-        return tmp_path
-
-    return crear
+    monkeypatch.setattr("ipsis.configuracion.esquemas._AVISADO_LIGHT", False)
+    assert main(["init", "--language", "es"]) == 0
+    return tmp_path
 
 
-def _indice(modelo: str, dimension: int | None = None) -> Path:
+def _nombrar(perfil: str) -> None:
+    ASISTENTE.write_text(ASISTENTE.read_text(encoding="utf-8") + f"profile: {perfil}\n", encoding="utf-8")
+
+
+def _indice(modelo: str, dimension: int | None = None) -> None:
     """Manifiesto de un índice construido con ``modelo`` (lo que deja ``ipsis index``)."""
     from ipsis.configuracion.carga import config_recuperacion
     from ipsis.indice.manifiesto import ManifiestoIndice, guardar_manifiesto
@@ -32,108 +33,80 @@ def _indice(modelo: str, dimension: int | None = None) -> Path:
 
     rec = config_recuperacion()
     nombre = nombre_coleccion_versionada(rec["coleccion_base"], modelo, rec["version_coleccion"])
-    return guardar_manifiesto(ManifiestoIndice(coleccion=nombre, modelo_denso=modelo,
-                                               dimension=dimension or obtener(modelo).dimension,
-                                               hash_corpus=HASH, n_chunks=3))
+    guardar_manifiesto(ManifiestoIndice(coleccion=nombre, modelo_denso=modelo, dimension=dimension or obtener(modelo).dimension,
+                                        hash_corpus="sha256:corpus", n_chunks=3))
 
 
-def _perfil_activo() -> str:
-    return leer_proyecto(Path("config/assistant.yaml"))["perfil"]
+def _estado_indice():
+    from ipsis.aplicacion.proyecto import estado_indice
+    from ipsis.configuracion.carga import cargar_dominio
+
+    return estado_indice(cargar_dominio()["perfil"])
 
 
-# --- mostrar ----------------------------------------------------------------------------
-def test_mostrar_lee_modelos_y_presupuesto_del_perfil(proyecto, capsys):
+# --- consola --------------------------------------------------------------------------------
+def test_no_se_ofrece_elegir_perfil(proyecto, capsys):
+    for orden in (["profile", "show"], ["init", "--help"], ["models", "download", "--help"]):
+        capsys.readouterr()
+        with pytest.raises(SystemExit):
+            main(orden)
+        assert "--profile" not in capsys.readouterr().out
+    assert main(["configure", "profile=medium"]) == 1
+    assert "profile" not in ASISTENTE.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("perfil", "avisa"), [("medium", False), ("light", True)])
+def test_un_guion_que_pasa_profile_sigue_funcionando(proyecto, capsys, perfil, avisa):
+    capsys.readouterr()
+    assert main(["init", "--force", "--profile", perfil]) == 0
+    assert ("--profile light ya no cambia nada" in capsys.readouterr().out) is avisa
+    assert "perfil" not in leer_proyecto(ASISTENTE)
+
+
+# --- proyectos que decían light --------------------------------------------------------------
+def test_light_conserva_su_indice_y_pide_el_modelo_que_falta(proyecto, monkeypatch):
+    from ipsis.aplicacion.diagnostico import diagnosticar
     from ipsis.aplicacion.proyecto import perfil_de_instalacion
 
-    proyecto("medium")
-    assert main(["profile", "show"]) == 0
-    salida = capsys.readouterr().out
-    medium = perfil_de_instalacion("medium")  # con el reranker del idioma del proyecto
-    assert "Perfil activo: medium" in salida and f"{medium.presupuesto_p95_ms} ms" in salida
-    for modelo in medium.modelos.model_dump().values():
-        assert modelo in salida
-    assert "todavía no existe" in salida and "incompatible" not in salida  # sin índice ≠ incompatible
-    assert "alibración" not in salida  # la calibración era del motor v1 (retirado)
+    _indice(E5_SMALL)  # lo que había indexado con light
+    _nombrar("light")
+    assert _estado_indice().estado == "compatible"  # mismo modelo denso: no hay que reindexar
+    assert perfil_de_instalacion("medium").modelos.reranker
+    monkeypatch.setenv("IPSIS_MODELS_DIR", str(proyecto / "vacia"))
+    modelos = diagnosticar(abrir_indice=False).chequeo("modelos")
+    assert modelos.acciones == ("ipsis models download",) and len(modelos.datos["faltantes"]) == 2
 
 
-def test_mostrar_indice_compatible_e_incompatible(proyecto, capsys):
-    proyecto("medium")
-    _indice(E5_BASE)  # índice construido con otro modelo denso
-    assert main(["profile", "show"]) == 0
-    salida = capsys.readouterr().out
-    assert "incompatible" in salida and E5_BASE in salida and E5_SMALL in salida and "ipsis index" in salida
-    _indice(E5_SMALL)  # después de reindexar para medium
-    assert main(["profile", "show"]) == 0
-    assert "Índice: compatible" in capsys.readouterr().out
+def test_light_avisa_una_vez_y_configurar_quita_la_linea(proyecto, caplog):
+    from ipsis.configuracion.carga import cargar_dominio
+
+    _nombrar("light")
+    for _ in range(3):
+        assert cargar_dominio()["perfil"] == "medium"
+    avisos = [r.getMessage() for r in caplog.records if "profile: light" in r.getMessage()]
+    assert len(avisos) == 1 and "ipsis models download" in avisos[0]
+    assert main(["configure", "assistant_name=Otro"]) == 0
+    assert "profile" not in ASISTENTE.read_text(encoding="utf-8")
 
 
-def test_dimension_distinta_es_incompatible(proyecto, capsys):
-    proyecto("light")
+# --- índice y ajustes -------------------------------------------------------------------------
+def test_el_indice_de_otro_modelo_denso_o_dimension_es_incompatible(proyecto):
+    assert _estado_indice().estado == "sin_indice"
+    _indice(E5_BASE)
+    indice = _estado_indice()
+    assert (indice.estado, indice.modelo_indice, indice.modelo_requerido) == ("incompatible", E5_BASE, E5_SMALL)
+    _indice(E5_SMALL)  # después de reindexar
+    assert _estado_indice().estado == "compatible"
     _indice(E5_SMALL, dimension=768)
-    assert main(["profile", "show"]) == 0
-    assert "incompatible" in capsys.readouterr().out
+    assert _estado_indice().estado == "incompatible"
 
 
-# --- cambiar ------------------------------------------------------------------------------
-@pytest.mark.parametrize(("origen", "destino", "indice", "reindexar"), [
-    ("light", "medium", E5_SMALL, False),
-    ("medium", "light", E5_SMALL, False),
-    ("light", "medium", E5_BASE, True),  # índice de otro modelo denso
-])
-def test_transiciones_segun_el_manifiesto(proyecto, capsys, origen, destino, indice, reindexar):
-    proyecto(origen)
-    manifiesto = _indice(indice)
-    capsys.readouterr()
-    assert main(["profile", "set", destino]) == 0  # requerir reindexar no es un fallo
-    salida = capsys.readouterr().out
-    assert _perfil_activo() == destino
-    assert ("Acción: ipsis index" in salida) is reindexar
-    assert ("sigue siendo compatible" in salida) is not reindexar
-    assert manifiesto.is_file()  # el índice no se borra
+def test_el_diagnostico_dice_si_el_proyecto_ajusta_los_modelos(proyecto):
+    from ipsis.aplicacion.diagnostico import diagnosticar
 
-
-def test_cambio_sin_indice_no_habla_de_incompatibilidad(proyecto, capsys):
-    proyecto("light")
-    assert main(["profile", "set", "medium"]) == 0
-    salida = capsys.readouterr().out
-    assert "Todavía no hay índice" in salida and "incompatible" not in salida and "Acción" not in salida
-
-
-def test_mismo_perfil_es_idempotente(proyecto, capsys):
-    proyecto("medium")
-    _indice(E5_SMALL)
-    asistente = Path("config/assistant.yaml").read_bytes()
-    capsys.readouterr()
-    assert main(["profile", "set", "medium"]) == 0
-    salida = capsys.readouterr().out
-    assert "ya está activo" in salida
-    assert Path("config/assistant.yaml").read_bytes() == asistente
-
-
-@pytest.mark.parametrize(("perfil", "mensaje"), [("bm25", "diagnóstico"), ("turbo", "desconocido"),
-                                                ("heavy", "desconocido")])
-def test_perfiles_no_instalables_se_rechazan_sin_tocar_el_proyecto(proyecto, capsys, perfil, mensaje):
-    proyecto("light")
-    antes = Path("config/assistant.yaml").read_bytes()
-    assert main(["profile", "set", perfil]) == 1
-    salida = capsys.readouterr().out
-    assert mensaje in salida and "light, medium" in salida and "Traceback" not in salida
-    assert Path("config/assistant.yaml").read_bytes() == antes
-
-
-def test_conserva_ajustes_perfil_y_rechaza_los_invalidos(proyecto, capsys):
-    proyecto("light")
+    assert diagnosticar(abrir_indice=False).chequeo("perfil").mensaje == "los estándar"
     motor = Path("config/engine.yaml")
-    datos = leer_proyecto(motor)
-    propios = {"modelos": {"reranker": "Horizon-Labs/multilingual-reranker-small"}}
-    datos["ajustes_perfil"] = propios
-    escribir_proyecto(motor, datos)
-    assert main(["profile", "set", "medium"]) == 0
-    assert leer_proyecto(motor)["ajustes_perfil"] == propios
-
-    datos["ajustes_perfil"] = {"recuperacion_modo": "turbo"}  # inválido para cualquier perfil
-    escribir_proyecto(motor, datos)
-    capsys.readouterr()
-    assert main(["profile", "set", "light"]) == 1
-    assert "profile_overrides" in capsys.readouterr().out
-    assert _perfil_activo() == "medium"  # no quedó a medio cambiar
+    escribir_proyecto(motor, {**leer_proyecto(motor), "ajustes_perfil": {"modelos": {"reranker": None}}})
+    r = diagnosticar(abrir_indice=False)
+    assert "profile_overrides" in r.chequeo("perfil").mensaje
+    assert not any("reranker" in d for d in r.chequeo("modelos").detalles)

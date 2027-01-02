@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from ipsis.cli import main
-from apoyo import leer_proyecto
+from apoyo import escribir_proyecto, leer_proyecto
 
 E5_SMALL, E5_BASE = "intfloat/multilingual-e5-small", "intfloat/multilingual-e5-base"
 MMARCO, BGE = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "onnx-community/bge-reranker-v2-m3-ONNX"
@@ -52,17 +52,23 @@ def _descargas(llamadas) -> list[str]:
     return [ll["repo_id"] for ll in llamadas if not ll["local_files_only"]]
 
 
-def _proyecto(perfil: str) -> None:
-    assert main(["init", "--profile", perfil, "--language", "en"]) == 0
+def _proyecto(sin_reranker: bool = False) -> None:
+    assert main(["init", "--language", "en"]) == 0
+    if sin_reranker:
+        motor = Path("config/engine.yaml")
+        escribir_proyecto(motor, {**leer_proyecto(motor), "ajustes_perfil": {"modelos": {"reranker": None}}})
 
 
-def _perfil_activo() -> str:
-    return leer_proyecto(Path("config/assistant.yaml"))["perfil"]
+def _descargar_solo_el_denso() -> None:
+    from ipsis.modelos.catalogo import obtener
+    from ipsis.modelos.descarga import descargar
+
+    descargar(obtener(E5_SMALL))
 
 
 # --- listar -------------------------------------------------------------------------------
-def test_light_lista_solo_el_denso(hub, capsys):
-    _proyecto("light")
+def test_sin_reranker_lista_solo_el_denso(hub, capsys):
+    _proyecto(sin_reranker=True)
     capsys.readouterr()
     assert main(["models", "list"]) == 0
     salida = capsys.readouterr().out
@@ -71,23 +77,22 @@ def test_light_lista_solo_el_denso(hub, capsys):
 
 
 def test_default_v2_descarga_solo_los_modelos_que_ejecuta(hub):
-    _proyecto("medium")
+    _proyecto()
     assert leer_proyecto(Path("config/engine.yaml"))["pipeline"] == "v2"
     assert main(["models", "download"]) == 0
     assert _descargas(hub) == [E5_SMALL, MMARCO]
-    assert _perfil_activo() == "medium"
 
 
-def test_medium_lista_sus_roles_con_datos_del_catalogo_y_estado_de_cache(hub, capsys, monkeypatch):
+def test_lista_sus_roles_con_datos_del_catalogo_y_estado_de_cache(hub, capsys, monkeypatch):
     from ipsis.modelos.catalogo import obtener
 
-    _proyecto("medium")
-    assert main(["models", "download", "--profile", "light"]) == 0  # solo e5-small queda en caché
+    _proyecto()
+    _descargar_solo_el_denso()
     capsys.readouterr()
     monkeypatch.setattr("platform.machine", lambda: "aarch64")
     assert main(["models", "list"]) == 0
     salida = capsys.readouterr().out
-    bloques = {b.split(":")[0]: b for b in salida.split("\n\n")[1:] if not b.startswith(" ")}
+    bloques = {b.split(":")[0]: b for b in salida.split("\n\n") if "ONNX:" in b}
     assert set(bloques) == {"denso", "reranker"}
     for rol, id_hf in zip(("denso", "reranker"), MEDIUM[:2]):
         spec = obtener(id_hf)
@@ -105,10 +110,10 @@ def test_listar_y_verificar_sin_proyecto_piden_rag_init(hub, capsys):
 
 
 # --- descargar ----------------------------------------------------------------------------
-def test_descargar_usa_el_perfil_activo_y_la_frontera_de_cache(hub, capsys, tmp_path):
+def test_descargar_usa_los_modelos_del_proyecto_y_la_frontera_de_cache(hub, capsys, tmp_path):
     from ipsis.modelos.catalogo import obtener
 
-    _proyecto("medium")
+    _proyecto()
     assert main(["models", "download"]) == 0
     assert _descargas(hub) == MEDIUM[:2]
     for llamada in (ll for ll in hub if not ll["local_files_only"]):
@@ -124,9 +129,7 @@ def test_descargar_usa_el_perfil_activo_y_la_frontera_de_cache(hub, capsys, tmp_
 
 
 def test_pipeline_v1_heredado_se_trata_como_v2_y_no_descarga_el_lector(hub):
-    from apoyo import escribir_proyecto
-
-    _proyecto("medium")
+    _proyecto()
     archivo = Path("config/engine.yaml")
     cfg = leer_proyecto(archivo)
     cfg["pipeline"] = "v1"  # el motor v1 se retiró: el proyecto arranca con v2
@@ -135,29 +138,18 @@ def test_pipeline_v1_heredado_se_trata_como_v2_y_no_descarga_el_lector(hub):
     assert _descargas(hub) == MEDIUM[:-1] and LECTOR not in _descargas(hub)
 
 
-def test_descargar_otro_perfil_no_cambia_el_activo_y_reutiliza_lo_compartido(hub, capsys):
-    _proyecto("light")
-    assert main(["models", "download"]) == 0
-    assert main(["models", "download", "--profile", "medium"]) == 0
-    # e5-small (light y medium) baja una sola vez.
-    assert _descargas(hub) == [E5_SMALL, MMARCO, LECTOR]
-    assert _perfil_activo() == "light"
+@pytest.mark.parametrize("perfil", ["light", "medium"])
+def test_los_dockerfile_ya_generados_siguen_descargando_los_modelos(hub, perfil):
+    """Ejecutan ``ipsis models download --profile …``, algunos sin copiar antes ``config/``."""
+    assert main(["models", "download", "--profile", perfil]) == 0
+    fuera = _descargas(hub)
+    assert fuera[0] == E5_SMALL and len(fuera) == 3 and not Path("config").exists()
+    assert main(["models", "download"]) == 1  # sin la opción heredada hace falta un proyecto
 
-
-def test_descargar_con_perfil_funciona_fuera_de_un_proyecto(hub):
-    assert main(["models", "download", "--profile", "light"]) == 0
-    assert _descargas(hub) == [E5_SMALL] and not Path("config").exists()
-    assert main(["models", "download"]) == 1  # sin --profile necesita el perfil activo
-
-
-@pytest.mark.parametrize(("perfil", "mensaje"), [("turbo", "desconocido"), ("bm25", "diagnóstico")])
-def test_perfil_no_instalable_falla_sin_descargar(hub, capsys, perfil, mensaje):
-    _proyecto("light")
-    capsys.readouterr()
-    assert main(["models", "download", "--profile", perfil]) == 1
-    salida = capsys.readouterr().out
-    assert mensaje in salida and "light, medium" in salida
-    assert hub == [] and _perfil_activo() == "light"
+    _proyecto()
+    hub.clear()
+    assert main(["models", "download", "--profile", perfil]) == 0
+    assert set(_descargas(hub)) <= {MMARCO}  # dentro del proyecto, los suyos: sin el lector
 
 
 def test_sin_red_falla_con_un_mensaje_accionable(hub, capsys, monkeypatch):
@@ -167,7 +159,7 @@ def test_sin_red_falla_con_un_mensaje_accionable(hub, capsys, monkeypatch):
         hub.append({"repo_id": repo_id, "local_files_only": local_files_only})
         raise OSError("offline")
 
-    _proyecto("medium")
+    _proyecto()
     monkeypatch.setattr(huggingface_hub, "snapshot_download", sin_red)
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     capsys.readouterr()
@@ -179,8 +171,8 @@ def test_sin_red_falla_con_un_mensaje_accionable(hub, capsys, monkeypatch):
 
 # --- verificar ----------------------------------------------------------------------------
 def test_verificar_falta_un_modelo_y_no_lo_descarga(hub, capsys, monkeypatch):
-    _proyecto("medium")
-    assert main(["models", "download", "--profile", "light"]) == 0
+    _proyecto()
+    _descargar_solo_el_denso()
     monkeypatch.setattr("ipsis.modelos.verificacion.probar", lambda spec, carpeta: None)
     capsys.readouterr()
     assert main(["models", "verify"]) == 1
@@ -194,7 +186,7 @@ def test_verificar_falta_un_modelo_y_no_lo_descarga(hub, capsys, monkeypatch):
 
 
 def test_onnx_presente_pero_no_cargable_no_se_reporta_como_faltante(hub, capsys):
-    _proyecto("light")
+    _proyecto(sin_reranker=True)
     assert main(["models", "download"]) == 0  # el hub falso deja archivos de texto, no ONNX
     capsys.readouterr()
     assert main(["models", "verify"]) == 1
@@ -214,7 +206,7 @@ def test_inferencia_invalida_identifica_al_modelo(hub, capsys, monkeypatch):
             return [float("nan")]
 
     inferir = verificacion._inferir
-    _proyecto("medium")
+    _proyecto()
     assert main(["models", "download"]) == 0
     monkeypatch.setattr(verificacion, "_clase", lambda spec: Cargado)
     # El reranker pasa por la validación real; los otros dos, como sanos.
@@ -302,7 +294,7 @@ def falso(repo_id, allow_patterns, cache_dir, local_files_only):
 
 huggingface_hub.snapshot_download = falso
 from ipsis.cli import main
-assert main(['init', '--profile', 'medium']) == 0
+assert main(['init']) == 0
 assert main(['models', 'download']) == 0
 assert main(['models', 'list']) == 0
 print('PESADOS=' + ','.join(m for m in ('torch', 'optimum', 'onnxruntime', 'transformers') if m in sys.modules))
@@ -319,9 +311,9 @@ print('PESADOS=' + ','.join(m for m in ('torch', 'optimum', 'onnxruntime', 'tran
 # --- modelos reales ------------------------------------------------------------------------
 @pytest.mark.slow
 @pytest.mark.modelos(*MEDIUM)
-def test_verificar_medium_con_los_modelos_reales(tmp_path, capsys, monkeypatch):
+def test_verificar_con_los_modelos_reales(tmp_path, capsys, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    _proyecto("medium")
+    _proyecto()
     capsys.readouterr()
     assert main(["models", "verify"]) == 0
     assert capsys.readouterr().out.count(" OK") == 2

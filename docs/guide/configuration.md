@@ -8,8 +8,8 @@ keep under version control, except `.ipsis/`, which is generated.
 ```text
 my-assistant/
 ├── config/
-│   ├── assistant.yaml      # identity, language, profile, CORS, widget keys and query log
-│   ├── engine.yaml         # retrieval, components, Qdrant, limits and profile overrides
+│   ├── assistant.yaml      # identity, language, CORS, widget keys and query log
+│   ├── engine.yaml         # retrieval, components, Qdrant, limits and model overrides
 │   ├── styles.yaml         # widget theme and placement
 │   ├── personality.yaml    # answer tone and avatar
 │   ├── domain.yaml         # optional: your own domain rules and categories
@@ -34,7 +34,6 @@ config_version: 8
 assistant_name: "Support assistant"
 domain_description: "the product manuals"
 language: en              # ISO 639 code: es, en, pt, pt-br...
-profile: medium           # light | medium
 cors_origins: []          # origins allowed to embed the widget
 widget_keys: []           # optional public keys for the widget
 query_log:
@@ -56,8 +55,8 @@ version is `8`.
 | Version | What changed |
 |---|---|
 | 2 | The reranker is chosen only with `components.reranker` |
-| 3 | `domain.yaml` replaces domain profiles; `profile` becomes the installation profile (v2 projects end up on `light`); no torch; `.cache/` moves to `.ipsis/` |
-| 4 | The `cascade_v1` policy of the v1 engine (retired) replaces the previous one; thresholds move to the profile and to `calibration.yaml` |
+| 3 | `domain.yaml` replaces domain profiles; no torch; `.cache/` moves to `.ipsis/` |
+| 4 | The `cascade_v1` policy of the v1 engine (retired) replaces the previous one; thresholds move to the packaged values and to `calibration.yaml` |
 | 5 | Folders, files, keys and values in English (`config/`, `documents/`, `assistant.yaml`, `assistant_name`…). Projects created with Spanish names are moved and rewritten automatically, keeping their comments |
 | 6 | `engine.yaml` without `pipeline` selects `pipeline: v2` (an explicit `pipeline: v1` was kept until the v1 engine was retired: now it loads as v2) |
 | 7 | The `v2.council` experiment is removed from `engine.yaml`; the other v2 budgets are kept |
@@ -132,7 +131,7 @@ components:
   evidence_verifier: literal_offsets
 ```
 
-The profile defines the reranker and the reader (`ipsis profile show`). A
+The reranker and the reader are those of the [standard models](#standard-models). A
 `null` value turns an optional component off. An implementation can take
 options with the extended form:
 
@@ -164,30 +163,28 @@ the available resources.
 `hybrid`; both keep the same contract and need reindexing when the stored
 representation changes.
 
-## Installation profile
+## Standard models
 
-The active profile is in `config/assistant.yaml::profile` (`light` or
-`medium`). `bm25` is a diagnostic profile of `ipsis benchmark` only and
-cannot be installed.
+Every project uses the same models: e5-small to search and a reranker to order, which depends on the language.
+There is nothing to choose. `ipsis models list` shows them and `profile_overrides`, in `config/engine.yaml`, changes them.
 
+On a server with little memory you can remove the reranker. With a set of rules in Spanish, memory went from about 2.0 to
+1.3 GB and the time per question from about 650 to 40 ms, but the right source tends to come first less often:
+
+```yaml
+profile_overrides:
+  models:
+    reranker: null
 ```
-ipsis profile show         # profile, models, p95 budget and index
-ipsis profile set medium   # changes only assistant.yaml::profile
-```
 
-`ipsis profile set` downloads no models, indexes nothing and deletes nothing.
-`profile_overrides` and the index are kept. Before writing, it validates the project's `profile_overrides`
-against the target profile. Setting the active profile again does nothing.
-
-- **light ↔ medium:** they use the same dense model (e5-small, 384), so the
-  index works for both.
-- **Projects with `heavy`:** that profile was removed. An `assistant.yaml`
-  that names it loads as `medium`; if its index was built with another dense
-  model, `ipsis profile show` marks it incompatible and asks for `ipsis index`.
-  Each dense model lives in its own collection: the previous index is kept.
+- **Projects with `profile`:** the `light` and `heavy` profiles were removed ([ADR 0003](../decisions/0003-onnx-and-profiles.md)).
+  An `assistant.yaml` that names them uses the standard models. If it said `light`, run `ipsis models download` once:
+  it brings the missing reranker, and the service does not answer without it. The index still works, so there is no need to
+  reindex. The `profile` line is not needed; `ipsis configure` removes it when it saves.
+- **Scripts with `--profile`:** `ipsis init` and `ipsis models download` still accept the option, but it changes nothing.
 - **Index compatibility:** it is decided by the manifest
   (`.ipsis/index/<collection>.manifest.json`), with the dense model, the
-  dimension and the payload version. It is not decided by the profile name.
+  dimension and the payload version. Each dense model lives in its own collection: the previous index is kept.
 
 ## Changing configuration for deployment
 
@@ -196,10 +193,10 @@ With local Qdrant, stop `ipsis serve` before another process opens the index.
 
 | Setting | Command or file | Follow-up |
 |---|---|---|
-| Profile | `ipsis profile set medium` | Download models, check `profile show` and evaluate |
+| Models | `config/engine.yaml`, `profile_overrides` | `ipsis models download`, `ipsis doctor`; evaluate |
 | Identity and CORS | `ipsis configure assistant_name="Support" cors_origins=https://www.your-site.com` | Restart the service |
 | Query log | `ipsis configure query_log.enabled=true` | Restart; `ipsis audit` checks logged citations |
-| Reading and retrieval | `config/engine.yaml`, `v2`, `profile_overrides` | Restart and evaluate |
+| Reading and retrieval | `config/engine.yaml`, `v2` | Restart and evaluate |
 | Chunking, dense model or index representation | `config/engine.yaml`, `retrieval` | Reindex, validate the golden set and evaluate |
 | Active documents | `documents/catalog.yaml`, `active` | Reindex and validate the golden set |
 | Synonyms | `config/domain.yaml`, `synonyms` | Restart and evaluate |
@@ -207,7 +204,7 @@ With local Qdrant, stop `ipsis serve` before another process opens the index.
 | Widget theme and placement | `ipsis widget style` or `config/styles.yaml` | See [web](web.md) |
 
 `ipsis configure` edits supported `assistant.yaml` keys. Engine adjustments
-use YAML; leave the packaged profiles intact. Add or merge this block into
+use YAML; leave the packaged values intact. Add or merge this block into
 `config/engine.yaml`:
 
 ```yaml
@@ -216,21 +213,21 @@ profile_overrides:
     reranker: Horizon-Labs/multilingual-reranker-small
 ```
 
-`profile_overrides` replaces fields of the packaged profile: `models`
+`profile_overrides` replaces fields of the packaged values: `models`
 (`dense`, `reranker`, `reader`), `retrieval_mode` and the per-language
 rerankers (`language_rerankers`, `language_rerank_candidates`). The reading and
 ranking budgets of v2 (candidates, reranker batch, context) live in the `v2`
 block of the same file. More candidates or larger windows increase work
 without guaranteeing better accuracy.
 
-Precedence is **profile → `profile_overrides`**. A project that sets
+Whatever you leave out keeps its standard value. A project that sets
 `models.reranker` keeps its own and gets neither the per-language reranker nor
 its candidate count.
 
 Before preparing a deployment:
 
 ```bash
-ipsis profile show
+ipsis models list
 ipsis snapshot-config --output reports/config-review.yaml
 ipsis golden validate
 ipsis evaluate --output reports/evaluation.json
@@ -251,14 +248,14 @@ image and index again. Generated `DEPLOY.md` includes these instructions.
 ### Alternative models
 
 Until October 2026 there was a `heavy` profile with larger models. It was
-removed because no variant beat medium: with Granite-311M R2, Granite-97M R2,
+removed because no variant beat the standard models: with Granite-311M R2, Granite-97M R2,
 Harrier-270M or EmbeddingGemma 2 as the retriever, and Horizon base/small as
-the reranker, the Spanish query bank gave exactly the same 25 correct answers
-as medium, and both Horizon models added an accepted error. The former
+the reranker, the Spanish query bank gave exactly the same 25 correct answers,
+and both Horizon models added an accepted error. The former
 e5-base/BGE 30/8/4 configuration had fewer correct answers and more errors.
 See [ADR 0003](../decisions/0003-onnx-and-profiles.md).
 
-The models stay in the catalog so they can be tried on top of medium with a
+The models stay in the catalog so they can be tried with a
 deployment's corpus. Merge this block into `config/engine.yaml`:
 
 ```yaml
@@ -286,10 +283,9 @@ Granite, for example, gives cosines of 0.73–0.94 to out-of-corpus questions
 too. Evaluate with the deployment's golden set before using another retriever.
 
 Stop the service, run `ipsis models download`, `ipsis models verify`,
-`ipsis index`, `ipsis profile show`, `ipsis golden validate` and `ipsis evaluate`.
+`ipsis index`, `ipsis doctor`, `ipsis golden validate` and `ipsis evaluate`.
 Reindex whenever the dense model changes, even at the same dimension.
-Overrides persist across profile switches;
-remove them to use packaged defaults.
+Remove the overrides to go back to the standard models.
 The prepared Docker image reads project overrides during model download;
 rebuild it after changing models (`docker compose build --no-cache asistente`).
 See [repeatable regression and candidate commands](../../herramientas/evaluacion/README.md).
@@ -300,29 +296,23 @@ uses the `huggingface_hub` layout. Nothing is downloaded inside the project.
 With `HF_HUB_OFFLINE=1` the network is never used.
 
 ```
-ipsis models list                     # models of the active profile
-ipsis models download                 # downloads what the active profile is missing
-ipsis models download --profile medium # prepares another profile without activating it
+ipsis models list                     # models of the project
+ipsis models download                 # downloads what is missing
 ipsis models verify                   # complete files and a test inference
 ipsis models export org/model --int8  # development: converts to ONNX
 ```
 
-- **`list`** shows, for each model of the active profile:
+- **`list`** shows, for each model of the project:
   - role, repository, license (and attribution, when the catalog records one)
     and parameters;
   - the ONNX file for the current CPU (x86_64 or arm64);
   - whether it is cached, and its size.
 
-  Everything comes from the catalog (`ipsis/modelos/catalogo.py`). light uses
-  only the dense model; medium also the reranker. Its reader is listed too, but
-  it is loaded only with `v2.qa_highlights`.
-- **`download`** fetches only what is missing. A model shared between
-  profiles, such as e5-small (light and medium), is downloaded once.
-  - With `--profile` it does not change the active profile, and it works
-    outside a project.
-  - Without `--profile` it needs a project (`ipsis init`).
-  - `bm25` cannot be installed.
-- **`verify`** only checks the active profile and never downloads. Per model:
+  Everything comes from the catalog (`ipsis/modelos/catalogo.py`). The
+  reader is listed only with `v2.qa_highlights`, which is when it is loaded.
+- **`download`** fetches only what is missing. A model used by several projects is downloaded once.
+  It needs the project (`ipsis init`), because the models depend on its language and on `profile_overrides`.
+- **`verify`** only checks the models of the project and never downloads. Per model:
   - the required files (ONNX, `tokenizer.json`, `config.json`);
   - that the onnxruntime session loads;
   - a minimal inference: a normalized vector of the expected dimension, a
@@ -338,7 +328,7 @@ ipsis models export org/model --int8  # development: converts to ONNX
     and, with `--int8`, also `model_int8.onnx`, using onnxruntime's dynamic
     post-training quantization (`quantize_dynamic`).
   - It never overwrites a previous export or touches the cache.
-  - It does not register the model in the catalog or the profiles: adopting
+  - It does not register the model in the catalog or the packaged values: adopting
     it is a separate step.
 
 ## Language
@@ -485,7 +475,7 @@ command to run. It only diagnoses:
 - it downloads and indexes nothing;
 - it writes nothing.
 
-It checks, in this order: configuration, profile, language, stemmer, models,
+It checks, in this order: configuration, model settings, language, stemmer, models,
 index, golden set, CORS, visitors, personality and mode. The service
 publishes the same diagnosis in `/ready`. Each check shows a mark:
 
@@ -503,7 +493,7 @@ otherwise. Outside a project, it asks for `ipsis init`.
 - **Models:** it only checks that they are complete in the cache (ONNX,
   `tokenizer.json`, `config.json`). To test inference, use
   `ipsis models verify`.
-- **Index:** its manifest is compared with the profile (model, dimension,
+- **Index:** its manifest is compared with the models of the project (model, dimension,
   payload) and with the language's stemmer. To know whether the corpus
   changed, it first compares a fingerprint of the bytes of the active
   documents, stored in the manifest: when it matches, nothing is parsed. When
@@ -615,7 +605,7 @@ ipsis audit --trace <consulta_id>
   they received and their outputs, including sentence reranking before
   semantic reading.
 - **Execution context:** the project motor trace preserves Ipsis version,
-  components, effective profile, models, corpus and lexicon hashes
+  components, models, corpus and lexicon hashes
   and a configuration fingerprint. It does not dump service tokens or keys.
   Hashes identify the environment; they do not archive the entire corpus or
   guarantee exact replay.

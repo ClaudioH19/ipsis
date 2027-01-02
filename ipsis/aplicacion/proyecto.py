@@ -16,13 +16,13 @@ from ipsis.configuracion.carga import (
     _encabezado_comentarios,
     cargar_dominio,
 )
+from ipsis.configuracion.perfiles import ESTANDAR
 from ipsis.recursos.mensajes import t
 
 
 def resumen_para_terminal() -> str:
-    """Perfil e idioma del proyecto, sin abrir el índice ni cargar modelos."""
-    dominio = cargar_dominio()
-    return f"{dominio.get('perfil', '-')} · {dominio.get('idioma', '-')}"
+    """Idioma del proyecto, sin abrir el índice ni cargar modelos."""
+    return str(cargar_dominio().get("idioma", "-"))
 
 
 _CLAVES_BOOLEANAS = {"lectura_documento": "document_reading", "imagenes_documento": "document_images",
@@ -51,7 +51,7 @@ def configurar(pares: dict[str, str], ruta: str = RUTA_DOMINIO) -> dict:
 
 
 def actualizar_dominio(pares: dict[str, str], ruta: str = RUTA_DOMINIO) -> dict:
-    """Cambia ``assistant.yaml`` con claves internas (la usan init, perfil y configurar)."""
+    """Cambia ``assistant.yaml`` con claves internas (la usan init y configurar)."""
 
     ruta_p = Path(ruta)
     nuevo = cargar_dominio(ruta)
@@ -65,11 +65,8 @@ def actualizar_dominio(pares: dict[str, str], ruta: str = RUTA_DOMINIO) -> dict:
         else:
             nuevo[clave] = valor
 
-    if "perfil" in pares:
-        from ipsis.configuracion.perfiles import PERFILES_INSTALABLES
-
-        if nuevo["perfil"] not in PERFILES_INSTALABLES:
-            raise ValueError(t("app.unknown_profile", name=nuevo["perfil"], available=list(PERFILES_INSTALABLES)))
+    if nuevo.get("perfil") == ESTANDAR:
+        del nuevo["perfil"]  # no se elige: no va en el archivo
 
     if "idioma" in pares:
         from ipsis.lenguaje.paquete import validar_codigo_idioma
@@ -113,7 +110,6 @@ def inicializar_proyecto(
     nombre_asistente: str | None = None,
     descripcion_dominio: str | None = None,
     idioma: str | None = None,
-    perfil: str | None = None,
     forzar: bool = False,
 ) -> InicioProyecto:
     """Crea la configuración de un proyecto nuevo y su corpus vacío.
@@ -149,7 +145,6 @@ def inicializar_proyecto(
         "nombre_asistente": nombre_asistente or interfaz["default_assistant_name"],
         "descripcion_dominio": descripcion_dominio or interfaz["default_domain_description"],
         "idioma": idioma,
-        "perfil": perfil or "medium",
     })
 
     Path(rutas.DOCUMENTOS).mkdir(parents=True, exist_ok=True)
@@ -260,12 +255,8 @@ def interfaz_del_idioma(idioma: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# ipsis profile show | cambiar
+# Modelos e índice del proyecto
 # ---------------------------------------------------------------------------
-class PerfilInvalido(ValueError):
-    """El perfil pedido no es instalable."""
-
-
 @dataclass(frozen=True)
 class EstadoIndice:
     """``sin_indice``, ``compatible`` o ``incompatible`` para un perfil, según
@@ -281,39 +272,11 @@ class EstadoIndice:
     hash_archivos: str | None = None
 
 
-@dataclass(frozen=True)
-class ResumenPerfil:
-    perfil: str
-    descripcion: str
-    presupuesto_p95_ms: int
-    modelos: dict
-    indice: EstadoIndice
-
-
-@dataclass(frozen=True)
-class CambioPerfil:
-    anterior: str
-    nuevo: str
-    cambio_real: bool
-    indice: EstadoIndice
-
-
 def idioma_con_respaldo(codigo: str) -> bool:
     """El idioma no tiene paquete propio: rigen las reglas universales y los textos en inglés."""
     from ipsis.lenguaje.paquete import cargar_paquete
 
     return cargar_paquete(codigo).respaldo
-
-
-def validar_perfil_instalable(nombre: str) -> str:
-    from ipsis.configuracion.perfiles import PERFILES_INSTALABLES
-
-    disponibles = ", ".join(PERFILES_INSTALABLES)
-    if nombre in PERFILES_INSTALABLES:
-        return nombre
-    if nombre == "bm25":
-        raise PerfilInvalido(t("app.bm25_not_installable", available=disponibles))
-    raise PerfilInvalido(t("app.unknown_profile_long", name=nombre, available=disponibles))
 
 
 def estado_indice(perfil: str, stemmer: str | None = None) -> EstadoIndice:
@@ -368,30 +331,3 @@ def perfil_de_instalacion(nombre: str):
     ajustes = motor.get("ajustes_perfil")
     ajustes, _ = ajustes_de_idioma(nombre, ajustes, cargar_dominio().get("idioma"))
     return perfil_efectivo(nombre, ajustes)
-
-
-def resumen_perfil() -> ResumenPerfil:
-    """Perfil activo, sus modelos y presupuesto, y si el índice le sirve."""
-    nombre = cargar_dominio().get("perfil", "light")
-    instalacion = perfil_de_instalacion(nombre)
-    indice = estado_indice(nombre)
-    return ResumenPerfil(
-        perfil=nombre, descripcion=instalacion.descripcion, presupuesto_p95_ms=instalacion.presupuesto_p95_ms,
-        modelos=instalacion.modelos.model_dump(), indice=indice,
-    )
-
-
-def cambiar_perfil(destino: str) -> CambioPerfil:
-    """Cambia ``assistant.yaml::perfil`` y dice qué consecuencias tiene.
-
-    No descarga modelos, no reindexa ni borra nada: el índice queda como estaba.
-    Los ``ajustes_perfil`` del proyecto se conservan y se validan contra el perfil
-    destino antes de escribir.
-    """
-    destino = validar_perfil_instalable(destino)
-    anterior = cargar_dominio().get("perfil", "light")
-    perfil_de_instalacion(destino)  # valida los ajustes del proyecto antes de escribir
-    if anterior != destino:
-        actualizar_dominio({"perfil": destino})
-    indice = estado_indice(destino)
-    return CambioPerfil(anterior, destino, anterior != destino, indice)

@@ -1,4 +1,4 @@
-"""Grupo modelos: ver, descargar, verificar y exportar los modelos ONNX del perfil."""
+"""Grupo modelos: ver, descargar, verificar y exportar los modelos ONNX del proyecto."""
 from __future__ import annotations
 
 import argparse
@@ -12,8 +12,7 @@ from ipsis.aplicacion.modelos import (
     listar_modelos,
     verificar_modelos,
 )
-from ipsis.aplicacion.proyecto import PerfilInvalido
-from ipsis.cli.base import Comando, Grupo
+from ipsis.cli.base import Comando, Grupo, aceptar_perfil_retirado
 from ipsis.recursos.mensajes import t
 
 
@@ -48,9 +47,9 @@ class ComandoModelosListar(Comando):
             r = listar_modelos()
         except SinProyecto as e:
             return _sin_proyecto(e)
-        print(t("models.profile", profile=r.perfil))
-        for m in r.modelos:
-            print(t("models.model", role=_rol(m.rol), model=m.id_hf))
+        for i, m in enumerate(r.modelos):
+            titulo = t("models.model", role=_rol(m.rol), model=m.id_hf)
+            print(titulo if i else titulo.lstrip("\n"))
             print(t("models.license", license=_licencia(m.licencia, m.atribucion)))
             print(t("models.parameters", millions=m.parametros / 1e6))
             print(t("models.onnx", file=m.archivo))
@@ -66,15 +65,13 @@ class ComandoModelosDescargar(Comando):
     ayuda = "models.download_help"
 
     def registrar(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--profile", dest="perfil", default=None, help=t("models.opt_profile"))
+        aceptar_perfil_retirado(parser)
 
     def ejecutar(self, args: argparse.Namespace) -> int:
         try:
-            r = descargar_modelos(args.perfil,
+            # Los Dockerfile ya generados pasan --profile y pueden ejecutarse sin un proyecto.
+            r = descargar_modelos(sin_proyecto=args.perfil is not None,
                                   avisar=lambda rol, id_hf: print(t("models.downloading", role=_rol(rol), model=id_hf)))
-        except PerfilInvalido as e:
-            print(t("cli.error", error=e))
-            return 1
         except SinProyecto as e:
             return _sin_proyecto(e)
         for m in r.modelos:
@@ -84,7 +81,7 @@ class ComandoModelosDescargar(Comando):
         if r.error:
             print(t("cli.error", error=r.error))
             return 1
-        print(t("models.ready", profile=r.perfil, path=r.cache))
+        print(t("models.ready", path=r.cache))
         return 0
 
 
@@ -102,7 +99,6 @@ class ComandoModelosVerificar(Comando):
             r = verificar_modelos()
         except SinProyecto as e:
             return _sin_proyecto(e)
-        print(t("models.profile", profile=r.perfil))
         for m in r.modelos:
             print(t("models.verify_row", role=_rol(m.rol), model=m.id_hf, state=t(_ETIQUETAS[m.estado])))
             if m.mensaje:

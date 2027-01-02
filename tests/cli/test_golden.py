@@ -18,7 +18,7 @@ from ipsis.cli import main
 @pytest.fixture
 def proyecto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["load", str(CORPUS)]) == 0
     return tmp_path
 
@@ -73,7 +73,7 @@ def test_plantilla_crea_csv_y_leeme_y_no_pisa_lo_escrito(proyecto: Path, capsys)
 
 def test_plantilla_sin_documentos_falla_con_mensaje(tmp_path: Path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["golden", "template"]) == 1
     assert "ipsis load" in capsys.readouterr().out
 

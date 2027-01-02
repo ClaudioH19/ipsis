@@ -166,7 +166,7 @@ class ComandoBenchmark(Comando):
         return codigo
 
     def _solo_latencia(self, args: argparse.Namespace) -> int:
-        perfiles = [p.strip() for p in (args.perfiles or "light,medium").split(",") if p.strip()]
+        perfiles = [p.strip() for p in (args.perfiles or "medium").split(",") if p.strip()]
         informe = medir_latencia(args.banco[0], perfiles, self.ejecutar_cli, repeticiones=args.repeticiones)
         salida = Path(args.salida or SALIDA_BENCHMARK)
         salida.mkdir(parents=True, exist_ok=True)

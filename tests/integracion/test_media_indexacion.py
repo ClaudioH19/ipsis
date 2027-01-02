@@ -32,7 +32,7 @@ def _proyecto(carpeta: Path, con_media: bool, monkeypatch) -> None:
     carpeta.mkdir()
     monkeypatch.chdir(carpeta)
     (carpeta / "manual.md").write_text(MANUAL, encoding="utf-8")
-    assert main(["init", "--profile", "light", "--language", "es"]) == 0
+    assert main(["init", "--language", "es"]) == 0
     assert main(["load", str(carpeta / "manual.md")]) == 0
     if con_media:
         _ficha(carpeta, FICHA)

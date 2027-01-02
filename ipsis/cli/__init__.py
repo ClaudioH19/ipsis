@@ -19,7 +19,7 @@ from ipsis.cli.comandos.golden import grupo_golden
 from ipsis.cli.comandos.modelos import grupo_modelos
 from ipsis.cli.comandos.operacion import ComandoAuditar, ComandoDoctor, ComandoSnapshotConfig
 from ipsis.cli.comandos.personalidad import grupo_personalidad
-from ipsis.cli.comandos.proyecto import ComandoConfigurar, ComandoInit, grupo_perfil
+from ipsis.cli.comandos.proyecto import ComandoConfigurar, ComandoInit
 from ipsis.cli.comandos.web import grupo_desplegar, grupo_widget
 
 
@@ -27,7 +27,7 @@ def registro_de_comandos() -> list[Comando | Grupo]:
     """Registro explícito, en el orden en que aparecen en ``ipsis --help``."""
     init, cargar, indexar = ComandoInit(), ComandoCargar(), ComandoIndexar()
     return [
-        init, cargar, ComandoConfigurar(), grupo_perfil(), grupo_modelos(), grupo_personalidad(), indexar, ComandoSincronizar(),
+        init, cargar, ComandoConfigurar(), grupo_modelos(), grupo_personalidad(), indexar, ComandoSincronizar(),
         ComandoPreparar(),
         ComandoServir(init, cargar, indexar), ComandoChat(), ComandoPreguntar(),
         ComandoDoctor(), ComandoAuditar(), ComandoSnapshotConfig(),

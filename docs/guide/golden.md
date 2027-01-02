@@ -9,7 +9,7 @@ is never mixed with the synthetic bank of the tests (`tests/datos/banco/`).
 The versioned bank lives in `golden/bank/` (`manifest.json` plus the cases in
 JSONL). It is built from a simple CSV that a person fills in. With 30 to 60
 questions reviewed by someone who knows the documents, it is good for tuning
-and comparing profiles. It should have questions about every document, some in
+and comparing configurations. It should have questions about every document, some in
 its words and some the way someone who has not read it would ask.
 
 ## Step by step
@@ -74,7 +74,7 @@ ipsis evaluate                       # in which place the right source comes, an
 - Sensitive institutional documents are never copied into the repository;
   the manifest identifies and hashes the corpus evaluated locally.
 
-## Reading evaluation results and comparing profiles
+## Reading evaluation results and comparing
 
 `ipsis evaluate` asks each question the way a person would and looks at the place of the **right source**: the one that shows, whole,
 the answer you marked, in the place of the document you marked.
@@ -109,15 +109,15 @@ Time per question: mean 62 ms, p95 118 ms.
 A source may not count as right and still be useful, for example if the fact is also in another section. Review the list before you
 change anything.
 
-To compare profiles on the same questions, or two saved reports:
+To compare the standard models with searching by words alone (`bm25`), or two saved reports, for example before and after a change:
 
 ```bash
-ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
+ipsis benchmark --bank golden/bank/manifest.json --profiles bm25,medium --output reports/benchmark
 ```
 
 ```bash
 ipsis compare before.json after.json
 ```
 
-`benchmark` ends with an error only if a profile exceeds its latency budget. `compare` rejects the reports of earlier versions of
+`benchmark` ends with an error only if a configuration exceeds its latency budget. `compare` rejects the reports of earlier versions of
 ipsis, which measured something else: evaluate again.

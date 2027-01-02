@@ -52,7 +52,7 @@ def test_migra_un_proyecto_v2_y_es_idempotente(tmp_path: Path):
     conf = tmp_path / "config"
     assert not (tmp_path / "configuracion").exists()
     crudo = yaml.safe_load((conf / "assistant.yaml").read_text(encoding="utf-8"))
-    assert crudo["config_version"] == 8 and crudo["profile"] == "light" and crudo["assistant_name"] == "Demo"
+    assert crudo["config_version"] == 8 and "profile" not in crudo and crudo["assistant_name"] == "Demo"
     assert (conf / "assistant.yaml").read_text(encoding="utf-8").startswith("# Identidad")
     assert not (conf / "categorias.yaml").exists()
     assert not (conf / "dominios" / "equipos").exists()

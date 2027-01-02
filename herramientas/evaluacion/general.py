@@ -72,10 +72,10 @@ def markdown(reporte):
     return "\n".join(lineas) + "\n"
 
 
-def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
+def ejecutar(variantes, manifiestos, salida, descargar=False):
     from ipsis.aplicacion.benchmark import _evaluar_en_proyecto
     from ipsis.cli import main
-    from ipsis.configuracion.perfiles import perfil_efectivo
+    from ipsis.configuracion.perfiles import ESTANDAR, perfil_efectivo
     from ipsis.configuracion.variantes_modelos import ajustes_variante
     from ipsis.evaluacion.banco import cargar_banco, validar_evidencias_contra_corpus
     from ipsis.evaluacion.benchmark import latencia_de
@@ -91,7 +91,7 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
         textos = {a.doc_id: parsear_documento(str(p.parent / banco.manifiesto.corpus.directorio / a.ruta),
                   doc_id=a.doc_id, doc_titulo=a.doc_id, version="1").texto_completo for a in banco.manifiesto.corpus.archivos}
         validar_evidencias_contra_corpus(banco, textos)
-    trabajos = [(p, p, None) for p in perfiles] + [("medium+"+v, "medium", ajustes_variante(v)) for v in variantes]
+    trabajos = [(ESTANDAR, None)] + [(f"{ESTANDAR}+{v}", ajustes_variante(v)) for v in variantes]
     import onnxruntime
 
     reporte = {"schema_version": 2, "criterio": CRITERIO,
@@ -104,8 +104,8 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
                            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"},
         "resultados": [], "fallos": []}
     salida.mkdir(parents=True, exist_ok=True)
-    for nombre, perfil, ajustes in trabajos:
-        efectivo = perfil_efectivo(perfil, ajustes)
+    for nombre, ajustes in trabajos:
+        efectivo = perfil_efectivo(ESTANDAR, ajustes)
         try:
             for id_hf in efectivo.modelos.model_dump().values():
                 if id_hf:
@@ -118,7 +118,7 @@ def ejecutar(perfiles, variantes, manifiestos, salida, descargar=False):
             print(f"Midiendo {nombre} / {banco.manifiesto.dataset_id} ({len(banco.casos)} casos)...", flush=True)
             inicio = time.perf_counter()
             try:
-                artefacto, indexado = _evaluar_en_proyecto(perfil, manifiesto, banco, main, ajustes)
+                artefacto, indexado = _evaluar_en_proyecto(ESTANDAR, manifiesto, banco, main, ajustes)
                 artefacto = artefacto.model_copy(update={"backend": nombre})
                 ruta = salida / f"{nombre.replace('+', '-')}-{banco.manifiesto.dataset_id}.json"
                 ruta.write_text(artefacto.model_dump_json(indent=2)+"\n", encoding="utf-8")
@@ -147,23 +147,21 @@ def cli(argv=None):
     from ipsis.configuracion.variantes_modelos import VARIANTES_MODELOS
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--profiles", default="light,medium")
     p.add_argument("--variants", default="", help="all o nombres de variantes separados por coma")
     p.add_argument("--qualities", default="bueno,medio,malo", help="bueno,medio,malo; none para medir solo --extra-bank")
     p.add_argument("--extra-bank", type=Path, action="append", default=[])
     p.add_argument("--output", type=Path, default=RAIZ / ".cache/regresion-general")
     p.add_argument("--baseline", type=Path, help="Reporte anterior (general.json) con el que comparar")
-    p.add_argument("--strict", action="store_true", help="Exigir el presupuesto de latencia de cada perfil")
+    p.add_argument("--strict", action="store_true", help="Exigir el presupuesto de latencia")
     p.add_argument("--download", action="store_true", help="Descargar los modelos requeridos antes de medir")
     args = p.parse_args(argv)
-    perfiles = [x for x in args.profiles.split(",") if x]
     variantes = list(VARIANTES_MODELOS) if args.variants == "all" else [x for x in args.variants.split(",") if x]
     calidades = [] if args.qualities == "none" else [x for x in args.qualities.split(",") if x]
-    if (not perfiles and not variantes) or set(perfiles)-{"light", "medium"} or set(variantes)-set(VARIANTES_MODELOS):
-        p.error("Perfil o variante inválidos")
+    if set(variantes)-set(VARIANTES_MODELOS):
+        p.error("Variante inválida")
     if set(calidades)-{"bueno", "medio", "malo"} or (not calidades and not args.extra_bank):
         p.error("Calidades permitidas: bueno,medio,malo; none requiere --extra-bank")
-    if any(len(xs) != len(set(xs)) for xs in (perfiles, variantes, calidades)):
+    if any(len(xs) != len(set(xs)) for xs in (variantes, calidades)):
         p.error("No se permiten selecciones duplicadas")
     if args.baseline and not args.baseline.is_file():
         p.error(f"No existe {args.baseline}")
@@ -171,7 +169,7 @@ def cli(argv=None):
     os.environ.setdefault("IPSIS_ONNX_THREADS", "2")
     manifiestos = [BANCO / c / "manifiesto.json" for c in calidades] + args.extra_bank
     salida = args.output.resolve()
-    reporte = ejecutar(perfiles, variantes, manifiestos, salida, args.download)
+    reporte = ejecutar(variantes, manifiestos, salida, args.download)
     if referencia:
         reporte["fallos"] += comparar(reporte, referencia)
     if args.strict:

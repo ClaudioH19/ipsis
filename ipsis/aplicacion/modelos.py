@@ -1,7 +1,7 @@
 """Casos de uso de ``ipsis models``: listar, descargar, verificar y exportar.
 
 Toda la información de cada modelo sale del catálogo (``ipsis.modelos.catalogo``)
-y del perfil efectivo; la caché, la descarga, la prueba ONNX y la exportación
+y de la configuración del proyecto; la caché, la descarga, la prueba ONNX y la exportación
 viven en ``ipsis.modelos``. Aquí solo se elige qué modelos tocar y se devuelve
 un resultado que la CLI pueda imprimir.
 """
@@ -16,7 +16,7 @@ from ipsis.recursos.mensajes import t
 
 
 class SinProyecto(RuntimeError):
-    """El comando necesita el perfil activo y no hay proyecto en la carpeta."""
+    """El comando necesita los modelos del proyecto y no hay uno en la carpeta."""
 
 
 @dataclass(frozen=True)
@@ -32,8 +32,7 @@ class EstadoModelo:
 
 
 @dataclass(frozen=True)
-class ModelosPerfil:
-    perfil: str
+class ModelosProyecto:
     modelos: list[EstadoModelo]
 
 
@@ -49,7 +48,6 @@ class ModeloDescargado:
 
 @dataclass(frozen=True)
 class ResultadoDescarga:
-    perfil: str
     modelos: list[ModeloDescargado]
     cache: Path
     error: str | None = None  # primera descarga que falló; las siguientes no se intentan
@@ -66,7 +64,6 @@ class VerificacionModelo:
 
 @dataclass(frozen=True)
 class ResultadoVerificacion:
-    perfil: str
     modelos: list[VerificacionModelo]
 
     @property
@@ -74,22 +71,25 @@ class ResultadoVerificacion:
         return all(m.estado == "ok" for m in self.modelos)
 
 
-def _perfil(perfil: str | None):
-    """Perfil efectivo pedido (``--profile``) o el activo del proyecto."""
-    from ipsis.aplicacion.proyecto import perfil_de_instalacion, validar_perfil_instalable
-    from ipsis.configuracion import rutas
+def _instalacion(sin_proyecto: bool = False):
+    """Los modelos del proyecto, con sus ``ajustes_perfil``: los mismos que usa el motor. Con ``sin_proyecto``, fuera de
+    un proyecto valen los de la configuración estándar."""
+    from ipsis.aplicacion.proyecto import perfil_de_instalacion
     from ipsis.configuracion.carga import cargar_dominio
 
-    if perfil is None:
-        if not Path(rutas.MOTOR).is_file():
-            raise SinProyecto(t("app.no_project_profile"))
-        perfil = cargar_dominio().get("perfil", "light")
-    # Dentro de un proyecto, sus ajustes_perfil pueden cambiar modelos: el mismo perfil que el motor.
-    return perfil_de_instalacion(validar_perfil_instalable(perfil))
+    if not _hay_proyecto() and not sin_proyecto:
+        raise SinProyecto(t("app.no_project_models"))
+    return perfil_de_instalacion(cargar_dominio()["perfil"])
+
+
+def _hay_proyecto() -> bool:
+    from ipsis.configuracion import rutas
+
+    return Path(rutas.MOTOR).is_file()
 
 
 def _modelos(instalacion, *, usar_pipeline=False):
-    """(rol, spec) de los modelos que usa el perfil, sin repetir un mismo repositorio."""
+    """(rol, spec) de los modelos que usa el proyecto, sin repetir un mismo repositorio."""
     from ipsis.modelos.catalogo import obtener
 
     sin_lector = False
@@ -107,14 +107,14 @@ def _modelos(instalacion, *, usar_pipeline=False):
     return list(vistos.values())
 
 
-def listar_modelos() -> ModelosPerfil:
-    """Modelos del perfil activo, con licencia, archivo ONNX y estado de la caché."""
-    instalacion = _perfil(None)
-    return ModelosPerfil(instalacion.perfil, estado_modelos(instalacion, usar_pipeline=True))
+def listar_modelos() -> ModelosProyecto:
+    """Modelos del proyecto, con licencia, archivo ONNX y estado de la caché."""
+    instalacion = _instalacion()
+    return ModelosProyecto(estado_modelos(instalacion, usar_pipeline=True))
 
 
 def estado_modelos(instalacion, *, usar_pipeline=False) -> list[EstadoModelo]:
-    """Estado en caché de cada modelo de un perfil efectivo. Solo mira la caché local:
+    """Estado en caché de cada modelo de ``instalacion``. Solo mira la caché local:
     no descarga ni carga ONNX (para eso, ``verificar_modelos``)."""
     from ipsis.modelos.descarga import ruta_local, tamano_en_disco
 
@@ -132,19 +132,16 @@ def estado_modelos(instalacion, *, usar_pipeline=False) -> list[EstadoModelo]:
     return estados
 
 
-def descargar_modelos(perfil: str | None = None,
-                      avisar: Callable[[str, str], None] | None = None) -> ResultadoDescarga:
-    """Descarga a la caché global los modelos de ``perfil`` (o del activo) que falten.
-
-    No cambia el perfil activo. ``avisar(rol, id_hf)`` se llama antes de cada
+def descargar_modelos(avisar: Callable[[str, str], None] | None = None, *, sin_proyecto: bool = False) -> ResultadoDescarga:
+    """Descarga a la caché global los modelos del proyecto que falten. ``avisar(rol, id_hf)`` se llama antes de cada
     descarga real, para que la CLI diga qué modelo baja.
     """
     from ipsis.modelos.descarga import ErrorDescarga, descargar, ruta_cache, ruta_local
     from ipsis.nucleo.progreso import informar
 
-    instalacion = _perfil(perfil)
+    instalacion = _instalacion(sin_proyecto)
     hechos: list[ModeloDescargado] = []
-    for rol, spec in _modelos(instalacion, usar_pipeline=perfil is None):
+    for rol, spec in _modelos(instalacion, usar_pipeline=_hay_proyecto()):
         try:
             carpeta, estado = ruta_local(spec), "ya_disponible"
         except FileNotFoundError:
@@ -154,18 +151,18 @@ def descargar_modelos(perfil: str | None = None,
             try:
                 carpeta, estado = descargar(spec), "descargado"
             except ErrorDescarga as exc:
-                return ResultadoDescarga(instalacion.perfil, hechos, ruta_cache(), str(exc))
+                return ResultadoDescarga(hechos, ruta_cache(), str(exc))
         hechos.append(ModeloDescargado(rol, spec.id_hf, estado, carpeta, spec.licencia, spec.atribucion))
-    return ResultadoDescarga(instalacion.perfil, hechos, ruta_cache())
+    return ResultadoDescarga(hechos, ruta_cache())
 
 
 def verificar_modelos() -> ResultadoVerificacion:
-    """Archivos completos e inferencia mínima de cada modelo del perfil activo; nunca descarga."""
+    """Archivos completos e inferencia mínima de cada modelo del proyecto; nunca descarga."""
     from ipsis.modelos.descarga import ruta_local
     from ipsis.modelos.verificacion import ModeloNoUtilizable, probar
     from ipsis.nucleo.progreso import informar
 
-    instalacion = _perfil(None)
+    instalacion = _instalacion()
     resultados = []
     for rol, spec in _modelos(instalacion, usar_pipeline=True):
         informar("verificar_modelo", modelo=spec.id_hf)
@@ -179,7 +176,7 @@ def verificar_modelos() -> ResultadoVerificacion:
             resultados.append(VerificacionModelo(rol, spec.id_hf, archivo, estado, str(exc)))
         else:
             resultados.append(VerificacionModelo(rol, spec.id_hf, archivo, "ok"))
-    return ResultadoVerificacion(instalacion.perfil, resultados)
+    return ResultadoVerificacion(resultados)
 
 
 def exportar_modelo(id_hf: str, int8: bool = False) -> Exportado:
@@ -192,7 +189,7 @@ def exportar_modelo(id_hf: str, int8: bool = False) -> Exportado:
 
 
 __all__ = [
-    "EstadoModelo", "ExportacionFallida", "ExportacionNoDisponible", "Exportado", "ModeloDescargado", "ModelosPerfil",
+    "EstadoModelo", "ExportacionFallida", "ExportacionNoDisponible", "Exportado", "ModeloDescargado", "ModelosProyecto",
     "ResultadoDescarga", "ResultadoVerificacion", "SinProyecto", "VerificacionModelo",
     "descargar_modelos", "estado_modelos", "exportar_modelo", "listar_modelos", "verificar_modelos",
 ]

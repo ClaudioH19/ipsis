@@ -22,6 +22,7 @@ from enum import Enum
 from pathlib import Path
 
 from ipsis.configuracion import rutas
+from ipsis.configuracion.perfiles import ESTANDAR
 from ipsis.recursos.mensajes import t
 
 
@@ -88,7 +89,6 @@ class ProyectoNoEncontrado(RuntimeError):
 
 ORDEN = ("configuracion", "perfil", "idioma", "stemmer", "modelos", "indice", "golden", "cors",
          "visitantes", "personalidad", "modo")
-_PERFIL_CAMBIAR = "ipsis profile set light|medium"
 
 
 def _chequeo(clave: str, nivel: Estado, mensaje: str, acciones=(), detalles=(), **datos) -> ChequeoDoctor:
@@ -171,7 +171,7 @@ def _configuracion(ctx: _Contexto) -> ChequeoDoctor:
             # Conservar el YAML validado para que el chequeo de perfil pueda
             # identificar ajustes inválidos, aunque falle resolver recuperación.
             ctx.motor = motor
-            config_recuperacion(motor, perfil="light")
+            config_recuperacion(motor, perfil=ESTANDAR)
         except Exception as e:  # noqa: BLE001
             problemas.append(f"{rutas.MOTOR}: {_breve(e, 'motor')}")
             acciones.append(t("check.fix_file", path=rutas.MOTOR))
@@ -199,27 +199,25 @@ def _configuracion(ctx: _Contexto) -> ChequeoDoctor:
 
 
 def _perfil(ctx: _Contexto) -> ChequeoDoctor:
-    from ipsis.aplicacion.proyecto import PerfilInvalido, validar_perfil_instalable
-    from ipsis.configuracion.perfiles import perfil_efectivo
+    """Los modelos con que trabaja el proyecto: la configuración estándar y sus ``profile_overrides``."""
+    from ipsis.configuracion.perfiles import ajustes_de_idioma, perfil_efectivo
 
     if ctx.dominio is None:
         return _no_evaluado("perfil", rutas.ASISTENTE)
-    nombre = ctx.dominio.get("perfil", "light")
+    nombre = ctx.dominio["perfil"]
+    if nombre != ESTANDAR:  # bm25: lo pone ``ipsis benchmark`` en sus proyectos temporales
+        return _chequeo("perfil", Estado.ERROR, t("check.profile_diagnostic", profile=nombre),
+                        [t("check.fix_profile", path=rutas.ASISTENTE)], perfil=nombre)
+    propios = (ctx.motor or {}).get("ajustes_perfil")
     try:
-        validar_perfil_instalable(nombre)
-    except PerfilInvalido as e:
-        return _chequeo("perfil", Estado.ERROR, f"{nombre}: {e}", [_PERFIL_CAMBIAR], perfil=nombre)
-    ajustes = (ctx.motor or {}).get("ajustes_perfil")
-    try:
-        from ipsis.configuracion.perfiles import ajustes_de_idioma
-
-        ajustes, _ = ajustes_de_idioma(nombre, ajustes, ctx.dominio.get("idioma"))
+        ajustes, _ = ajustes_de_idioma(nombre, propios, ctx.dominio.get("idioma"))
         ctx.instalacion = perfil_efectivo(nombre, ajustes)
     except Exception as e:  # noqa: BLE001
         return _chequeo("perfil", Estado.ERROR,
-                        t("check.invalid_overrides", profile=nombre, path=rutas.MOTOR, error=_breve(e, "perfil")),
+                        t("check.invalid_overrides", path=rutas.MOTOR, error=_breve(e, "perfil")),
                         [t("check.fix_overrides", path=rutas.MOTOR)], perfil=nombre)
-    return _chequeo("perfil", Estado.OK, nombre, perfil=nombre)
+    return _chequeo("perfil", Estado.OK, t("check.profile_overridden", path=rutas.MOTOR) if propios else t("check.profile_standard"),
+                    perfil=nombre)
 
 
 def _idioma(ctx: _Contexto) -> ChequeoDoctor:
@@ -315,8 +313,7 @@ def _indice(ctx: _Contexto) -> ChequeoDoctor:
                         [t("check.load_action"), "ipsis index"], estado="sin_indice")
     if indice.estado == "incompatible":
         if indice.modelo_indice != indice.modelo_requerido:
-            motivo = t("check.index_model", built=indice.modelo_indice, profile=perfil,
-                       needed=indice.modelo_requerido)
+            motivo = t("check.index_model", built=indice.modelo_indice, needed=indice.modelo_requerido)
         elif stemmer and indice.stemmer != stemmer:
             motivo = t("check.index_stemmer", built=indice.stemmer, needed=stemmer)
         else:

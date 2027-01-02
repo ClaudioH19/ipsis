@@ -14,7 +14,7 @@ from ipsis.consulta.plantillas import cargar_plantillas
 # El servicio usa los errores del motor a través de esta capa.
 from ipsis.consulta.errores import ContinuacionInvalida, MotorNoListo, MotorSaturado
 from ipsis.lenguaje.paquete import cargar_paquete
-from ipsis.configuracion.perfiles import perfil_efectivo
+from ipsis.configuracion.perfiles import ESTANDAR, perfil_efectivo
 from ipsis.nucleo.registro import RegistroComponentes
 from ipsis.nucleo.contratos import QueryEngine
 from ipsis.recursos.mensajes import t
@@ -73,11 +73,11 @@ def construir_motor(
     from ipsis.configuracion.perfiles import ajustes_de_idioma
 
     ajustes_perfil, candidatos_idioma = ajustes_de_idioma(
-        cfg_dominio.get("perfil", "light"), cfg.get("ajustes_perfil"), cfg_dominio.get("idioma"))
+        cfg_dominio.get("perfil", ESTANDAR), cfg.get("ajustes_perfil"), cfg_dominio.get("idioma"))
     # 60 es el valor por defecto de v2: significa «el del perfil para este idioma».
     if candidatos_idioma and opciones_v2["rerank_candidatos"] == 60:
         opciones_v2["rerank_candidatos"] = min(candidatos_idioma, opciones_v2["recuperar_n"])
-    perfil_instalacion = perfil_efectivo(cfg_dominio.get("perfil", "light"), ajustes_perfil)
+    perfil_instalacion = perfil_efectivo(cfg_dominio.get("perfil", ESTANDAR), ajustes_perfil)
     idioma = cargar_paquete(cfg_dominio.get("idioma", "es"), proyecto=Path.cwd())
     from ipsis.lenguaje.sinonimos import huella_lexica
 

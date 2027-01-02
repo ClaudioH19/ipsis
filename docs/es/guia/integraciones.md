@@ -10,7 +10,7 @@ importar un módulo JavaScript. Usa un **script clásico**, sin `type="module"`.
 En la carpeta del proyecto, con ipsis ya [instalado](instalacion.md):
 
 ```bash
-ipsis init --profile light --language es
+ipsis init --language es
 ipsis models download
 ipsis load ./documents
 ipsis index

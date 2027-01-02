@@ -115,12 +115,12 @@ def test_las_formas_resultantes_usan_la_funcion_del_motor(fr):
 # --- entrada y salida --------------------------------------------------------
 
 def test_lee_los_volcados_por_perfil(fr, tmp_path):
-    for perfil in ("light", "medium"):
+    for perfil in ("bm25", "medium"):
         (tmp_path / f"p-{perfil}.jsonl").write_text(
             "".join(json.dumps(fila(f"{perfil}{i}", "dev", 1, margen=1.0, perfil=perfil)) + "\n" for i in range(3)),
             encoding="utf-8")
-    perfiles = fr.leer_filas([str(tmp_path / "p-light.jsonl"), str(tmp_path / "p-medium.jsonl")])
-    assert sorted(perfiles) == ["light", "medium"] and all(len(v) == 3 for v in perfiles.values())
+    perfiles = fr.leer_filas([str(tmp_path / "p-bm25.jsonl"), str(tmp_path / "p-medium.jsonl")])
+    assert sorted(perfiles) == ["bm25", "medium"] and all(len(v) == 3 for v in perfiles.values())
 
 
 def test_la_cli_escribe_el_informe_y_no_pide_modelos(fr, tmp_path, capsys):

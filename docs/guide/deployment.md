@@ -1,7 +1,7 @@
 # Deploying on your own server
 
 How to put the assistant on a server with HTTPS: the service, Caddy, Docker,
-`ipsis deploy prepare` and the run modes. Installation and profiles are in
+`ipsis deploy prepare` and the run modes. Installation is in
 [installation.md](installation.md).
 
 ipsis is built for self-hosting: your service, your documents and your
@@ -12,8 +12,8 @@ domain.
 `.github/workflows/servicio.yml` runs on pushes, pull requests and manual starts.
 Its contract job checks the engine and HTTP boundary without downloading models.
 Its container job builds a wheel from the current checkout, creates a Spanish
-light-profile project containing a known inventory record, downloads the required
-CPU model, loads and indexes the document, then runs `ipsis deploy prepare --wheel`.
+project containing a known inventory record, downloads the
+models, loads and indexes the document, then runs `ipsis deploy prepare --wheel`.
 The generated Dockerfile installs that wheel, so the check tests the commit in
 question rather than another branch or a published version.
 
@@ -89,11 +89,11 @@ ipsis configure widget_keys=public-site-key   # optional
 ## 3. Docker
 
 `ipsis deploy prepare` (next section) generates the image together with
-your project: one `Dockerfile` per profile, with the models included, and a
+your project: one `Dockerfile` with the models included, and a
 `docker-compose.yml`. At run time it uses no network.
 
 - It installs the package (your wheel with `--wheel`, or the repository's)
-  and downloads the profile's models at build time (the only step with
+  and downloads the project's models at build time (the only step with
   network).
 - It runs as a non-root user (uid 10001), with `HF_HUB_OFFLINE=1` and
   `IPSIS_MODE=production`.
@@ -201,7 +201,7 @@ command ticks it automatically.
   questions where the right source is not among the first ones. For command/file
   adjustments and restart/indexing requirements, see [deployment configuration](configuration.md#changing-configuration-for-deployment).
   Generated `DEPLOY.md` includes configuration and container CLI instructions.
-- [ ] **Latency:** `ipsis benchmark` meets the profile budget on the
-  production machine (light ≤ 150 ms and medium ≤ 1 s at p95).
+- [ ] **Latency:** `ipsis benchmark` meets the budget on the
+  production machine (≤ 1 s at p95).
 - [ ] **Tests green** on the version being deployed (`uv run --locked --extra test --extra browser pytest`).
 - [x] **License:** AGPL-3.0-only.

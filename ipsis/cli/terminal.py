@@ -41,7 +41,7 @@ def terminal_real() -> bool:
 
 
 def _resumen_proyecto() -> tuple[str, int] | None:
-    """``(perfil · idioma, documentos)`` del proyecto de esta carpeta, o ``None``."""
+    """``(idioma, documentos)`` del proyecto de esta carpeta, o ``None``."""
     if not Path("config/assistant.yaml").is_file():
         return None
     try:
@@ -59,7 +59,7 @@ def lineas_banner(ancho: int | None = None) -> list[str]:
 
     proyecto = _resumen_proyecto()
     derecha = [f"ipsis {__version__} · Folio", t("terminal.subtitle"), "",
-               t("terminal.project", profile=proyecto[0], n=proyecto[1]) if proyecto else t("terminal.no_project"),
+               t("terminal.project", language=proyecto[0], n=proyecto[1]) if proyecto else t("terminal.no_project"),
                str(Path.cwd()), "", t("terminal.tips"), t("terminal.controls"), "",
                t("terminal.no_activation")]
     ancho = ancho or shutil.get_terminal_size((100, 24)).columns

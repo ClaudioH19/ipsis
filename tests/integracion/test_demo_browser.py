@@ -22,7 +22,7 @@ def _pedir_ayuda(page, nombre):
 @pytest.fixture
 def demo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["widget", "theme", "apply", "search"]) == 0
     from ipsis.lenguaje.paquete import cargar_paquete
     m = motor(idioma=cargar_paquete("es"), opciones={"corregir_erratas": False})

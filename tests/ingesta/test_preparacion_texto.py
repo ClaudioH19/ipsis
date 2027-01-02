@@ -134,7 +134,7 @@ def test_ipsis_prepare_funciona_con_un_proyecto_markdown(tmp_path, monkeypatch):
     proyecto = tmp_path / "proyecto"
     proyecto.mkdir()
     monkeypatch.chdir(proyecto)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     fuente = tmp_path / "manual.md"
     fuente.write_text(MD, encoding="utf-8")
     assert main(["load", str(fuente)]) == 0
@@ -152,7 +152,7 @@ def test_la_ingesta_estructural_arma_payloads_de_markdown_sin_modelos(tmp_path, 
     proyecto = tmp_path / "proyecto"
     proyecto.mkdir()
     monkeypatch.chdir(proyecto)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     fuente = tmp_path / "manual.md"
     fuente.write_text(MD, encoding="utf-8")
     assert main(["load", str(fuente)]) == 0

@@ -73,7 +73,7 @@ Some values live in code and are copied by hand into the READMEs and guides.
 When the two disagree, the documentation is corrected, not the code. The
 sources of truth are:
 
-- the models of each profile: `ipsis/recursos/perfiles/*.yaml`;
+- the standard models: `ipsis/recursos/perfiles/medium.yaml`;
 - the configuration version: `CONFIG_VERSION` in `ipsis/configuracion/esquemas.py`;
 - the supported formats: `EXTENSIONES_SOPORTADAS` in `ipsis/ingesta/parsear.py`;
 - the package version: `pyproject.toml`.
@@ -85,8 +85,8 @@ the first drift:
   `test_la_tabla_de_comandos_no_repite_filas`: every command is in both usage
   guides, once;
 - `test_los_enlaces_relativos_de_la_documentacion_existen`: no broken link;
-- `test_tabla_de_perfiles_nombra_los_modelos_vigentes`: the profile tables name
-  the models the profile loads (and not the QA reader, which v2 does not load);
+- `test_la_documentacion_nombra_los_modelos_vigentes`: the READMEs and the
+  installation guides name the standard models;
 - `test_ejemplos_usan_la_config_version_vigente` and
   `test_la_guia_de_configuracion_describe_la_version_vigente`: examples, the
   stated version and the version table reach `CONFIG_VERSION`;

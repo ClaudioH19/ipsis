@@ -70,7 +70,7 @@ def test_fabrica_medium_v2_no_carga_lector_ni_anuncia_modelos_no_ejecutados():
     cfg = cargar_proyecto()
     cfg.update(pipeline="v2")
     cfg["componentes"]["retriever"] = "fuentes_test"
-    m = construir_motor(cfg, cfg_dominio={**cargar_dominio(), "perfil": "medium"}, registro=registro)
+    m = construir_motor(cfg, cfg_dominio=cargar_dominio(), registro=registro)
     assert m.lector is None and m.reranker is not None and not hasattr(m, "consejo")
     assert "lector" not in m.metadatos_auditoria["modelos"]
     assert m.top_k == 3
@@ -87,7 +87,7 @@ def test_fabrica_legacy_carga_contexto_del_markdown_sin_reindexar(tmp_path, monk
     from ipsis.nucleo.registro import RegistroComponentes
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     archivo = tmp_path / "manual.md"
     archivo.write_text("# Productos\n\nFicha A.\n\nStock: 10 unidades.\n", encoding="utf-8")
     agregar_documentos_al_catalogo([str(archivo)])

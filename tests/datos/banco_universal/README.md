@@ -46,7 +46,7 @@ Ejemplo de par mínimo:
 |---|---|---|
 | `<idioma>/corpus/*.md`, `<idioma>/casos.yaml` | a mano | Fuentes |
 | `<idioma>/banco.jsonl`, `<idioma>/manifiesto.json` | `python tests/datos/banco_universal/construir.py` | Banco en el formato interno; una prueba verifica que coincide con las fuentes |
-| `linea_base.py` | a mano | Evalúa el banco con un perfil e idioma (lo usa la prueba lenta) |
+| `linea_base.py` | a mano | Evalúa el banco en un idioma (lo usa la prueba lenta) |
 
 La prueba lenta (`tests/evaluacion/test_banco_universal.py`, marcas `slow` y
 `modelos`) comprueba que la fuente correcta salga entre las tres primeras en cada

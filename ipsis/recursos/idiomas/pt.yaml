@@ -540,6 +540,6 @@ golden_instrucciones:
 
     TAMANHO
     -------
-    Com 30 a 60 perguntas o golden serve para ajustar e comparar perfis.
+    Com 30 a 60 perguntas o golden serve para ajustar e comparar configurações.
 
     Depois: ipsis golden import golden/golden.csv

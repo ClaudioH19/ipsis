@@ -11,7 +11,7 @@ measurement that supports it, with its date and its bank.
 | [Ranked sources](fuentes-v2.md) (es) | What the engine does from the question to the page of sources: budget, excerpt, more sources |
 | [Hybrid retrieval](retrieval.md) | Dense vector and BM25 in Qdrant |
 | [Lexical layer](lexical.md) | Terms, BM25, typos and synonyms |
-| [Reranker](reranker.md) | The model that orders the candidates in `medium` |
+| [Reranker](reranker.md) | The model that orders the candidates |
 | [Structural preparation](preparacion-estructural.md) (es) | How a document is cut into sections, tables and small pieces |
 | [Precision from the ingestion](precision-ingesta.md) (es) | Measurements behind the preparation and the rerankers |
 | [Language packs](multilingual.md) | What depends on the language |

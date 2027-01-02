@@ -1,9 +1,10 @@
-"""Perfiles de instalación (light, medium) y su fusión por capas.
+"""La configuración estándar de modelos y los ajustes del proyecto sobre ella.
 
-El perfil define los modelos, el presupuesto de latencia y el modo de recuperación. La
-configuración efectiva se arma en este orden:
+Hay una sola configuración instalable, ``medium`` (ADR 0003): sus modelos, el presupuesto de latencia y el modo
+de recuperación. No se elige: el nombre queda en los reportes y en los índices ya construidos. ``bm25`` solo la
+usa ``ipsis benchmark``, para medir cuánto aporta el modelo denso. La configuración efectiva se arma en este orden:
 
-    perfil (ipsis/recursos/perfiles/<perfil>.yaml)
+    ipsis/recursos/perfiles/medium.yaml
       ← config/engine.yaml::ajustes_perfil
 """
 from __future__ import annotations
@@ -16,7 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ipsis.recursos.mensajes import t
 
-PERFILES_INSTALABLES = ("light", "medium")
+ESTANDAR = "medium"
+PERFILES = (ESTANDAR, "bm25")
 
 
 class _Estricto(BaseModel):
@@ -30,7 +32,7 @@ class ModelosPerfil(_Estricto):
 
 
 class PerfilInstalacion(_Estricto):
-    perfil: Literal["light", "medium", "bm25"]
+    perfil: Literal["medium", "bm25"]
     descripcion: str = ""
     presupuesto_p95_ms: int = Field(ge=1)
     modelos: ModelosPerfil
@@ -55,7 +57,7 @@ def _fusionar(base: dict[str, Any], cambios: dict[str, Any]) -> dict[str, Any]:
 def _datos_perfil(nombre: str) -> dict[str, Any]:
     recurso = files("ipsis.recursos").joinpath("perfiles", f"{nombre}.yaml")
     if not recurso.is_file():
-        raise ValueError(t("core.unknown_profile", name=nombre, available=", ".join(PERFILES_INSTALABLES)))
+        raise ValueError(t("core.unknown_profile", name=nombre, available=", ".join(PERFILES)))
     from ipsis.configuracion.archivos import interpretar
 
     return interpretar(recurso.read_text(encoding="utf-8"), "perfil")
@@ -69,14 +71,15 @@ def ajustes_de_idioma(nombre: str, ajustes: dict[str, Any] | None, idioma: str |
     """Agrega a los ajustes del proyecto el reranker que el perfil define para ``idioma`` (``"es"``, ``"pt"``…).
 
     Devuelve ``(ajustes, candidatos)``: ``candidatos`` es cuántos candidatos puntúa ese reranker, o ``None``.
-    Un proyecto que ya fija ``modelos.reranker`` conserva el suyo y no recibe ni modelo ni candidatos del perfil.
+    Un proyecto que ya fija ``modelos.reranker`` conserva el suyo y no recibe ni modelo ni candidatos del perfil;
+    ``null`` también cuenta: es un proyecto sin reranker.
     """
     if not idioma:
         return ajustes, None
     datos = _datos_perfil(nombre)
     codigo = idioma.lower().split("-")[0]
     modelo = (datos.get("reranker_por_idioma") or {}).get(codigo)
-    if modelo is None or ((ajustes or {}).get("modelos") or {}).get("reranker"):
+    if modelo is None or "reranker" in ((ajustes or {}).get("modelos") or {}):
         return ajustes, None
     candidatos = (datos.get("rerank_candidatos_por_idioma") or {}).get(codigo)
     return _fusionar(dict(ajustes or {}), {"modelos": {"reranker": modelo}}), candidatos
@@ -88,5 +91,5 @@ def perfil_efectivo(nombre: str, ajustes: dict[str, Any] | None = None) -> Perfi
 
 
 __all__ = [
-    "PERFILES_INSTALABLES", "PerfilInstalacion", "ajustes_de_idioma", "cargar_perfil_instalacion", "perfil_efectivo",
+    "ESTANDAR", "PERFILES", "PerfilInstalacion", "ajustes_de_idioma", "cargar_perfil_instalacion", "perfil_efectivo",
 ]

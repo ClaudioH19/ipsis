@@ -119,12 +119,20 @@ a minor change may break compatibility and is marked as such.
 
 ### Removed
 
+- **There is no profile to choose** ([ADR 0003](docs/decisions/0003-onnx-and-profiles.md#update-removal-of-light-2027-01-02)). `light` is gone and
+  every project uses what was `medium`: the same search plus a reranker that orders the sources. `ipsis profile`, the `profile`
+  key of `ipsis configure` and the `--profile` option of the help are gone too; `ipsis init` and `ipsis models download` still accept
+  `--profile`, without effect, so that scripts and existing `Dockerfile` keep working.
+  **If your project said `profile: light`, run `ipsis models download` once:** until then the service does not answer, and
+  `ipsis doctor` and `/ready` say what is missing. There is no need to reindex. The order of its sources
+  changes, each question takes longer (about 0.65 s in Spanish and 0.4 s in English on 4 CPUs, before under 0.05 s) and the service needs more memory
+  (about 2.0 GB in Spanish, before 1.3). On a small server, `profile_overrides.models.reranker: null` in `config/engine.yaml` works as
+  `light` did; it now also applies in Spanish and Portuguese, where it used to be ignored.
 - **The v1 engine is retired** ([ADR 0012](docs/decisions/0012-retire-the-v1-engine.md)). v2 is the only engine. Gone with
   v1: the answer cascade and its stages, the proactive alternatives (`posture.*` and `profile_overrides.alternatives`),
   `ipsis calibrate`, `config/calibration.yaml` and the calibration check of `ipsis doctor` and `ipsis profile`, the
   thresholds editor of the `/admin` panel (`PUT /admin/thresholds`) and the `--experiments` option of
-  `ipsis benchmark`. The installation profiles keep the models, the latency budget, the retrieval mode and the
-  per-language rerankers.
+  `ipsis benchmark`.
 - `ipsis ask --diagnostics` (and `/diagnostics` in `ipsis chat`) prints only what v2 produces: stages, rule, typo
   corrections, evidence and the candidates with their place in each stage. The benchmark report records the retrieval
   mode instead of the cascade (`schema_version` 3).
@@ -163,7 +171,8 @@ a minor change may break compatibility and is marked as such.
   plane while it searches (on desktop the panel then widens to 720 px, with the other sheets beside the open one) and turns when you change sheets (new avatar event `source_opened`). Sources and their order do not
   change. New projects get a paper palette; an existing `config/styles.yaml` keeps its own colors.
 - The assistant-messages banks lose `opened_source`, and the included phrases are at most 70 characters.
-- **Upgrading needs no action,** except `ipsis sync` once if you index spreadsheets (see above). A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
+- **Upgrading needs no action,** except `ipsis sync` once if you index spreadsheets or PDF, and `ipsis models download` if your project said
+  `profile: light` (see above and below). A project that still says `pipeline: v1` loads as v2 and prints a notice once; the index
   is not rebuilt. The v1 components, the `rendering`, `abstention` and `acceptance_criteria` sections, the v1
   `profile_overrides`, `posture` in `assistant.yaml` and an old `config/calibration.yaml` are ignored; delete them when
   you can. `config_version` stays 8.
@@ -173,7 +182,7 @@ a minor change may break compatibility and is marked as such.
 - `RetrieverQdrant` moved to `ipsis/consulta/recuperador.py` and `cargar_plantillas` to `ipsis/consulta/plantillas.py`.
   `ipsis/consulta/seguimiento.py` (conversation memory) is kept, not wired to v2, as the base of the conversation plan.
 - The slow tests that needed v1 were converted to v2 and run with the real models (full suite: 1790 passed, 3 skipped):
-  `test_caracterizacion` is regenerated for v2 (its `light.json`/`medium.json` are v2 output), `test_tono_no_cambia_estados`
+  `test_caracterizacion` is regenerated for v2 (its `medium.json` is v2 output), `test_tono_no_cambia_estados`
   applies the tone to courtesy answers only, and the v1 false-`ok` baseline of `test_banco_universal` was retired
   (v2 never answers `ok`; the test now checks that).
 

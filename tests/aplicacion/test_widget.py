@@ -75,7 +75,7 @@ def test_personalizacion_de_resultados_y_contenido_llega_a_config(tmp_path, monk
     from ipsis.servicio.api import crear_app
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     cambiar_estilo(["presentation.result_layout=editorial", "presentation.show_result_numbers=false",
                     "presentation.show_section_path=false", "presentation.expand_context=true",
                     "presentation.show_suggestions=false", "content.title=Centro de ayuda",
@@ -230,7 +230,7 @@ def test_config_trae_microcopia_del_tono_y_ubicacion(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     assert main(["personality", "tone", "apply", "serious"]) == 0
     from ipsis.servicio.api import crear_app
 
@@ -251,7 +251,7 @@ def test_estilo_mostrar_y_cambiar_por_consola(tmp_path, monkeypatch, capsys):
     from pathlib import Path
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     capsys.readouterr()
     assert main(["widget", "style", "show", "--section", "colors"]) == 0
     salida = capsys.readouterr().out
@@ -268,7 +268,7 @@ def test_estilo_rechaza_erratas_tipos_y_css_peligroso(tmp_path, monkeypatch, cap
     from pathlib import Path
 
     monkeypatch.chdir(tmp_path)
-    assert main(["init", "--profile", "light"]) == 0
+    assert main(["init"]) == 0
     antes = Path("config/styles.yaml").read_text(encoding="utf-8")
     capsys.readouterr()
     for malo, mensaje in (("colors.acent=#fff", "clave desconocida"), ("colorss.accent=#fff", "sección desconocida"),

@@ -33,7 +33,6 @@ class DespliegueInvalido(ValueError):
 @dataclass
 class ResumenDespliegue:
     destino: Path
-    perfil: str
     dominio: str
     archivos: list[str] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
@@ -93,8 +92,7 @@ def preparar_despliegue(destino: str = "dist", *, dominio: str | None = None, wh
     dominio = _validar_dominio(dominio) if dominio else DOMINIO_EJEMPLO
 
     datos = cargar_dominio()
-    perfil = str(datos.get("perfil") or "medium")
-    resumen = ResumenDespliegue(salida, perfil, dominio)
+    resumen = ResumenDespliegue(salida, dominio)
     salida.mkdir(parents=True, exist_ok=True)
 
     for origen in COPIAR:
@@ -110,7 +108,7 @@ def preparar_despliegue(destino: str = "dist", *, dominio: str | None = None, wh
 
     idioma = _idioma_leeme(datos.get("idioma", "es"))
     valores = {
-        "perfil": perfil, "dominio": dominio, "nombre": _nombre_servicio(datos.get("nombre_asistente", "")),
+        "dominio": dominio, "nombre": _nombre_servicio(datos.get("nombre_asistente", "")),
         "nombre_asistente": datos.get("nombre_asistente", "ipsis"), "paquete": paquete,
         "snippet": snippet_widget(api=f"https://{dominio}"),
     }

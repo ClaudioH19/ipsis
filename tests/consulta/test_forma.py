@@ -162,9 +162,9 @@ def test_la_presentacion_esta_encendida_por_defecto_y_sin_margen_claro():
 
 def test_se_lee_con_los_nombres_en_ingles_del_archivo():
     datos = interpretar("v2:\n  presentation:\n    enabled: true\n    clear_margin: 2.5\n"
-                        "    clear_margin_by_profile:\n      medium: 4.0\n      light: 0.3\n", "motor")
+                        "    clear_margin_by_profile:\n      medium: 4.0\n      bm25: 0.3\n", "motor")
     assert PipelineV2Config.model_validate(datos["v2"]).presentacion.model_dump() == {
-        "activo": True, "margen_claro": 2.5, "margen_claro_por_perfil": {"medium": 4.0, "light": 0.3},
+        "activo": True, "margen_claro": 2.5, "margen_claro_por_perfil": {"medium": 4.0, "bm25": 0.3},
         "linea_clave": False, "margen_linea_clave": 0.01}
 
 
@@ -177,5 +177,5 @@ def test_rechaza_margenes_negativos_y_claves_desconocidas(datos):
 def test_el_margen_de_un_perfil_manda_sobre_el_general():
     p = {"margen_claro": 2.0, "margen_claro_por_perfil": {"medium": 4.0}}
     assert margen_claro_efectivo(p, "medium") == 4.0
-    assert margen_claro_efectivo(p, "light") == 2.0 and margen_claro_efectivo(p, None) == 2.0
-    assert margen_claro_efectivo({"margen_claro": None, "margen_claro_por_perfil": {"medium": 4.0}}, "light") is None
+    assert margen_claro_efectivo(p, "bm25") == 2.0 and margen_claro_efectivo(p, None) == 2.0
+    assert margen_claro_efectivo({"margen_claro": None, "margen_claro_por_perfil": {"medium": 4.0}}, "bm25") is None

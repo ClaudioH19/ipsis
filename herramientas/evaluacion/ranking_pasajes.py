@@ -6,8 +6,7 @@ orden. Por cada pregunta respondible de un banco con evidencias (por ejemplo
 
 * **híbrido**: el orden de ``retriever.recuperar`` (denso + BM25 fusionados), antes
   de ampliar contextos y de reranquear;
-* **final**: el orden de las fuentes que publica el motor v2 (con reranker en
-  ``medium``; en ``light`` coincide con el híbrido).
+* **final**: el orden de las fuentes que publica el motor v2, ya ordenadas por el reranker.
 
 Un candidato es correcto si su fragmento recuperado se solapa con alguna
 evidencia. ``ipsis evaluate`` es más exigente: la fuente tiene que mostrar la respuesta entera. Para
@@ -20,9 +19,8 @@ Requiere los modelos en caché
 (``IPSIS_MODELS_DIR``) o red hacia huggingface.co.
 
     python herramientas/evaluacion/ranking_pasajes.py \\
-        tests/datos/banco_pasajes/es/manifiesto.json --perfil light --perfil medium \\
-        --salida /tmp/linea_base
-    python herramientas/evaluacion/ranking_pasajes.py <banco> --perfil medium \\
+        tests/datos/banco_pasajes/es/manifiesto.json --salida /tmp/linea_base
+    python herramientas/evaluacion/ranking_pasajes.py <banco> \\
         --con-cabecera --salida /tmp/e1 --comparar /tmp/linea_base/ranking.json
 
 La partición por defecto es ``dev``; ``test`` se mide solo al cerrar un cambio.
@@ -317,8 +315,8 @@ def medir_perfil(banco, directorio_corpus: Path, perfil: str, args) -> tuple[dic
     with tempfile.TemporaryDirectory(prefix=f"ranking_pasajes_{perfil}_") as temporal:
         try:
             os.chdir(temporal)
-            if main(["init", "--profile", perfil, "--language", args.idioma]) != 0:
-                raise RuntimeError(f"ipsis init falló para el perfil {perfil}")
+            if main(["init", "--language", args.idioma]) != 0:
+                raise RuntimeError("ipsis init falló")
             for archivo in banco.manifiesto.corpus.archivos:
                 if main(["load", str(directorio_corpus / archivo.ruta)]) != 0:
                     raise RuntimeError(f"ipsis load falló para {archivo.ruta}")
@@ -358,8 +356,6 @@ def medir_perfil(banco, directorio_corpus: Path, perfil: str, args) -> tuple[dic
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("banco", help="manifiesto.json del banco")
-    p.add_argument("--perfil", action="append", choices=["light", "medium"],
-                   help="perfil de instalación (repetible; por defecto light y medium)")
     p.add_argument("--particion", choices=["dev", "test", "todas"], default="dev")
     p.add_argument("--idioma", default="es")
     p.add_argument("--estrategia", help="chunking_strategy (CH-F256, CH-PAR, CH-SEC...)")
@@ -381,7 +377,7 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--volcar-publicados", dest="volcar_publicados",
                    help="escribe en un JSONL por perfil (RUTA-perfil.jsonl) las fuentes publicadas por pregunta, sin texto, "
                         "para forma_resultados.py")
-    p.add_argument("--modelo-reranker", dest="modelo_reranker", help="id del reranker del catálogo (solo medium)")
+    p.add_argument("--modelo-reranker", dest="modelo_reranker", help="id del reranker del catálogo")
     p.add_argument("--rerank-candidatos", type=int, dest="rerank_candidatos",
                    help="v2.rerank_candidates: cuántos candidatos del recuperador puntúa el reranker")
     p.add_argument("--reranker-max-tokens", type=int, dest="reranker_max_tokens")
@@ -394,15 +390,15 @@ def construir_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
+    from ipsis.configuracion.perfiles import ESTANDAR
     from ipsis.evaluacion.banco import cargar_banco
 
     manifiesto = Path(args.banco).resolve()
     banco = cargar_banco(manifiesto)
     corpus = (manifiesto.parent / banco.manifiesto.corpus.directorio).resolve()
     informe = {"banco": banco.manifiesto.dataset_id, "particion": args.particion, "perfiles": {}}
-    for perfil in args.perfil or ["light", "medium"]:
-        observaciones, informe["configuracion"] = medir_perfil(banco, corpus, perfil, args)
-        informe["perfiles"][perfil] = {"resumen": resumir(observaciones), "observaciones": observaciones}
+    observaciones, informe["configuracion"] = medir_perfil(banco, corpus, ESTANDAR, args)
+    informe["perfiles"][ESTANDAR] = {"resumen": resumir(observaciones), "observaciones": observaciones}
     comparacion = None
     if args.comparar:
         comparacion = comparar(json.loads(Path(args.comparar).read_text(encoding="utf-8")), informe)

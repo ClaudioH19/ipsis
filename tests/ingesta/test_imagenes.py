@@ -383,7 +383,7 @@ def proyecto_indexado(tmp_path, monkeypatch):
     ruta = _guia(tmp_path / "origen")
     (tmp_path / "p").mkdir()
     monkeypatch.chdir(tmp_path / "p")
-    assert main(["init", "--profile", "light", "--language", "es"]) == 0
+    assert main(["init", "--language", "es"]) == 0
     agregar_documentos_al_catalogo([str(ruta)])
     cfg = config_recuperacion()
     nombre = nombre_coleccion_versionada(cfg["coleccion_base"], cfg["modelo"], cfg["version_coleccion"])

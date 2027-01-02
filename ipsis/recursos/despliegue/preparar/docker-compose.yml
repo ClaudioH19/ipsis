@@ -9,9 +9,7 @@ services:
   asistente:
     build:
       context: .
-      args:
-        PERFIL: "{{perfil}}"
-    image: "ipsis-{{nombre}}:{{perfil}}"
+    image: "ipsis-{{nombre}}"
     restart: unless-stopped
     env_file:
       - path: .env

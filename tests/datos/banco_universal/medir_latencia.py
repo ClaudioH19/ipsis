@@ -41,7 +41,7 @@ def main() -> None:
             archivo = salida / f"{ronda + 1}-{version}.json"
             print(f"RONDA {ronda + 1}: {version}", flush=True)
             subprocess.run(
-                [sys.executable, str(medir), str(archivo), "light", "es,en,pt", "banco_universal"],
+                [sys.executable, str(medir), str(archivo), "es,en,pt", "banco_universal"],
                 cwd=despues,
                 env={**os.environ, "IPSIS_CODIGO": str(antes if version == "antes" else despues),
                      "PYTHONUTF8": "1", "TEMP": str(temporal), "TMP": str(temporal)},
@@ -51,7 +51,7 @@ def main() -> None:
                               "resultado": json.loads(archivo.read_text(encoding="utf-8"))})
     filas = []
     for idioma in ("es", "en", "pt"):
-        grupos = {v: [r["resultado"]["light"][idioma] for r in registros if r["version"] == v]
+        grupos = {v: [r["resultado"][idioma] for r in registros if r["version"] == v]
                   for v in ("antes", "despues")}
         base = grupos["antes"][0]["casos"]
         for ejecuciones in grupos.values():
@@ -65,7 +65,7 @@ def main() -> None:
             "media_antes_ms": medias["antes"], "media_despues_ms": medias["despues"],
             "cambio_pct": 100 * (medias["despues"] / medias["antes"] - 1),
             "g5": medias["despues"] <= 1.1 * medias["antes"]})
-    informe = {"rondas": rondas, "orden": "AB / BA alternado", "perfil": "light",
+    informe = {"rondas": rondas, "orden": "AB / BA alternado",
                "casos_por_idioma_y_ejecucion": 30, "python": sys.version,
                "platform": platform.platform(), "antes_code": huella(antes), "despues_code": huella(despues),
                "calidad_identica": True, "filas": filas, "g5": all(f["g5"] for f in filas)}

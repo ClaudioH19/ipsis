@@ -39,7 +39,7 @@ def test_rechaza_reportes_que_no_miden_lo_mismo(cambio):
 
 def test_un_reporte_de_otra_version_pide_volver_a_evaluar(tmp_path):
     ruta = tmp_path / "antiguo.json"
-    datos = _artefacto("light").model_dump(mode="json")
+    datos = _artefacto("bm25").model_dump(mode="json")
     # Así eran los de antes: sin «criterio» y con medidas que ya no existen.
     datos["reporte"] = {"k": 5, "recall_at_k": 1.0, "criterio_respuesta": "respuesta_completa_v2"}
     ruta.write_text(json.dumps(datos), encoding="utf-8")

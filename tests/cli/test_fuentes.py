@@ -19,7 +19,7 @@ def _proyecto(monkeypatch, tmp_path):
     """Consola en inglés y proyecto en español: cada texto va en el idioma que le toca."""
     (tmp_path / "config").mkdir()
     (tmp_path / "config/assistant.yaml").write_text(
-        "assistant_name: Folio\nlanguage: es\nprofile: light\ndocument_images: true\n", encoding="utf-8")
+        "assistant_name: Folio\nlanguage: es\ndocument_images: true\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("IPSIS_LANG", "en")
 

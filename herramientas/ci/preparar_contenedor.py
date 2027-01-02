@@ -1,4 +1,4 @@
-"""Proyecto pequeño real, indexado con light y desplegado desde el wheel actual."""
+"""Proyecto pequeño real, indexado y desplegado desde el wheel actual."""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +26,7 @@ def preparar(salida: Path, wheels: Path):
         os.chdir(proyecto)
         fuente = proyecto / "inventario.md"
         fuente.write_text(FUENTE, encoding="utf-8")
-        for comando in (["init", "--profile", "light", "--language", "es"],
+        for comando in (["init", "--language", "es"],
                         ["models", "download"], ["load", str(fuente)], ["index"],
                         ["deploy", "prepare", "--target", str(salida / "deploy"), "--wheel", str(paquetes[0])]):
             if main(comando) != 0:

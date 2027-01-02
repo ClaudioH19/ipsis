@@ -1,5 +1,6 @@
 """``ipsis benchmark --profiles``: cada perfil sobre los mismos bancos y corpus.
 
+Se compara la configuración estándar (``medium``) con la búsqueda solo por palabras (``bm25``).
 Por perfil y banco crea un proyecto temporal (``ipsis init`` en el idioma del
 banco, ``cargar``, ``indexar``), evalúa con ``evaluar_backend_activo`` (el
 motor se calienta antes de medir) y junta las observaciones. Las métricas y
@@ -15,7 +16,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-
+from ipsis.configuracion.perfiles import PERFILES
 from ipsis.evaluacion.benchmark import (
     BancoUsado,
     ModeloCargado,
@@ -26,7 +27,6 @@ from ipsis.evaluacion.benchmark import (
 )
 from ipsis.recursos.mensajes import t
 
-PERFILES_BENCHMARK = ("bm25", "light", "medium")
 
 
 def _modelos(perfil) -> list[ModeloCargado]:
@@ -50,10 +50,9 @@ def _modelos(perfil) -> list[ModeloCargado]:
     return salida
 
 
-def _fijar_perfil(perfil: str) -> None:
-    """bm25 no se ofrece en ``ipsis init``: se fija en el proyecto temporal."""
+def fijar_perfil(perfil: str) -> None:
+    """``ipsis init`` no ofrece perfiles: se fija en el proyecto temporal."""
     from ipsis.configuracion import rutas
-
     from ipsis.configuracion.archivos import escribir, leer
 
     datos = leer(rutas.ASISTENTE, "asistente")
@@ -73,13 +72,12 @@ def _evaluar_en_proyecto(perfil: str, manifiesto: Path, banco, main, ajustes: di
         try:
             os.chdir(temporal)
             with contextlib.redirect_stdout(io.StringIO()):
-                init = ["init", "--profile", "light" if perfil == "bm25" else perfil]
+                init = ["init"]
                 if banco.manifiesto.idioma:
                     init += ["--language", banco.manifiesto.idioma]
                 if main(init) != 0:
                     raise RuntimeError(t("app.init_failed_for", profile=perfil))
-                if perfil == "bm25":
-                    _fijar_perfil("bm25")
+                fijar_perfil(perfil)
                 if ajustes:
                     from ipsis.configuracion import rutas
                     from ipsis.configuracion.archivos import leer, escribir
@@ -119,9 +117,9 @@ def ejecutar_benchmark_perfiles(
     from ipsis.evaluacion.banco import cargar_banco
     from ipsis.evaluacion.metricas import PRIMERAS, reporte_lugares
 
-    desconocidos = [p for p in perfiles if p not in PERFILES_BENCHMARK]
+    desconocidos = [p for p in perfiles if p not in PERFILES]
     if desconocidos:
-        raise ValueError(t("app.unknown_profiles", profiles=desconocidos, valid=", ".join(PERFILES_BENCHMARK)))
+        raise ValueError(t("app.unknown_profiles", profiles=desconocidos, valid=", ".join(PERFILES)))
     rutas_bancos = [Path(m).resolve() for m in manifiestos]
     bancos = [cargar_banco(m) for m in rutas_bancos]
     salida = Path(salida)
@@ -186,5 +184,5 @@ def benchmark_perfiles(manifiestos: list[str], perfiles: list[str], main, salida
     return reporte, ruta_json, ruta_md, carpeta, codigo_salida(reporte)
 
 
-__all__ = ["PERFILES_BENCHMARK", "benchmark_perfiles", "ejecutar_benchmark_perfiles",
+__all__ = ["PERFILES", "benchmark_perfiles", "ejecutar_benchmark_perfiles",
            "escribir_reporte_benchmark"]

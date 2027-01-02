@@ -13,6 +13,8 @@ La fuente correcta aparecía entre las primeras cinco, pero no siempre primera. 
 (`CH-F256`: 256 palabras o más, sin cabecera, reranker con ventana de 256 tokens, e5-small, CPU de
 4 núcleos), banco sintético `tests/datos/banco_pasajes/es`, partición `dev` (72 preguntas):
 
+> `light` era la configuración sin reranker, retirada el 2027-01-02 ([ADR 0003](../decisions/0003-onnx-and-profiles.md)). `medium` es la de todos los proyectos.
+
 | Perfil | Etapa | hit@1 | hit@3 | hit@5 |
 |---|---|---|---|---|
 | light | híbrido = final | 0,792 | 0,986 | 1,000 |

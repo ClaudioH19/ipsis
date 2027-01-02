@@ -45,7 +45,7 @@ def test_otro_tono_no_cambia_estados_reglas_ni_literalidad(tmp_path: Path):
     try:
         os.chdir(tmp_path)
         with contextlib.redirect_stdout(io.StringIO()):
-            assert main(["init", "--profile", "light", "--language", "es"]) == 0
+            assert main(["init", "--language", "es"]) == 0
             assert main(["load", str(RAIZ / "es" / "corpus")]) == 0
             assert main(["index"]) == 0
         cordial = evaluar_backend_activo(str(manifiesto))

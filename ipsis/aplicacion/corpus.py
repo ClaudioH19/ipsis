@@ -149,7 +149,7 @@ def indice_desactualizado(carpeta_corpus: str = rutas.DOCUMENTOS) -> bool:
         return False
     dominio = cargar_dominio()
     stemmer = cargar_paquete(dominio.get("idioma", "es"), proyecto=Path.cwd()).stemmer
-    indice = estado_indice(dominio.get("perfil", "light"), stemmer=stemmer)
+    indice = estado_indice(dominio["perfil"], stemmer=stemmer)
     return indice.estado != "compatible" or corpus_cambio(indice, config_recuperacion(), carpeta_corpus)
 
 

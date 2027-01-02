@@ -24,7 +24,7 @@ jobs:
       - run: uv sync --locked --extra test
       - name: Validar contratos y referencias congeladas
         run: uv run --locked --extra test pytest tests/evaluacion/test_banco_general.py tests/modelos/test_contratos_embeddings.py tests/modelos/test_catalogo_descarga.py tests/configuracion/test_perfiles.py -q
-      - name: Medir los dos perfiles y las tres calidades
+      - name: Medir las tres calidades
         run: uv run --locked --extra test python herramientas/evaluacion/general.py --download
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,6 +1,6 @@
 # Despliegue de {{nombre_asistente}}
 
-Generado por `ipsis deploy prepare` (perfil `{{perfil}}`). Esta carpeta
+Generado por `ipsis deploy prepare`. Esta carpeta
 trae todo lo que el servicio necesita: configuración, documentos, índice,
 y avatares. Cópiala completa al servidor (VPS).
 
@@ -22,7 +22,7 @@ docker compose --profile https up -d --build
 - **Comprobar:** `curl https://{{dominio}}/ready` responde 200 si todo está
   listo; si no, `proyecto.bloqueante` dice qué falta y con qué comando.
 
-La primera construcción descarga los modelos del perfil. Después el
+La primera construcción descarga los modelos del proyecto. Después el
 servicio no usa la red.
 
 ## 2. En tu sitio web
@@ -52,9 +52,6 @@ Desde la carpeta del proyecto en tu equipo, antes de preparar el despliegue:
 
 ```bash
 ipsis configure cors_origins=https://www.tu-sitio.cl query_log.enabled=true
-ipsis profile set medium
-ipsis models download
-ipsis profile show
 ipsis snapshot-config --output reports/config-review.yaml
 ```
 
@@ -67,19 +64,19 @@ profile_overrides:
     reranker: Horizon-Labs/multilingual-reranker-small
 ```
 
-La precedencia es perfil y luego `profile_overrides`. Estos ajustes no son una garantía de precisión.
+Lo que no nombras ahí conserva su valor estándar. Con `reranker: null` ipsis ocupa menos memoria y responde antes, pero suele acertar menos.
+Si cambias los modelos, construye la imagen de nuevo: los lleva dentro.
 
 Evalúa en el proyecto original, que contiene el golden (no se copia a esta carpeta):
 
 ```bash
 ipsis golden validate
 ipsis evaluate --output reports/evaluation.json
-ipsis benchmark --bank golden/bank/manifest.json --profiles light,medium --output reports/profiles
 ipsis doctor
 ```
 
 `evaluate` dice cuántas veces la fuente correcta sale primera o entre las tres
-primeras, y en qué preguntas no. `benchmark` compara lo mismo entre perfiles.
+primeras, y en qué preguntas no.
 `doctor` y `/ready` validan funcionamiento, no si las fuentes son las correctas.
 
 Después de desplegar, puedes editar `config/assistant.yaml` o `config/engine.yaml`
@@ -98,7 +95,7 @@ los estilos usan `ipsis widget style` o `config/styles.yaml`.
 
 ## Actualizar
 
-Los modelos de cada perfil se ven con `ipsis models list`. Otros se eligen en
+Los modelos del proyecto se ven con `ipsis models list`. Otros se eligen en
 `config/engine.yaml::profile_overrides.models` (claves `dense`,
 `reranker`, `reader`); conserva `retrieval.model: null` para usar ese denso.
 La imagen lee estos ajustes al descargar. Si cambian, reindexa y reconstruye

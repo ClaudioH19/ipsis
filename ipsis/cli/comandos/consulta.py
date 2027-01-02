@@ -74,7 +74,7 @@ class ComandoServir(Comando):
             print(t("cli.migration", change=cambio))
 
         if not Path("config/assistant.yaml").is_file():
-            inicio = argparse.Namespace(nombre_asistente=None, descripcion_dominio=None, idioma=None, perfil=None,
+            inicio = argparse.Namespace(nombre_asistente=None, descripcion_dominio=None, idioma=None,
                                         force=False)
             if self.init.ejecutar(inicio) != 0:
                 raise RuntimeError(t("serve.init_failed"))
